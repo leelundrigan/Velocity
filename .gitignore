@@ -1,0 +1,75 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode - build output
+build/
+DerivedData/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Xcode - user-specific state
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.xcscmblueprint
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Xcode - misc
+*.perspectivev3
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.xcuserdatad
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift Package Manager
+.build/
+.swiftpm/
+# Package.resolved  # uncomment for libraries; keep it committed for apps
+
+# CocoaPods (uncomment if you prefer not to commit Pods)
+# Pods/
+
+# Carthage
+Carthage/Build/
+
+# Fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+fastlane/README.md
+
+# Code coverage / test artifacts
+*.gcno
+*.gcda
+*.xcresult
+
+# Secrets and local config (adjust to your setup)
+*.xcconfig.local
+Secrets.xcconfig
+GoogleService-Info.plist
+.env
+.env.*
+
+# Signing material - never commit these
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.certSigningRequest
+
+# IDE / editor
+.idea/
+.vscode/
+*.swp
+*~

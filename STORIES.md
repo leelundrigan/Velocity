@@ -1,0 +1,153 @@
+# Velocity — Feature Stories (Phase 1)
+
+Broken down from the design canvas and `SPEC.md` (rev. 14). Grouped by screen and feature, roughly in build order. Check a story off when it's done. Section references (§) point to `SPEC.md`.
+
+Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03`).
+
+---
+
+## 0. Foundation
+
+- [ ] **FND-01 · Project setup** — Create the SwiftUI app target for the latest iOS, iPhone only, with SwiftData. Light/dark appearance follows the system. (§11)
+- [ ] **FND-02 · CloudKit-ready data model** — Define `Task`, `StateChange`, `PomodoroSession`, `ChecklistItem` and `Comment` following CloudKit rules from day one: every property optional or defaulted, no unique constraints, optional relationships with inverses. (§3.1, §11)
+- [ ] **FND-03 · Task fields** — Title, description (property named `details`), estimate (1–4, default Quick), due date, optional due time, focus mode, frozen flag, sort key, created date. (§3.1)
+- [ ] **FND-04 · State changes & history** — Every lifecycle change (unstarted / started / finished) is recorded as an append-only `StateChange` with a timestamp. Tasks can move freely between states. (§3.2)
+- [ ] **FND-05 · Derived list membership** — Compute which list a task is in (Current, Next, Later, Done) from its state, frozen flag and finish date, never from a stored field. (§3.3)
+- [ ] **FND-06 · Sort keys for ordering** — Use fractional / lexicographic sort keys so reordering works without renumbering and won't conflict across devices. (§11)
+- [ ] **FND-07 · Iterations** — Weekly iterations, Sunday 00:00 → Saturday 23:59 local time, computed from the calendar. Rollover runs on launch / foreground and catches up on missed weeks. (§4)
+- [ ] **FND-08 · Velocity calculation** — Average points finished over the last 3 completed iterations (default 10 until there's history; first partial week excluded). A task counts in the iteration it was *most recently* finished. (§5.1–5.2)
+- [ ] **FND-09 · Time tracking** — Total task time is the sum of every period spent in the started state, derived from state history. Pomodoro sessions don't affect it. (§6)
+- [ ] **FND-10 · Design tokens** — Semantic colors (action blue, finished green, focus indigo, due-soon orange, danger red) with light/dark variants, SF Pro type styles, corner radii, spacing. (§8.2–8.4)
+- [ ] **FND-11 · Undo** — A shared undo mechanism plus a toast ("Moved to Later · Undo", 4 s) for every move, state change and delete. No confirmation dialogs. (§1, §3.4)
+
+---
+
+## 1. Home screen (Current + Next)
+
+### Layout
+- [ ] **HOME-01 · Home screen shell** — Large bold "Current" title, week subtitle ("Week of Nov 22 – 28"), ☰ menu button, floating blue ⊕ add button. One scrolling screen. (§9.1, §9.3)
+- [ ] **HOME-02 · Velocity header** — Card with a green ring (points finished / velocity), "Velocity 14", "N points to go", days left. The ring animates as tasks are finished. (§5.4)
+- [ ] **HOME-03 · In progress section** — Started tasks in manual order, with a header showing task count and points. Drag to reorder. (§3.3)
+- [ ] **HOME-04 · Finished group (collapsible)** — Single row "Finished · N tasks · N pts" that expands to list this week's finished tasks. (§9.3)
+- [ ] **HOME-05 · Next section on home** — "Next · this week" section under Current, showing upcoming tasks with "See all" opening the full Next list. *(Grouping by iteration on home is on hold.)* (§9.3)
+
+### Task row
+- [ ] **ROW-01 · Task row layout** — Card row: leading control, title (max 2 lines then "…"), meta line underneath, trailing ⓘ. Controls align with the first title line. (§9.3)
+- [ ] **ROW-02 · Meta line** — Estimate pips (1–4), due date, live elapsed time when started, Focus capsule. No checklist count. (§9.3)
+- [ ] **ROW-03 · Due-date indicator** — Gray normally; orange + clock icon when due today/tomorrow; red + "!" icon when overdue. Formats: "Today", "Today 4 PM", "Dec 1, 4 PM", "Overdue · Nov 25". (§9.3)
+- [ ] **ROW-04 · ⓘ details button** — Opens the task editor sheet. (§9.5)
+
+### Actions
+- [ ] **HOME-06 · Done checkbox (Current rows)** — Gray circle; tap to finish, tap the green check to un-finish. On/off only. (§9.3)
+- [ ] **HOME-07 · Finish animation, haptic & sound** — Check pops in green and draws, success haptic, short click sound. The row stays in place until the user leaves the screen. (§8.5, §8.6)
+- [ ] **HOME-08 · Start pill (Next rows)** — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3)
+- [ ] **HOME-09 · Start animation** — The started row lifts, glides from Next to the bottom of In progress (~0.5 s), and neighbors slide to fill the gap. Respects Reduce Motion. (§8.5)
+- [ ] **HOME-10 · Settle finished tasks** — Finished rows move into the Finished group when the user leaves the screen (switching lists, backgrounding, opening Finished). (§8.5)
+- [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
+
+### Quick add
+- [ ] **HOME-12 · Inline quick add** — ⊕ inserts an inline new row with the keyboard up; Return saves and opens another row; tapping away saves and closes. Defaults: Quick, unstarted, no due date. (§9.4)
+- [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
+
+---
+
+## 2. Next list (full backlog)
+
+- [ ] **NEXT-01 · Next screen** — Large "Next" title, subtitle with velocity ("Planned by your velocity of 14 pts / week"), ⊕ add button. (§9.3)
+- [ ] **NEXT-02 · Iteration groups** — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3)
+- [ ] **NEXT-03 · Group headers & capacity bar** — Each group shows its date range, "planned / capacity" points and a thin blue capacity bar. (§5.3)
+- [ ] **NEXT-04 · Next rows** — Start pill on the left, title, meta line (pips, Focus tag, due date), ⓘ. (§9.3)
+- [ ] **NEXT-05 · Drag to reorder** — Reprioritize by drag and drop; groups recompute live. (§3.3)
+- [ ] **NEXT-06 · Empty state** — "What's coming up?" / "Add tasks here and drag them into the order you'll tackle them." with a simple illustration and dotted arrow toward ⊕. (§9.9)
+
+---
+
+## 3. Side menu
+
+- [ ] **MENU-01 · Slide-out menu** — Opens from ☰ or an edge swipe; tapping the dimmed area closes it. No tab bar. (§9.1)
+- [ ] **MENU-02 · Menu header** — App name and mark, "This week · 7 of 14 points" with a green progress bar, current velocity. (§9.2)
+- [ ] **MENU-03 · List navigation** — Current, Next, Later, Done with live counts; the current list is highlighted. (§9.2)
+- [ ] **MENU-04 · Stats & Settings links** — Below a divider; week label at the bottom. (§9.2)
+
+---
+
+## 4. Task editor
+
+### Structure
+- [ ] **EDIT-01 · Editor sheet** — Opens as a sheet with Cancel / "Details" / Done, inside a `NavigationStack` so pages can be pushed within it. (§9.5)
+- [ ] **EDIT-15 · Draft editing** — The editor works on a draft: Done saves, Cancel discards. Cancel or swipe-down with unsaved changes asks "Discard Changes?". Comments and Delete task apply immediately. (§9.5)
+- [ ] **EDIT-02 · Section header rule** — Uppercase gray headers outside cards with any count/status right-aligned; self-labeling rows have no header; ~20 pt between sections. (§9.5)
+- [ ] **EDIT-03 · Title** — Title in its own card at the top. Done is disabled while the title is empty. (§9.5)
+
+### Sections
+- [ ] **EDIT-04 · Status control** — Segmented "Not started · In progress · Finished"; one tap jumps to any state and moves the task accordingly when the editor is saved. The state change is timestamped when the user taps the segment. Header shows time ("1h 12m · since Wed 9:02 AM"). (§9.5)
+- [ ] **EDIT-05 · Estimate control** — Segmented Quick · Short · Medium · Long; header shows points. (§9.5)
+- [ ] **EDIT-06 · Due date row** — "Add" → today's date as a compact date chip + ⓧ. Chip opens the system calendar popover. Clearing the date also clears the time. (§9.5)
+- [ ] **EDIT-07 · Due time row** — Appears only once a date is set. "Add" → next whole hour as a compact time chip + ⓧ. (§9.5)
+- [ ] **EDIT-08 · Focus card** — Focus mode switch; when on, a "Focus history" row appears under it ("No sessions yet" / "5 sessions"). (§9.5)
+- [ ] **EDIT-09 · Description preview** — Read-only preview up to ~4 lines that fades out, with ›; "Add a description" when empty. Tap pushes the Description page. (§9.5)
+- [ ] **EDIT-10 · Checklist** — Check off, reorder, delete items; inline "+ Add item" row where Return adds another. Header shows "2 of 4". (§9.5)
+- [ ] **EDIT-11 · Comments** — Inline list, oldest first, each with a timestamp ("Today · 9:40 AM", "Wed, Nov 25 · 4:10 PM"); "Add a comment" field with a send button (disabled until text). Posting saves immediately; swipe to delete a comment. (§9.5)
+- [ ] **EDIT-12 · History** — Row that pushes a page of state changes, started periods and total time ("Created just now" for new tasks). (§9.5)
+- [ ] **EDIT-13 · Focus history page** — Pushed page listing focus sessions and breaks for the task. (§9.5)
+- [ ] **EDIT-14 · Actions card** — Move to Later (or Move to Next when frozen) and Delete task (red, with undo). (§9.5)
+
+---
+
+## 5. Description page
+
+- [ ] **DESC-01 · Pushed Description page** — Full-height page inside the editor sheet: "‹ Details" back and "Description" title only (no Done). Task title as a small caption. (§9.5)
+- [ ] **DESC-02 · Text editor** — Full `TextEditor` (17 pt, comfortable line height), plain text. (§9.5)
+- [ ] **DESC-03 · Part of the editor draft** — Edits update the draft; Back returns with the text kept. Saved by the editor's Done, discarded by its Cancel. No "Saved" indicator. (§9.5)
+- [ ] **DESC-04 · Empty state** — Keyboard opens immediately with a prompt placeholder; leaving it empty saves nothing. (§9.5)
+
+---
+
+## 6. Focus (pomodoro)
+
+- [ ] **FOC-01 · Focus screen** — Full-screen popover: "FOCUS" label, ✕ top right, task title, "Focus 2 of 4" chip. (§7.2)
+- [ ] **FOC-02 · Progress ring** — Indigo ring that fills from empty to closed as the session progresses; large monospaced time remaining and phase label in the center. (§7.2)
+- [ ] **FOC-03 · Controls** — Equal-width Pause/Resume (indigo) and Finish (green, check on the right); session progress dots. (§7.2)
+- [ ] **FOC-04 · Checklist / Sessions tabs** — Segmented card: the task's checklist (tickable while working) and today's sessions and breaks. (§7.2)
+- [ ] **FOC-05 · Pomodoro cycle** — 25 min focus · 5 min short break · 15 min long break after 4 focus blocks. (§7.1)
+- [ ] **FOC-06 · Phase changes** — Breaks start automatically after a focus block; the next focus block waits for the user to tap Start. *(Proposed — confirm.)* (§7.4)
+- [ ] **FOC-07 · One session at a time** — Starting a session on another task asks to end the current one first. (§7.1)
+- [ ] **FOC-08 · Background survival** — Session state stored as timestamps; correct after backgrounding, locking or termination. (§7.4)
+- [ ] **FOC-09 · Dismiss behavior** — Closing the screen keeps the session running (live in the row capsule), with an explicit End session. *(Proposed — confirm.)* (§7.1)
+- [ ] **FOC-10 · Pomodoro history** — Record focus sessions and breaks per task for review; never affects task time or velocity. (§7.3)
+- [ ] **FOC-11 · Local notifications** — Focus block complete, break over, long break over; scheduled on-device, rescheduled on pause/resume/end. (§7.4)
+- [ ] **FOC-12 · Notification permission** — Ask the first time a focus session starts, with a short explanation; sessions still work if declined. (§7.4)
+
+---
+
+## 7. Settings
+
+- [ ] **SET-01 · Settings screen** — Appearance (System / Light / Dark), iteration display ("Weekly, Sunday – Saturday"), About / version. (§9.8)
+- [ ] **SET-02 · Sounds toggle** — On by default; haptics still play when off. (§8.6, §9.8)
+- [ ] **SET-03 · Focus notification settings** — Toggles for Focus block complete, Break over, Long break over, and Notification sound; shows when iOS notifications are off. (§7.4, §9.8)
+
+---
+
+## 8. Lists not yet mocked
+
+- [ ] **LATER-01 · Later list** — Unprioritized frozen tasks; no leading control; manual reorder allowed; new items at the bottom. (§3.3, §9.3)
+- [ ] **DONE-01 · Done list** — Finished tasks grouped by iteration, newest first, with points finished and total time per group; tap the check to reopen. (§3.3, §9.3)
+- [ ] **STATS-01 · Stats screen** — Velocity history bar chart with average line, this iteration's totals, tasks ranked by time spent, focus sessions completed. Swift Charts. (§9.6)
+
+---
+
+## 9. Cross-cutting
+
+- [ ] **X-01 · Light & dark mode** — Every screen in both appearances using semantic tokens. (§8.2)
+- [ ] **X-02 · VoiceOver** — Labels for every row and control, including due status and elapsed time; swipe and menu actions exposed as custom actions. (§10)
+- [ ] **X-03 · Dynamic Type** — All text scales; titles allow ~4 lines at accessibility sizes. (§10)
+- [ ] **X-04 · Reduce Motion** — Glides and pulses replaced by cross-fades or static states. (§8.5, §10)
+- [ ] **X-05 · Long-press menu** — Mirrors the row's swipe actions: Edit Details… · Start / Return to Focus Session (Current focus tasks) · Move to Later (Move to Next in Later) · Delete (red, own section). Actions only, no preview. (§9.3)
+- [ ] **X-06 · Swipe actions** — Swipe left reveals, outermost first: Delete (red) · Move to Later / Move to Next (gray; not on finished rows) · Focus (indigo; Current focus tasks only) · Edit (blue ⓘ). No swipe-right actions; full swipe off; moves and deletes show the undo toast. (§9.3)
+
+---
+
+## 10. Before App Store release
+
+- [ ] **REL-01 · iCloud sync** — Enable CloudKit sync for the SwiftData store; verify ordering, state history and active sessions merge correctly across devices. (§11)
+- [ ] **REL-02 · Single-device notifications** — Only the device that started a focus session schedules its notifications. (§7.4)
