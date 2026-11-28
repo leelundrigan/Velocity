@@ -23,7 +23,7 @@ struct TaskItemEditorView: View {
             }
             
             Section("Description") {
-                TextEditor(text: $task.notes)
+                TextEditor(text: $task.details)
                     .frame(minHeight: 100)
             }
         }
@@ -60,7 +60,7 @@ struct TaskItemEditorView: View {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: TaskItem.self, configurations: config)
 
-        let task = TaskItem(title: "", notes: "", createdAt: Date.now, state: TaskItemState.unstarted, order: -1)
+        let task = TaskItem(title: "", details: "", estimate: TaskEstimate.quick, dueDate: nil, checklist: [], comments: [], focus: false, state: TaskState.unstarted, frozen: false, sortOrder: -1, createdAt: Date.now)
         return NavigationStack {
             TaskItemEditorView(task: task) { _ in }
         }
