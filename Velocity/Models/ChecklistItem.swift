@@ -11,13 +11,11 @@ import SwiftData
 @Model final class ChecklistItem {
     var title: String = ""
     var sortOrder: Double = 0
-    var finished: Bool = false
+    var isDone: Bool = false
+    var task: TaskItem?
     var createdAt: Date = Date.now
 
-    init(title: String, sortOrder: Double, finished: Bool, createdAt: Date) {
-        self.title = title
+    init(sortOrder: Double) {
         self.sortOrder = sortOrder
-        self.finished = finished
-        self.createdAt = createdAt
     }
 }

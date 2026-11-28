@@ -46,7 +46,7 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 - [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 
 ### Quick add
-- [ ] **HOME-12 · Inline quick add** — ⊕ inserts an inline new row with the keyboard up; Return saves and opens another row; tapping away saves and closes. Defaults: Quick, unstarted, no due date. (§9.4)
+- [ ] **HOME-12 · Inline quick add** — ⊕ creates an empty task as an inline row with the keyboard up; Return keeps it and creates another; tapping away keeps it and closes; a row that loses focus with an empty title is discarded. Defaults: Quick, unstarted, no due date. (§9.4)
 - [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
 
 ---
@@ -86,8 +86,9 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 - [ ] **EDIT-07 · Due time row** — Appears only once a date is set. "Add" → next whole hour as a compact time chip + ⓧ. (§9.5)
 - [ ] **EDIT-08 · Focus card** — Focus mode switch; when on, a "Focus history" row appears under it ("No sessions yet" / "5 sessions"). (§9.5)
 - [ ] **EDIT-09 · Description preview** — Read-only preview up to ~4 lines that fades out, with ›; "Add a description" when empty. Tap pushes the Description page. (§9.5)
-- [ ] **EDIT-10 · Checklist** — Check off, reorder, delete items; inline "+ Add item" row where Return adds another. Header shows "2 of 4". (§9.5)
-- [ ] **EDIT-11 · Comments** — Inline list, oldest first, each with a timestamp ("Today · 9:40 AM", "Wed, Nov 25 · 4:10 PM"); "Add a comment" field with a send button (disabled until text). Posting saves immediately; swipe to delete a comment. (§9.5)
+- [ ] **EDIT-10 · Checklist** — Check off, reorder, swipe to delete. "+ Add item" creates an empty item with the cursor in it; Return creates the next; empty items are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5)
+- [ ] **EDIT-16 · Checklist row component** — One reusable row (checkbox, editable title, swipe to delete) shared by the editor and the Focus screen. (§7.2, §9.5)
+- [ ] **EDIT-11 · Comments** — Inline list, oldest first, each with a timestamp ("Today · 9:40 AM", "Wed, Nov 25 · 4:10 PM"); "Add a comment" field with a send button (disabled until text). The comment is created on Send with the typed text, and saves immediately; swipe to delete a comment. (§9.5)
 - [ ] **EDIT-12 · History** — Row that pushes a page of state changes, started periods and total time ("Created just now" for new tasks). (§9.5)
 - [ ] **EDIT-13 · Focus history page** — Pushed page listing focus sessions and breaks for the task. (§9.5)
 - [ ] **EDIT-14 · Actions card** — Move to Later (or Move to Next when frozen) and Delete task (red, with undo). (§9.5)
@@ -108,7 +109,7 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 - [ ] **FOC-01 · Focus screen** — Full-screen popover: "FOCUS" label, ✕ top right, task title, "Focus 2 of 4" chip. (§7.2)
 - [ ] **FOC-02 · Progress ring** — Indigo ring that fills from empty to closed as the session progresses; large monospaced time remaining and phase label in the center. (§7.2)
 - [ ] **FOC-03 · Controls** — Equal-width Pause/Resume (indigo) and Finish (green, check on the right); session progress dots. (§7.2)
-- [ ] **FOC-04 · Checklist / Sessions tabs** — Segmented card: the task's checklist (tickable while working) and today's sessions and breaks. (§7.2)
+- [ ] **FOC-04 · Checklist / Sessions tabs** — Segmented card: the task's checklist (tickable and swipe-to-delete while working, using the shared checklist row, EDIT-16; saves immediately) and today's sessions and breaks. (§7.2)
 - [ ] **FOC-05 · Pomodoro cycle** — 25 min focus · 5 min short break · 15 min long break after 4 focus blocks. (§7.1)
 - [ ] **FOC-06 · Phase changes** — Breaks start automatically after a focus block; the next focus block waits for the user to tap Start. *(Proposed — confirm.)* (§7.4)
 - [ ] **FOC-07 · One session at a time** — Starting a session on another task asks to end the current one first. (§7.1)

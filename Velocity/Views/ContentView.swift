@@ -49,7 +49,7 @@ struct ContentView: View {
     private func addTask() {
         withAnimation {
             let topOrder = (tasks.map(\.sortOrder).min() ?? 1) - 1
-            let newTask = TaskItem(title: "", details: "", estimate: TaskEstimate.quick, dueDate: nil, checklist: [], comments: [], focus: false, state: TaskState.unstarted, frozen: false, sortOrder: topOrder, createdAt: Date.now)
+            let newTask = TaskItem(sortOrder: topOrder)
             modelContext.insert(newTask)
         }
     }

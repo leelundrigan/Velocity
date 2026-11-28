@@ -60,7 +60,7 @@ struct TaskItemEditorView: View {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: TaskItem.self, configurations: config)
 
-        let task = TaskItem(title: "", details: "", estimate: TaskEstimate.quick, dueDate: nil, checklist: [], comments: [], focus: false, state: TaskState.unstarted, frozen: false, sortOrder: -1, createdAt: Date.now)
+        let task = TaskItem(sortOrder: -1)
         return NavigationStack {
             TaskItemEditorView(task: task) { _ in }
         }

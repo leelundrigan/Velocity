@@ -10,10 +10,10 @@ import SwiftData
 
 @Model final class Comment {
     var text: String = ""
+    var task: TaskItem?
     var createdAt: Date = Date.now
     
-    init(text: String, createdAt: Date) {
+    init(text: String) {
         self.text = text
-        self.createdAt = createdAt
     }
 }

@@ -224,7 +224,7 @@ Current is **not** split into groups.
 - Controls: **Pause / Resume** (indigo) and **Finish** (green text, check icon to the right of the label), side by side at **equal width**. Neither dominates
 - Secondary: **Skip break** (during breaks)
 - **Checklist | Sessions** (segmented control in a card under the controls):
-  - **Checklist** (default tab, shown when the task has items): the task's checklist with tappable checkboxes, so items can be checked off while working. Tab label shows progress, e.g. "Checklist 2/4".
+  - **Checklist** (default tab, shown when the task has items): the task's checklist with tappable checkboxes, so items can be checked off while working. Items can also be deleted (swipe), using the same checklist row component as the editor. Changes here save immediately (the Focus screen has no draft); deleting shows the undo toast. Tab label shows progress, e.g. "Checklist 2/4".
   - **Sessions:** today's focus sessions and breaks for this task (time, length, completed or interrupted). Progress dots above the controls show the place in the 4-session cycle.
 - Dismiss: ✕ at the **top right** (same side as Done in the editor) + swipe down. It's an ✕, not a "Done" label, so it can't be read as "finish the task"
 
@@ -369,7 +369,8 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
 - **Add button:** floating blue ⊕ bottom-right on Current, Next and Later.
 
 ### 9.4 Quick add
-- Tapping ⊕ inserts an **inline new row** with the keyboard up. Return saves and opens another new row for rapid entry; tapping away saves and closes.
+- Tapping ⊕ **creates an empty task** and shows it as an inline row with the keyboard up, ready for the title (like Reminders). Return keeps it and creates another empty row for rapid entry; tapping away keeps it and closes.
+- **Empty rows are discarded:** if the row loses focus with an empty title, the task is deleted (no undo toast; nothing was entered). Checklist items in the editor follow the same rule (§9.5 item 7).
 - Defaults: estimate Quick, no due date, focus off, **unstarted**. New tasks are never started automatically.
 - **Where it goes:**
   - On **Next:** bottom of Next
@@ -414,11 +415,14 @@ Sections, top to bottom (Pivotal Tracker's order: controls → description → s
    - **Edits are part of the editor's draft**: Back returns to the editor with the text kept; it's saved by the editor's Done and discarded by its Cancel.
    - Plain text in Phase 1; Markdown / tappable links later.
    - **Description vs. comments:** the description is the task's living explanation, edited over time; comments are a timestamped log that's added to. ("Description", not "Notes", avoids confusing the two.)
-7. **Checklist:** check off, reorder (drag), delete (swipe) items. An inline **"+ Add item"** row at the bottom; Return adds the item and keeps the cursor there for the next one. Header shows "2 of 4".
+7. **Checklist:** check off, reorder (drag), delete (swipe) items. Header shows "2 of 4".
+   - **Adding works like quick add (§9.4):** tapping **"+ Add item"** creates an empty item with the cursor in it. Return keeps it and creates the next empty item; an item that loses focus with an empty title is discarded.
+   - Checklist changes (add, check, reorder, delete) are part of the editor's draft.
 8. **Comments (inline):** listed in the editor, oldest first, with an **"Add a comment"** field and send button at the bottom of the card. Header shows the count.
    - **Posting saves immediately**, independent of the editor's Done/Cancel. Comments can be deleted later (swipe on the comment).
    - **Every comment shows a timestamp** above its text, small and secondary: "Today · 9:40 AM", "Yesterday · 4:10 PM", "Wed, Nov 25 · 4:10 PM" within the current year, "Nov 25, 2025 · 4:10 PM" for older years. Times follow the device's 12/24-hour setting.
-   - The checklist "+ Add item" row and the comment field share the same text and placeholder styling, but behave differently: checklist entry is rapid, Return-to-add-another; a comment is composed and posted with the send button.
+   - **A comment is created only when posted.** The user types the full message in the field, and Send creates the comment with that text. Comments are an append-only log, so there are no empty comments and no inline editing of a posted comment.
+   - The checklist "+ Add item" row and the comment field share the same text and placeholder styling, but behave differently: checklist items are created empty and filled in (rapid entry, Return adds another); a comment is composed first and created by the send button.
 9. **History** — a row that pushes a detail page: state changes with timestamps, the started periods, and total time (read-only in Phase 1). A new task shows "Created just now".
 10. **Actions** (one card, no header): **Move to Later** (or Move to Next when frozen) · **Delete** (red, with undo toast). The focus timer opens from the row's Focus capsule (§7.1). State changes live in the Status control (item 2).
 
@@ -535,6 +539,11 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 ### Decided (2026-11-27, row actions)
 34. **Swipes are Reminders-style.** Swipe left reveals Delete · Move to Later (Move to Next in Later) · Focus (Current focus tasks) · Edit; no swipe-right actions; full swipe off. Start, Finish and Reopen stay on the row's leading control only (§9.3).
 35. **The long-press menu mirrors the swipe actions** (Edit Details… · Focus · Move · Delete), actions only, no preview.
+
+### Decided (2026-11-28, adding items)
+36. **Tasks and checklist items are added the same way, like Reminders:** an empty item is created with the cursor in it; Return creates the next one; an item that loses focus with an empty title is discarded.
+37. **Comments are composed first and created on Send** (append-only log); never empty.
+38. **Checklist rows are one shared component**, used in the editor and on the Focus screen, with swipe to delete in both. In the editor changes belong to the draft; on the Focus screen they save immediately.
 
 ### Still open
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.
