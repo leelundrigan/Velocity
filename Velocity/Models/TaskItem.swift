@@ -16,6 +16,7 @@ enum TaskState: String, Codable, CaseIterable, Identifiable {
 enum TaskEstimate: Int, Codable, CaseIterable, Identifiable {
     case quick = 1, short = 2, medium = 3, long = 4
     var id: Self { self }
+    var points: Int { rawValue }
 }
 
 @Model final class TaskItem {
@@ -23,20 +24,46 @@ enum TaskEstimate: Int, Codable, CaseIterable, Identifiable {
     var details: String = ""
     var estimate: TaskEstimate = TaskEstimate.quick
     var dueDate: Date? = nil
+    var hasDueTime: Bool = false
 
     @Relationship(deleteRule: .cascade, inverse: \ChecklistItem.task)
     var checklist: [ChecklistItem]? = []
+    var orderedChecklist: [ChecklistItem] {
+        (checklist ?? []).sorted(using: ChecklistItem.displayOrder)
+    }
 
     @Relationship(deleteRule: .cascade, inverse: \Comment.task)
     var comments: [Comment]? = []
+    var orderedComments: [Comment] {
+        (comments ?? []).sorted(using: SortDescriptor(\.createdAt))
+    }
+    
+    @Relationship(deleteRule: .cascade, inverse: \TaskStateChange.task)
+    var stateChanges: [TaskStateChange]? = []
+    var orderedStateChanges: [TaskStateChange] {
+        (stateChanges ?? []).sorted(using: SortDescriptor(\.changedAt))
+    }
+    
+    @Relationship(deleteRule: .cascade, inverse: \PomodoroSession.task)
+    var pomodoroSessions: [PomodoroSession]? = []
+    var orderedPomodoroSessions: [PomodoroSession] {
+        (pomodoroSessions ?? []).sorted(using: SortDescriptor(\.startedAt))
+    }
 
     var isFocusMode: Bool = false
-    var state: TaskState = TaskState.unstarted
+    private(set) var state: TaskState = TaskState.unstarted
     var isFrozen: Bool = false
-    var sortOrder: Double = 0
+    var sortIndex: Double = 0
     var createdAt: Date = Date.now
     
-    init(sortOrder: Double) {
-        self.sortOrder = sortOrder
+    init(sortIndex: Double) {
+        self.sortIndex = sortIndex
+    }
+    
+    func transition(to newState: TaskState, at date: Date = .now) {
+        guard newState != self.state else { return }
+        let stateChange = TaskStateChange(from: self.state, to: newState, changedAt: date)
+        stateChange.task = self
+        self.state = newState
     }
 }

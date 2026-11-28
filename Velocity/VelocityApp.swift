@@ -15,6 +15,9 @@ struct VelocityApp: App {
             TaskItem.self,
             ChecklistItem.self,
             Comment.self,
+            TaskStateChange.self,
+            PomodoroSession.self,
+            PomodoroInterval.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 

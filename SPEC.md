@@ -57,7 +57,7 @@ Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-27 (rev. 14)
 | States unstarted / started / finished, freely reversible, with history | ✅ | |
 | Time tracking from state-change timestamps | ✅ | Edit timestamps after the fact |
 | Due-date indicator (approaching / overdue) | ✅ | "May be late" flag in Next iteration groups |
-| Focus mode (pomodoro) per task, with session history | ✅ default lengths 25/5/15 | Adjustable pomodoro lengths |
+| Focus mode (pomodoro) per task, with session history | ✅ defaults: 4 focus blocks of 25 min with 5 min short breaks, then a 15 min long break | Configurable focus, short break and long break lengths, and focus blocks per cycle (§9.8) |
 | Velocity metric + Next grouped into iterations | ✅ | |
 | Weekly iterations, Sunday → Saturday | ✅ | Daily / 2-week / 4-week, configurable start day |
 | Checklist (subtasks), description, comments, due date | ✅ | |
@@ -88,9 +88,9 @@ Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-27 (rev. 14)
 | Focus mode | Bool | Off by default. When on, starting the task opens the pomodoro timer. |
 | State | unstarted · started · finished | See §3.2. |
 | Frozen | Bool | True when the task is in **Later**. |
-| State history | [StateChange] | Every state change with a timestamp. Total task time is derived from this (§6). |
-| Pomodoro history | [PomodoroSession] | Focus sessions and breaks (focus tasks only). For the user's reference only; doesn't affect task time or velocity. |
-| Sort order | Number | Position within its list. |
+| State history | [TaskStateChange] | Every state change with a timestamp. Total task time is derived from this (§6). |
+| Pomodoro history | [PomodoroSession] (each with its [PomodoroInterval]; §7.3) | Focus sessions and breaks (focus tasks only). For the user's reference only; doesn't affect task time or velocity. |
+| Sort index | Number | Position within its list (`sortIndex`, a fractional key; §11). |
 | Created at | Date | |
 
 ### 3.2 Lifecycle
@@ -209,7 +209,7 @@ Current is **not** split into groups.
   - The capsule is intentionally subtle; discoverability is a known risk to check in UX testing (§12).
 - **One focus session at a time.** You can't focus on two things at once. Starting a session on another task while one is running asks to end the current one first. (Multiple tasks can still be *started*; only the pomodoro is exclusive.)
 - The Focus screen is a full-screen popover.
-- **Defaults (Phase 1):** 25 min focus · 5 min short break · 15 min long break after 4 focus sessions. Adjustable in a later phase.
+- **Defaults (Phase 1):** 25 min focus · 5 min short break · 15 min long break after 4 focus sessions. All four values become user settings in a later phase (§9.8); the defaults stay the same.
 - A new pomodoro cycle starts when the user opens a new session (not when the task is started).
 - **Timer states:** running · paused (the user tapped Pause) · ended. These are pomodoro states only, not task states.
 - **Dismissing** (✕ or swipe down) never finishes the task, and the task stays started. **Proposed (confirm, §12): dismissing hides the screen and the session keeps running**, shown live in the row's Focus capsule; tapping the capsule returns to the session exactly where it was. The screen gets an explicit **End session** action for stopping. (The current mockup still shows the older stop-on-dismiss behavior.)
@@ -228,14 +228,29 @@ Current is **not** split into groups.
   - **Sessions:** today's focus sessions and breaks for this task (time, length, completed or interrupted). Progress dots above the controls show the place in the 4-session cycle.
 - Dismiss: ✕ at the **top right** (same side as Done in the editor) + swipe down. It's an ✕, not a "Done" label, so it can't be read as "finish the task"
 
-### 7.3 Pomodoro session record
-`kind (focus | shortBreak | longBreak)`, `start`, `end`, `plannedLength`, `completed (Bool)`
+### 7.3 Pomodoro data model
+UI copy uses "session" loosely ("Focus 2 of 4", "End session"). In the data model the terms are precise:
+
+| Term | Meaning |
+|---|---|
+| **Interval** | One timed block: a focus block, a short break or a long break |
+| **Cycle** | N focus intervals (default 4) with short breaks between them, then a long break. Position in the cycle ("Focus 2 of 4") is **derived** by counting the session's completed focus intervals, never stored |
+| **Session** | One sitting, from opening a new session on the Focus screen until **End session**. Can span several cycles. "Start new session" creates a new session, which restarts the cycle |
+
+Two models, both append-only:
+- **`PomodoroSession`** — `task`, `startedAt`, `endedAt?`, `focusIntervalsPerCycle` (copied from settings when the session starts), `intervals`. The **active session** is the one with no `endedAt`; at most one exists app-wide (§7.1).
+- **`PomodoroInterval`** — `session`, `kind (focus | shortBreak | longBreak)`, `startedAt`, `endedAt?`, `plannedDuration`, `pausedAt?`, `totalPausedDuration`, `outcome? (completed | skipped | endedEarly)`, `nil` while running.
+  - `plannedDuration` is stored per interval so history stays accurate when lengths become adjustable (§2).
+- **When settings change during a session:** new focus and break lengths apply from the **next interval that starts**; the running interval keeps its `plannedDuration`, so the ring never jumps. A new focus-blocks-per-cycle value applies from the **next session**; the running session keeps its stored `focusIntervalsPerCycle`, so "Focus 2 of 4" stays consistent.
+  - Pause state lives on the running interval. Remaining time = `plannedDuration − (now − startedAt − totalPausedDuration − current pause)`.
+  - Skip break → the break gets `skipped`. End session mid-interval → the interval gets `endedEarly` and the session gets `endedAt`.
+- **Timer engine:** a plain value type (no SwiftData, no `Timer`) that takes a session's intervals, a `PomodoroSettings` value (focus, short break and long break lengths, focus blocks per cycle) and `now`, and returns the current phase, time remaining, cycle position and any intervals that should have started while the app was away (auto-started breaks, §7.4). Fully unit-testable with injected dates.
 
 ---
 
 
 ### 7.4 Background, phase changes & notifications
-- **The session survives backgrounding, locking and app termination.** Its state is stored as timestamps (start, paused-at, total paused, phase, cycle position), never as an in-memory countdown, so the correct time is recomputed whenever the app returns.
+- **The session survives backgrounding, locking and app termination.** Its state is stored as timestamps on `PomodoroSession` and `PomodoroInterval` (start, paused-at, total paused, interval kind; cycle position is derived), never as an in-memory countdown (§7.3), so the correct time is recomputed whenever the app returns.
 - **Phase changes (proposed, confirm §12):**
   - When a **focus block** ends, the **break starts automatically** (resting needs no action).
   - When a **break** ends, the **next focus block waits for the user** to tap Start. Focus always begins deliberately, consistent with "starting is explicit".
@@ -394,7 +409,7 @@ Sections, top to bottom (Pivotal Tracker's order: controls → description → s
 2. **Status:** segmented control **Not started · In progress · Finished**. One tap jumps directly to any state (e.g. Finished → Not started) without cycling through the others.
    - The selected segment uses the same neutral highlight as the Estimate picker (no state color); the Finished segment shows a small green check when selected.
    - The header's right side shows the time for the current state: "1h 12m · since Wed 9:02 AM" (in progress), "Finished 2:32 PM · 1h 12m", "1h 12m tracked" (not started). The full breakdown is in History (item 9).
-   - Changing status moves the task per §3.4 (Not started → top of Next; In progress → bottom of Current's In progress; Finished → Current's Finished group), is recorded in state history, and shows an undo toast. The move and toast happen when the editor is saved with Done, but the `StateChange` timestamp is the moment the user changed the status.
+   - Changing status moves the task per §3.4 (Not started → top of Next; In progress → bottom of Current's In progress; Finished → Current's Finished group), is recorded in state history, and shows an undo toast. The move and toast happen when the editor is saved with Done, but the `TaskStateChange` timestamp (`changedAt`) is the moment the user changed the status.
    - Finishing a task that was never started is allowed: it counts toward velocity and records 0 minutes.
    - Later is a list, not a status, so "Move to Later" stays a separate action (item 10).
 3. **Estimate:** segmented control Quick · Short · Medium · Long; header shows the points.
@@ -442,6 +457,7 @@ See §7.2.
 - **Notifications → Focus sessions** (§7.4): Focus block complete · Break over · Long break over (each on/off, default on) · Notification sound (on/off)
 - Iteration: shows "Weekly, Sunday – Saturday" (not editable in Phase 1)
 - About / version
+- *Later:* **Focus timer** — focus length, short break length, long break length, and focus blocks before a long break, as in standard pomodoro apps. Defaults 25 min / 5 min / 15 min / 4. Users choose what suits their workflow (e.g. fewer, longer focus blocks). Suggested ranges *(proposed)*: focus 5–90 min, short break 1–30 min, long break 5–60 min, focus blocks 1–10.
 
 ### 9.9 Empty states
 Like Reminders: a clean empty list with a **simple, playful illustration and an arrow pointing to the ⊕ button**. Short copy per list:
@@ -471,17 +487,20 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
   - derived data (velocity, iterations, list membership, Done groups) stays computed, never stored, so it can't diverge across devices
   - conflict policy: CloudKit's last-writer-wins per record is acceptable for Phase 1 fields
 - **Active focus session** is app-wide state (one at a time), persisted in the model so it survives termination and, later, syncs.
+- **Pomodoro settings** live in one `PomodoroSettings` value type (defaults 25 / 5 / 15 min, 4 focus blocks) passed to the timer engine. No durations are hard-coded anywhere else (views, notification text, previews). Phase 1 always uses the defaults; the later Settings screen stores the user's values (`@AppStorage` behind a small settings type, so it can move to `NSUbiquitousKeyValueStore` when sync ships).
 - **Proposed model (SwiftData):**
-  - `Task` — fields from §3.1; `state`, `isFrozen`, `sortIndex`
-  - `StateChange` — task, from, to, timestamp. The single source for task time (§6), velocity and Done grouping (§5.2)
-  - `PomodoroSession` — task, kind, start, end?, plannedLength, completed
+  - `TaskItem` (shown to users as "Task") — fields from §3.1; `state`, `isFrozen`, `isFocusMode`, `sortIndex` (`Double`); due date as `dueDate: Date?` + `hasDueTime: Bool`
+  - `TaskStateChange` — task, from, to, changedAt. Created only through `TaskItem.transition(to:at:)`, which also updates the task's cached `state` (`private(set)`). The single source for task time (§6), velocity and Done grouping (§5.2)
+  - `PomodoroSession` — task, startedAt, endedAt?, intervals (§7.3)
+  - `PomodoroInterval` — session, kind, startedAt, endedAt?, plannedDuration, pausedAt?, totalPausedDuration, outcome? (§7.3)
+  - Delete rules: every relationship from `TaskItem` to its children, and from `PomodoroSession` to its intervals, is `.cascade`.
   - `ChecklistItem` — task, title, isDone, sortIndex
   - `Comment` — task, text, createdAt
   - Iterations are **computed** from the week calendar plus state history, not stored. Velocity and Done groups are always derived (§5.2), so state flips can't corrupt them. Cache if performance needs it.
 - **List membership** is derived from `state` + `isFrozen` + finish date vs. current iteration start (§3.3).
 - **Rollover** runs on launch/foreground (§4).
 - **Clock changes:** use timestamps in UTC; compute iteration boundaries in the current local time zone.
-- **Timers survive app termination:** elapsed time for started tasks is always computed from timestamps, so nothing is lost. An open pomodoro session (no `end`) is restored on relaunch from its start timestamp.
+- **Timers survive app termination:** elapsed time for started tasks is always computed from timestamps, so nothing is lost. An open pomodoro session (no `endedAt`) is restored on relaunch from its intervals' timestamps.
 
 ---
 
@@ -544,6 +563,13 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 36. **Tasks and checklist items are added the same way, like Reminders:** an empty item is created with the cursor in it; Return creates the next one; an item that loses focus with an empty title is discarded.
 37. **Comments are composed first and created on Send** (append-only log); never empty.
 38. **Checklist rows are one shared component**, used in the editor and on the Focus screen, with swipe to delete in both. In the editor changes belong to the draft; on the Focus screen they save immediately.
+
+### Decided (2026-11-28, data model)
+39. **The task model type is `TaskItem`** (users still see "Task"). A model named `Task` would shadow Swift Concurrency's `Task` throughout the module, forcing `_Concurrency.Task { }` everywhere. Related types: `TaskState`, `TaskEstimate`, `TaskStateChange`, `ChecklistItem`, `Comment`, `PomodoroSession`, `PomodoroInterval`. State history is `TaskStateChange` rather than `StateChange`: more specific, and it leaves room for other state-change models later. Instances are named `task` / `tasks` in code.
+40. **List position is `sortIndex: Double`** on `TaskItem` and `ChecklistItem`: a fractional key, so a move rewrites only the moved item. Rebalancing runs on demand when a gap is exhausted, never at launch.
+41. **Due time is `dueDate: Date?` + `hasDueTime: Bool`.** Clearing the date clears the time; when `hasDueTime` is false, only the day of `dueDate` is meaningful.
+42. **Pomodoro is modeled in two levels** (§7.3): `PomodoroSession` (one sitting, the active one has no `endedAt`) containing `PomodoroInterval`s (focus / short break / long break, with timestamps, pause state, planned duration and outcome). Cycle position and time remaining are derived by a testable timer engine, never stored. No UX change.
+43. **Pomodoro lengths and focus blocks per cycle will be user settings** (later phase), with defaults 25 / 5 / 15 min and 4 blocks. Built now as a `PomodoroSettings` value passed to the timer engine. Length changes apply from the next interval; a cycle-count change applies from the next session.
 
 ### Still open
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.

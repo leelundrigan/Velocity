@@ -10,7 +10,7 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \TaskItem.sortOrder) private var tasks: [TaskItem]
+    @Query(sort: \TaskItem.sortIndex) private var tasks: [TaskItem]
 
     var body: some View {
         NavigationSplitView {
@@ -48,8 +48,8 @@ struct ContentView: View {
 
     private func addTask() {
         withAnimation {
-            let topOrder = (tasks.map(\.sortOrder).min() ?? 1) - 1
-            let newTask = TaskItem(sortOrder: topOrder)
+            let topOrder = (tasks.map(\.sortIndex).min() ?? 1) - 1
+            let newTask = TaskItem(sortIndex: topOrder)
             modelContext.insert(newTask)
         }
     }
@@ -58,7 +58,7 @@ struct ContentView: View {
         var reordered = tasks
         reordered.move(fromOffsets: source, toOffset: destination)
         for (index, task) in reordered.enumerated() {
-            task.sortOrder = Double(index)   // rewrite positions; autosave persists them
+            task.sortIndex = Double(index)   // rewrite positions; autosave persists them
         }
     }
 

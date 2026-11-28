@@ -9,9 +9,9 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 ## 0. Foundation
 
 - [x] **FND-01 · Project setup** — Create the SwiftUI app target for the latest iOS, iPhone only, with SwiftData. Light/dark appearance follows the system. (§11)
-- [ ] **FND-02 · CloudKit-ready data model** — Define `TaskItem`, `StateChange`, `PomodoroSession`, `ChecklistItem` and `Comment` following CloudKit rules from day one: every property optional or defaulted, no unique constraints, optional relationships with inverses. (§3.1, §11)
-- [ ] **FND-03 · Task fields** — Title, description (property named `details`), estimate (1–4, default Quick), due date, optional due time, focus mode, frozen flag, sort key, created date. (§3.1)
-- [ ] **FND-04 · State changes & history** — Every lifecycle change (unstarted / started / finished) is recorded as an append-only `StateChange` with a timestamp. Tasks can move freely between states. (§3.2)
+- [ ] **FND-02 · CloudKit-ready data model** — Define `TaskItem`, `TaskStateChange`, `PomodoroSession`, `PomodoroInterval`, `ChecklistItem` and `Comment` following CloudKit rules from day one: every property optional or defaulted, no unique constraints, optional relationships with inverses. (§3.1, §11)
+- [ ] **FND-03 · Task fields** — Title, description (property named `details`), estimate (1–4, default Quick), due date, optional due time, focus mode, frozen flag, sort index (`sortIndex`), created date. (§3.1)
+- [ ] **FND-04 · State changes & history** — Every lifecycle change (unstarted / started / finished) is recorded as an append-only `TaskStateChange` with a timestamp. Tasks can move freely between states. (§3.2)
 - [ ] **FND-05 · Derived list membership** — Compute which list a task is in (Current, Next, Later, Done) from its state, frozen flag and finish date, never from a stored field. (§3.3)
 - [ ] **FND-06 · Sort keys for ordering** — Use fractional / lexicographic sort keys so reordering works without renumbering and won't conflict across devices. (§11)
 - [ ] **FND-07 · Iterations** — Weekly iterations, Sunday 00:00 → Saturday 23:59 local time, computed from the calendar. Rollover runs on launch / foreground and catches up on missed weeks. (§4)
@@ -115,7 +115,8 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 - [ ] **FOC-07 · One session at a time** — Starting a session on another task asks to end the current one first. (§7.1)
 - [ ] **FOC-08 · Background survival** — Session state stored as timestamps; correct after backgrounding, locking or termination. (§7.4)
 - [ ] **FOC-09 · Dismiss behavior** — Closing the screen keeps the session running (live in the row capsule), with an explicit End session. *(Proposed — confirm.)* (§7.1)
-- [ ] **FOC-10 · Pomodoro history** — Record focus sessions and breaks per task for review; never affects task time or velocity. (§7.3)
+- [ ] **FOC-10 · Pomodoro history** — Record each session (`PomodoroSession`) and its focus blocks and breaks (`PomodoroInterval`) per task for review; never affects task time or velocity. (§7.3)
+- [ ] **FOC-13 · Timer engine** — Pure value type that derives current phase, time remaining, cycle position and catch-up intervals from a session's timestamps and an injected `now`. Unit-tested without SwiftData or real time. (§7.3, §7.4)
 - [ ] **FOC-11 · Local notifications** — Focus block complete, break over, long break over; scheduled on-device, rescheduled on pause/resume/end. (§7.4)
 - [ ] **FOC-12 · Notification permission** — Ask the first time a focus session starts, with a short explanation; sessions still work if declined. (§7.4)
 

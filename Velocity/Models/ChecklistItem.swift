@@ -10,12 +10,17 @@ import SwiftData
 
 @Model final class ChecklistItem {
     var title: String = ""
-    var sortOrder: Double = 0
+    var sortIndex: Double = 0
     var isDone: Bool = false
     var task: TaskItem?
     var createdAt: Date = Date.now
 
-    init(sortOrder: Double) {
-        self.sortOrder = sortOrder
+    init(sortIndex: Double) {
+        self.sortIndex = sortIndex
     }
+}
+
+extension ChecklistItem {
+    static let displayOrder = [SortDescriptor(\ChecklistItem.sortIndex),
+                               SortDescriptor(\ChecklistItem.createdAt)]
 }
