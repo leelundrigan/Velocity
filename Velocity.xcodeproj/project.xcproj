@@ -28,6 +28,10 @@
     },
     { "kind": "folder", "path": "VelocityTests", "target-membership": [ "VelocityTests" ] },
     { "kind": "folder", "path": "VelocityUITests", "target-membership": [ "VelocityUITests" ] },
+    { "path": "README.md" },
+    { "path": "SPEC.md" },
+    { "path": "STORIES.md" },
+    { "path": "Velocity — iOS App Design.pdf" },
     {
       "kind": "group",
       "name": "Products",

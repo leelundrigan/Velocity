@@ -8,7 +8,7 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 
 ## 0. Foundation
 
-- [ ] **FND-01 · Project setup** — Create the SwiftUI app target for the latest iOS, iPhone only, with SwiftData. Light/dark appearance follows the system. (§11)
+- [x] **FND-01 · Project setup** — Create the SwiftUI app target for the latest iOS, iPhone only, with SwiftData. Light/dark appearance follows the system. (§11)
 - [ ] **FND-02 · CloudKit-ready data model** — Define `Task`, `StateChange`, `PomodoroSession`, `ChecklistItem` and `Comment` following CloudKit rules from day one: every property optional or defaulted, no unique constraints, optional relationships with inverses. (§3.1, §11)
 - [ ] **FND-03 · Task fields** — Title, description (property named `details`), estimate (1–4, default Quick), due date, optional due time, focus mode, frozen flag, sort key, created date. (§3.1)
 - [ ] **FND-04 · State changes & history** — Every lifecycle change (unstarted / started / finished) is recorded as an append-only `StateChange` with a timestamp. Tasks can move freely between states. (§3.2)
