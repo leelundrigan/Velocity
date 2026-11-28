@@ -11,18 +11,8 @@ import SwiftData
 @main
 struct VelocityApp: App {
     var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            TaskItem.self,
-            ChecklistItem.self,
-            Comment.self,
-            TaskStateChange.self,
-            PomodoroSession.self,
-            PomodoroInterval.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return try VelocitySchema.makeContainer(inMemory: false)
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }

@@ -72,6 +72,7 @@ struct ContentView: View {
 }
 
 #Preview {
+    let container = try! VelocitySchema.makeContainer(inMemory: true)
     ContentView()
-        .modelContainer(for: TaskItem.self, inMemory: true)
+        .modelContainer(container)
 }

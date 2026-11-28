@@ -4,12 +4,16 @@ Broken down from the design canvas and `SPEC.md` (rev. 14). Grouped by screen an
 
 Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03`).
 
+Some stories have a **Tests:** sub-list. These are test cases for model code that already exists, written and checked off together with the first feature that depends on it. A story isn't done until its tests pass.
+
 ---
 
 ## 0. Foundation
 
 - [x] **FND-01 · Project setup** — Create the SwiftUI app target for the latest iOS, iPhone only, with SwiftData. Light/dark appearance follows the system. (§11)
 - [ ] **FND-02 · CloudKit-ready data model** — Define `TaskItem`, `TaskStateChange`, `PomodoroSession`, `PomodoroInterval`, `ChecklistItem` and `Comment` following CloudKit rules from day one: every property optional or defaulted, no unique constraints, optional relationships with inverses. (§3.1, §11)
+  - Tests:
+    - [x] Schema smoke test: an in-memory `ModelContainer` with all six models builds, and a `TaskItem` can be inserted and fetched
 - [ ] **FND-03 · Task fields** — Title, description (property named `details`), estimate (1–4, default Quick), due date, optional due time, focus mode, frozen flag, sort index (`sortIndex`), created date. (§3.1)
 - [ ] **FND-04 · State changes & history** — Every lifecycle change (unstarted / started / finished) is recorded as an append-only `TaskStateChange` with a timestamp. Tasks can move freely between states. (§3.2)
 - [ ] **FND-05 · Derived list membership** — Compute which list a task is in (Current, Next, Later, Done) from its state, frozen flag and finish date, never from a stored field. (§3.3)
@@ -39,14 +43,23 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 
 ### Actions
 - [ ] **HOME-06 · Done checkbox (Current rows)** — Gray circle; tap to finish, tap the green check to un-finish. On/off only. (§9.3)
+  - Tests:
+    - [ ] Finish then un-finish records two `TaskStateChange` entries, and `state` still equals the latest entry's `to`
 - [ ] **HOME-07 · Finish animation, haptic & sound** — Check pops in green and draws, success haptic, short click sound. The row stays in place until the user leaves the screen. (§8.5, §8.6)
 - [ ] **HOME-08 · Start pill (Next rows)** — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3)
+  - Tests:
+    - [ ] `transition(to:at:)` records one `TaskStateChange` with the right `from`, `to` and the injected `changedAt`
+    - [ ] Transitioning to the current state does nothing (no new history entry)
+    - [ ] Invariant: after a sequence of transitions, `state` equals the latest history entry's `to`
 - [ ] **HOME-09 · Start animation** — The started row lifts, glides from Next to the bottom of In progress (~0.5 s), and neighbors slide to fill the gap. Respects Reduce Motion. (§8.5)
 - [ ] **HOME-10 · Settle finished tasks** — Finished rows move into the Finished group when the user leaves the screen (switching lists, backgrounding, opening Finished). (§8.5)
 - [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 
 ### Quick add
 - [ ] **HOME-12 · Inline quick add** — ⊕ creates an empty task as an inline row with the keyboard up; Return keeps it and creates another; tapping away keeps it and closes; a row that loses focus with an empty title is discarded. Defaults: Quick, unstarted, no due date. (§9.4)
+  - Tests:
+    - [ ] A new `TaskItem` defaults to unstarted, Quick, not frozen, no due date (`hasDueTime` false)
+    - [ ] Empty-title rule: an empty or whitespace-only title is discarded on losing focus; a non-empty title is kept
 - [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
 
 ---
@@ -87,11 +100,19 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 - [ ] **EDIT-08 · Focus card** — Focus mode switch; when on, a "Focus history" row appears under it ("No sessions yet" / "5 sessions"). (§9.5)
 - [ ] **EDIT-09 · Description preview** — Read-only preview up to ~4 lines that fades out, with ›; "Add a description" when empty. Tap pushes the Description page. (§9.5)
 - [ ] **EDIT-10 · Checklist** — Check off, reorder, swipe to delete. "+ Add item" creates an empty item with the cursor in it; Return creates the next; empty items are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5)
+  - Tests:
+    - [ ] `orderedChecklist` sorts by `sortIndex`; equal `sortIndex` falls back to `createdAt`
 - [ ] **EDIT-16 · Checklist row component** — One reusable row (checkbox, editable title, swipe to delete) shared by the editor and the Focus screen. (§7.2, §9.5)
 - [ ] **EDIT-11 · Comments** — Inline list, oldest first, each with a timestamp ("Today · 9:40 AM", "Wed, Nov 25 · 4:10 PM"); "Add a comment" field with a send button (disabled until text). The comment is created on Send with the typed text, and saves immediately; swipe to delete a comment. (§9.5)
+  - Tests:
+    - [ ] `orderedComments` returns oldest first
 - [ ] **EDIT-12 · History** — Row that pushes a page of state changes, started periods and total time ("Created just now" for new tasks). (§9.5)
+  - Tests:
+    - [ ] `orderedStateChanges` is ordered by `changedAt`, with a deterministic order for equal timestamps
 - [ ] **EDIT-13 · Focus history page** — Pushed page listing focus sessions and breaks for the task. (§9.5)
 - [ ] **EDIT-14 · Actions card** — Move to Later (or Move to Next when frozen) and Delete task (red, with undo). (§9.5)
+  - Tests:
+    - [ ] Deleting a task also deletes its checklist items, comments, state changes and pomodoro sessions (cascade), and each session's intervals
 
 ---
 
@@ -117,6 +138,9 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 - [ ] **FOC-09 · Dismiss behavior** — Closing the screen keeps the session running (live in the row capsule), with an explicit End session. *(Proposed — confirm.)* (§7.1)
 - [ ] **FOC-10 · Pomodoro history** — Record each session (`PomodoroSession`) and its focus blocks and breaks (`PomodoroInterval`) per task for review; never affects task time or velocity. (§7.3)
 - [ ] **FOC-13 · Timer engine** — Pure value type that derives current phase, time remaining, cycle position and catch-up intervals from a session's timestamps and an injected `now`. Unit-tested without SwiftData or real time. (§7.3, §7.4)
+  - Tests:
+    - [ ] `orderedPomodoroSessions` and `orderedIntervals` are ordered by `startedAt`
+    - [ ] An interval's `endedAt` and `outcome` are always both nil or both set
 - [ ] **FOC-11 · Local notifications** — Focus block complete, break over, long break over; scheduled on-device, rescheduled on pause/resume/end. (§7.4)
 - [ ] **FOC-12 · Notification permission** — Ask the first time a focus session starts, with a short explanation; sessions still work if declined. (§7.4)
 
