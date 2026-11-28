@@ -10,7 +10,7 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Todo.order) private var tasks: [Todo]
+    @Query(sort: \TaskItem.order) private var tasks: [TaskItem]
 
     var body: some View {
         NavigationSplitView {
@@ -49,8 +49,8 @@ struct ContentView: View {
     private func addTask() {
         withAnimation {
             let topOrder = (tasks.map(\.order).min() ?? 1) - 1
-            let newTodo = Todo(title: "", notes: "", createdAt: Date(), state: TodoState.unstarted, order: topOrder)
-            modelContext.insert(newTodo)
+            let newTask = TaskItem(title: "", notes: "", createdAt: Date(), state: TaskItemState.unstarted, order: topOrder)
+            modelContext.insert(newTask)
         }
     }
     
@@ -73,5 +73,5 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .modelContainer(for: Todo.self, inMemory: true)
+        .modelContainer(for: TaskItem.self, inMemory: true)
 }

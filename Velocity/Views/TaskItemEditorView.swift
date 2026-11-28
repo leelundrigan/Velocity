@@ -1,5 +1,5 @@
 //
-//  AddTodoView.swift
+//  TaskItemEditorView.swift
 //  Velocity
 //
 //  Created by Lee Lundrigan on 11/25/26.
@@ -8,22 +8,22 @@
 import SwiftUI
 import SwiftData
 
-struct TodoEditorView: View {
+struct TaskItemEditorView: View {
         
     @Environment(\.dismiss) private var dismiss
 
-    @Bindable var todo: Todo
+    @Bindable var task: TaskItem
     
-    let onSave: (Todo) -> Void
+    let onSave: (TaskItem) -> Void
     
     var body: some View {
         Form {
             Section {
-                TextField("Title", text: $todo.title)
+                TextField("Title", text: $task.title)
             }
             
             Section("Description") {
-                TextEditor(text: $todo.notes)
+                TextEditor(text: $task.notes)
                     .frame(minHeight: 100)
             }
         }
@@ -47,7 +47,7 @@ struct TodoEditorView: View {
     }
     
     private func createTask() {
-        onSave(todo)
+        onSave(task)
     }
     
     private func dismissCreateTask() {
@@ -58,12 +58,11 @@ struct TodoEditorView: View {
 #Preview {
     do {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
-        let container = try ModelContainer(for: Todo.self, configurations: config)
+        let container = try ModelContainer(for: TaskItem.self, configurations: config)
 
-        let example = Todo(title: "", notes: "", createdAt: Date.now, state: TodoState.unstarted, order: -1)
+        let task = TaskItem(title: "", notes: "", createdAt: Date.now, state: TaskItemState.unstarted, order: -1)
         return NavigationStack {
-            TodoEditorView(todo: example) { todo in
-            }
+            TaskItemEditorView(task: task) { _ in }
         }
         .modelContainer(container)
     } catch {

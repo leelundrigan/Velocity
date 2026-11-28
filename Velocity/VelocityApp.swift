@@ -12,7 +12,7 @@ import SwiftData
 struct VelocityApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Todo.self,
+            TaskItem.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
