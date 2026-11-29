@@ -10,8 +10,19 @@ import SwiftUI
 struct HomeView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Text("Empty State")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(alignment: .leading) {
+                Text("Current")
+                    .font(Tokens.Typography.screenTitle)
+                    .foregroundStyle(.primary)
+                Text("Week of Nov 22 - 28")
+                    .font(Tokens.Typography.screenSubtitle)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding()
+            .overlay {
+                HomeEmptyStateView()
+            }
 
             Button {
             } label: {
@@ -26,6 +37,12 @@ struct HomeView: View {
                 Label("Add task", systemImage: "plus")
             }
             .accessibilityLabel("Add task")
+            .overlay(alignment: .bottomTrailing) {
+                Image(.emptyStateArrow)
+                    .foregroundStyle(Color(.action))
+                    .offset(x: -55, y: -50) // negative values move up & left
+                    .allowsHitTesting(false)
+            }
         }
     }
 }

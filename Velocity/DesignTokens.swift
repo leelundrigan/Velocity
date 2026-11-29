@@ -55,13 +55,37 @@ enum Tokens {
 
     enum Typography {
         // Built-in text styles so everything scales with Dynamic Type.
-        // Default sizes match the mockups: largeTitle 34, title3 20, body 17, footnote 13, caption 12.
-        static let screenTitle = Font.largeTitle.weight(.heavy)        // "Current", "Next"
-        static let sectionTitle = Font.title3.weight(.heavy)           // "In progress"
+        // Default sizes match the mockups: largeTitle 34, title2 22, title3 20, body 17,
+        // headline 17 (semibold), subheadline 15, footnote 13, caption 12.
+
+        // Screens
+        static let screenTitle = Font.largeTitle.weight(.heavy)         // "Current", "Next"
+        static let screenSubtitle = Font.subheadline                    // "Week of Nov 22 – 28"; .secondary
+        static let sectionTitle = Font.title3.weight(.heavy)            // "In progress"
+
+        // Task rows
         static let rowTitle = Font.body.weight(.semibold)
-        static let meta = Font.footnote
-        static let editorHeader = Font.caption.weight(.semibold)       // uppercase in the view
-        static let timerPhase = Font.subheadline
+        static let meta = Font.footnote                                 // pips, due date, elapsed time
+        static let pillLabel = Font.subheadline.weight(.bold)           // "Start" pill
+        static let capsuleLabel = Font.footnote.weight(.semibold)       // Focus capsule: "Focus 2 of 4"
+
+        // Velocity card
+        static let cardLabel = Font.caption.weight(.semibold)           // "VELOCITY 14"; uppercase in the view
+        static let cardHeadline = Font.headline.weight(.bold)           // "7 points to go"
+        static let ringValue = Font.title3.weight(.heavy)               // "7" inside the ring; "/14" uses .caption
+
+        // Editor
+        static let editorHeader = Font.caption.weight(.semibold)        // "STATUS", "CHECKLIST"; uppercase in the view
+        static let commentBody = Font.subheadline
+        static let timestamp = Font.caption                             // "Today · 9:40 AM"; .secondary
+
+        // Empty states
+        static let emptyStateTitle = Font.title2.weight(.heavy)         // "Let's get moving", "What's coming up?"
+        static let emptyStateBody = Font.subheadline                    // caption: .secondary, centered
+
+        // Focus screen
+        static let focusTitle = Font.title2.weight(.heavy)              // task title on the Focus screen
+        static let timerPhase = Font.subheadline                        // "Short break next"
 
         /// Focus timer digits: 52 pt light at the default text size, scaled relative to
         /// .largeTitle and capped at ~1.3×. Use with @ScaledMetric in the view, e.g.

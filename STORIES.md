@@ -36,7 +36,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ### Layout
 - [ ] **HOME-01 · Home screen shell** — Large bold "Current" title, week subtitle ("Week of Nov 22 – 28"), ☰ menu button. One scrolling screen. (§9.1, §9.3)
-- [ ] **HOME-15 · Floating add button** — Blue ⊕ at the bottom right, shared by Current, Next and Later. Fixed 58 pt circle with a fixed-size glyph at every text size (`Tokens.Size.addButton`, `Tokens.Icon`); touch target ≥ 44 pt; VoiceOver label "Add task"; supports the Large Content Viewer at accessibility text sizes. Lists get bottom padding so the button never covers the last row or "See all". (§9.3)
+- [ ] **HOME-15 · Floating add button** — Blue ⊕ at the window's bottom-trailing corner (safe area, not the content column; §9.11), shared by Current, Next and Later. Fixed 58 pt circle with a fixed-size glyph at every text size (`Tokens.Size.addButton`, `Tokens.Icon`); touch target ≥ 44 pt; VoiceOver label "Add task"; supports the Large Content Viewer at accessibility text sizes. Lists get bottom padding so the button never covers the last row or "See all". (§9.3)
 - [ ] **HOME-02 · Velocity header** — Card with a green ring (points finished / velocity), "Velocity 14", "N points to go", days left. The ring animates as tasks are finished. (§5.4)
 - [ ] **HOME-03 · In progress section** — Started tasks in manual order, with a header showing task count and points. Drag to reorder. (§3.3)
 - [ ] **HOME-04 · Finished group (collapsible)** — Single row "Finished · N tasks · N pts" that expands to list this week's finished tasks. (§9.3)
@@ -70,9 +70,10 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
 
 ### Empty states
-- [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). Brand new uses the **ring** illustration (`EmptyCurrent`); the cards illustration stays on Next (decided 2026-11-29, may be revisited). *Waiting on design:* whether there's an "all done" state (§12). (§9.9; mockups pp. 13–17 in `Design/Velocity-Design-Mockups.pdf`)
+- [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). Brand new uses the **ring** illustration (`EmptyCurrent`); the cards illustration stays on Next (decided 2026-11-29, may be revisited). The arrow shows only when all three hold: the window is ≤ ~640 pt wide, ≥ ~500 pt tall, and the text size isn't an accessibility size (every iPhone in portrait, and the Duo unfolded in portrait). These are measured window sizes, not size classes; a regular iPhone in portrait must show the arrow. Hidden otherwise (§9.11 rev. 20). *Waiting on design:* whether there's an "all done" state (§12). (§9.9; mockups pp. 13–17 in `Design/Velocity-Design-Mockups.pdf`)
   - Tests:
     - [ ] A pure function picks the empty state from the task counts; one parameterized case per state
+    - [ ] The arrow-visibility rule is a pure function of window size and text size; parameterized cases at and around 640 pt wide and 500 pt tall, plus an accessibility text size
 
 ---
 
@@ -145,6 +146,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 ## 6. Focus (pomodoro)
 
 - [ ] **FOC-01 · Focus screen** — Full-screen popover: "FOCUS" label, ✕ top right, task title, "Focus 2 of 4" chip. (§7.2)
+  - Short windows (below ~500 pt of height): two columns, with title, chip and ring on the left and progress dots, Pause/Finish and the Checklist | Sessions card on the right; ✕ stays top-right (§9.11; mock "Focus · short window").
 - [ ] **FOC-02 · Progress ring** — Indigo ring that fills from empty to closed as the session progresses; large monospaced time remaining and phase label in the center. (§7.2)
   - Dynamic Type (§8.3 rev. 18): digits 52 pt light, monospaced, scaled relative to `.largeTitle` and capped at about 68 pt (≈1.3×); the ring's diameter scales by the same factor, capped to the screen width minus margins; `.minimumScaleFactor` so "25:00" never clips. Phase label `.subheadline`, scales freely.
   - VoiceOver: one spoken label for time and phase, e.g. "14 minutes 32 seconds left, focus 2 of 4", not the raw digits (§10).
@@ -191,6 +193,10 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **X-04 · Reduce Motion** — Glides and pulses replaced by cross-fades or static states. (§8.5, §10)
 - [ ] **X-05 · Long-press menu** — Mirrors the row's swipe actions: Edit Details… · Start / Return to Focus Session (Current focus tasks) · Move to Later (Move to Next in Later) · Delete (red, own section). Actions only, no preview. (§9.3)
 - [ ] **X-06 · Swipe actions** — Swipe left reveals, outermost first: Delete (red) · Move to Later / Move to Next (gray; not on finished rows) · Focus (indigo; Current focus tasks only) · Edit (blue ⓘ). No swipe-right actions; full swipe off; moves and deletes show the undo toast. (§9.3)
+- [ ] **X-07 · Adaptive layout (landscape & iPhone Duo)** — Every screen adapts to its window size, never to a device or orientation check, including windows that change size while the app runs (folding, unfolding). (§9.11, decisions 47–50)
+  - Wide windows: content sits in a centered column, max ~640 pt; narrower windows use full width with 16 pt margins. ⊕ stays in the window's bottom-trailing corner (safe area), not the column's. Side menu stays slide-over in Phase 1. (Mock: "Home · iPhone Duo unfolded, landscape")
+  - Short windows: regular iPhones are portrait-only in Phase 1, but every screen must handle short heights because of the Duo. Scrolling screens need nothing extra; Focus switches to two columns below ~500 pt of height (FOC-01).
+  - Target: iPhone only (`TARGETED_DEVICE_FAMILY` = 1), portrait on iPhone. iPad is out of Phase 1 and runs the app in iPhone compatibility mode (§2, §11).
 
 ---
 

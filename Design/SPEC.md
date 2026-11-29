@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 18)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 20)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -67,7 +67,9 @@ Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 18)
 | Categories / labels | ❌ | Labels or user-configurable categories |
 | Local notifications for focus sessions (focus block done, break over), user-configurable | ✅ | Broader strategy (forgotten timers, due dates, reminders) |
 | **iCloud sync** | Data model CloudKit-ready from day one; sync **required before App Store release** | — |
-| Widgets, Live Activities, Watch, iPad | ❌ | Candidates (a Live Activity suits the running timer) |
+| Adaptive layout for iPhone Duo (wide windows, Split View) and short windows (§9.11) | ✅ | Persistent sidebar on wide windows |
+| iPad | ❌ (iPhone-only target; runs in iPhone compatibility mode on iPad) | Native iPad layout, building on §9.11 |
+| Widgets, Live Activities, Watch | ❌ | Candidates (a Live Activity suits the running timer) |
 | Backend / accounts | ❌ | — (local-only app) |
 
 ---
@@ -479,6 +481,24 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 - **Setup (Info.plist), exactly:** the target already has **one** `UILaunchScreen` dictionary (Info tab → "Launch Screen"). **Inside that existing dictionary**, add two keys as siblings: `UIColorName` = `LaunchBackground` and `UIImageName` = `LaunchMark`. Do **not** add a second `UILaunchScreen` key, and don't nest one inside the other; that breaks the launch screen. No storyboard (`UILaunchStoryboardName` must not be set; it would take priority).
 - iOS caches launch screens; delete the app from the device or simulator before re-testing.
 
+### 9.11 Adaptive layout
+Velocity must work in any window iOS gives it: a regular iPhone in portrait, **iPhone Duo** (Apple's foldable, Oct 2026) folded or unfolded, in either orientation, and in Split View. Design for **window size**, not device.
+
+- **Content column.** All list and screen content sits in one centered column, **max ~640 pt wide**; the app background fills the rest. Rows, the velocity card, section headers and empty states keep their phone proportions instead of stretching edge to edge. Narrower windows use the full width minus the standard 16 pt margins.
+- **⊕ add button** stays in the **bottom-trailing corner of the window** (inside the safe area), not the corner of the content column: that's where the right thumb rests at every size.
+- **Side menu** stays a slide-over panel in Phase 1 at every width. *(Later: a persistent sidebar on wide windows.)*
+- **Editor sheet and Description page:** their content follows the same max column width.
+- **Focus screen:** ring, controls and the Checklist | Sessions card are centered within the column width. In a **short window** (roughly < 500 pt tall, e.g. iPhone Duo's outer screen or any phone landscape), it switches to **two columns**: title, chip and ring on the left; progress dots, Pause/Finish and the Checklist | Sessions card on the right. ✕ stays top-right. (Mock: "Focus · short window".)
+- **Short windows elsewhere:** every other screen already scrolls, so short heights simply show less; no separate layout.
+- **Orientation:** regular iPhones are **portrait-only in Phase 1**. iPhone Duo can't be locked the same way (its window changes when it folds and unfolds), so every screen must still lay out correctly at short heights and wide widths.
+- **Empty-state arrow:** shown **only** when the layout matches the mockup, i.e. all three hold:
+  - the window is **no wider than the content column (~640 pt)**, so the content fills the window and ⊕ sits just below the text (every iPhone in portrait, and iPhone Duo unfolded in portrait);
+  - the window is **at least ~500 pt tall** (not a short window);
+  - the text size is **not an accessibility size**.
+
+  Otherwise it's hidden; the illustration and text stand on their own. *(These are measured window sizes, not Apple's size classes: a regular iPhone in portrait is "compact width" and must still show the arrow.)*
+- Mock: "Home · iPhone Duo unfolded, landscape" (dashed lines mark the 640 pt column; they aren't part of the UI).
+
 ---
 
 ## 10. Accessibility
@@ -491,7 +511,7 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 ---
 
 ## 11. Technical notes
-- **Platform:** latest iOS release. iPhone only. SwiftUI + SwiftData. No backend.
+- **Platform:** latest iOS release. **iPhone-only target** (device family iPhone; iPad runs it in iPhone compatibility mode). Supported orientations on iPhone: portrait. Layouts adapt to window size for iPhone Duo and Split View (§9.11). SwiftUI + SwiftData. No backend.
 - **iCloud sync is a planned, required feature before App Store release.** Build the SwiftData model **CloudKit-compatible from day one** so enabling sync needs no migration:
   - every stored property optional or with a default value; no `@Attribute(.unique)` constraints
   - all relationships optional, with explicit inverses
@@ -588,6 +608,12 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 44. **App icon:** closed indigo ring with a white check (round-2 option 1). Blue and green variants and the "two-tone finish" were considered.
 45. **Checklist add button** reads **"Add to-do"** and is styled as a blue button (⊕ + label), not a text field.
 46. **Launch screen:** background color + centered mark, light and dark (§9.10).
+
+### Decided (2026-11-29, adaptive layout)
+47. **Wide windows:** content in a centered column, max ~640 pt; ⊕ at the window's bottom-trailing corner; side menu stays slide-over in Phase 1.
+48. **Short windows:** regular iPhones portrait-only in Phase 1; all screens still handle short heights (iPhone Duo); Focus gets a two-column short layout.
+49. **Empty-state arrow** only when the window is ≤ ~640 pt wide and ≥ ~500 pt tall, at non-accessibility text sizes (measured sizes, not size classes).
+50. **iPad out of Phase 1:** iPhone-only target; native iPad later, building on §9.11.
 
 ### Still open
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.
