@@ -73,7 +73,7 @@ Xcode 15+ generates Swift names for every color set, e.g. `Color(.action)`, `.fo
 Play from the catalog with `NSDataAsset(name: "FinishPop")` and `AVAudioPlayer(data:)`, with the audio session set to `.ambient` so the Ring/Silent switch mutes it and music isn't interrupted (SPEC §8.6). If you'd rather use `AudioServicesPlaySystemSound`, it needs a file URL: move the `.caf` files out of the catalog into the app bundle instead.
 
 ## Not in the catalog (and why)
-- **Launch screen**: configured in Info.plist using the `LaunchBackground` color and `LaunchMark` image. See `Info.plist-launch-screen.xml`.
+- **Launch screen**: configured in `Velocity/Info.plist` under the `UILaunchScreen` dictionary: `UIColorName` = `LaunchBackground`, `UIImageName` = `LaunchMark`, `UIImageRespectsSafeAreaInsets` = `YES`. Add these keys directly inside the existing Launch Screen entry; don't add a second `UILaunchScreen` key inside it, or iOS ignores the settings. The simulator caches launch screens, so delete the app before checking a change.
 - **Spacing, corner radii, sizes, motion and type styles**: these can't be stored in an asset catalog. They're in `DesignTokens.swift`, taken from the mockups.
 - **Icons**: every icon in the mockups is a built-in SF Symbol. See `SYMBOLS.md`.
 - **Font**: SF Pro is built into iOS.
