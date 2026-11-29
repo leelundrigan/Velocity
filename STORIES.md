@@ -36,7 +36,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ### Layout
 - [ ] **HOME-01 · Home screen shell** — Large bold "Current" title, week subtitle ("Week of Nov 22 – 28"), ☰ menu button. One scrolling screen. (§9.1, §9.3)
-- [ ] **HOME-15 · Floating add button** — Blue ⊕ at the window's bottom-trailing corner (safe area, not the content column; §9.11), shared by Current, Next and Later. Fixed 58 pt circle with a fixed-size glyph at every text size (`Tokens.Size.addButton`, `Tokens.Icon`); touch target ≥ 44 pt; VoiceOver label "Add task"; supports the Large Content Viewer at accessibility text sizes. Lists get bottom padding so the button never covers the last row or "See all". (§9.3)
+- [x] **HOME-15 · Floating add button** — Blue ⊕ at the window's bottom-trailing corner (safe area, not the content column; §9.11). Fixed 58 pt circle with a fixed-size glyph at every text size (`Tokens.Size.addButton`, `Tokens.Icon`); touch target ≥ 44 pt; VoiceOver label "Add task"; supports the Large Content Viewer at accessibility text sizes. (§9.3) *Sharing it with Next and Later moves to NEXT-01; bottom padding for lists moves to HOME-12.*
 - [ ] **HOME-02 · Velocity header** — Card with a green ring (points finished / velocity), "Velocity 14", "N points to go", days left. The ring animates as tasks are finished. (§5.4)
 - [ ] **HOME-03 · In progress section** — Started tasks in manual order, with a header showing task count and points. Drag to reorder. (§3.3)
 - [ ] **HOME-04 · Finished group (collapsible)** — Single row "Finished · N tasks · N pts" that expands to list this week's finished tasks. (§9.3)
@@ -63,7 +63,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 
 ### Quick add
-- [ ] **HOME-12 · Inline quick add** — ⊕ creates an empty task as an inline row with the keyboard up; Return keeps it and creates another; tapping away keeps it and closes; a row that loses focus with an empty title is discarded. Defaults: Quick, unstarted, no due date. (§9.4)
+- [ ] **HOME-12 · Inline quick add** — ⊕ creates an empty task as an inline row with the keyboard up; Return keeps it and creates another; tapping away keeps it and closes; a row that loses focus with an empty title is discarded. Defaults: Quick, unstarted, no due date. (§9.4) The first list on home: give it bottom padding so ⊕ never covers the last row (HOME-15).
   - Tests:
     - [ ] A new `TaskItem` defaults to unstarted, Quick, not frozen, no due date (`hasDueTime` false)
     - [ ] Empty-title rule: an empty or whitespace-only title is discarded on losing focus; a non-empty title is kept
@@ -79,7 +79,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ## 2. Next list (full backlog)
 
-- [ ] **NEXT-01 · Next screen** — Large "Next" title, subtitle with velocity ("Planned by your velocity of 14 pts / week"), ⊕ add button. (§9.3)
+- [ ] **NEXT-01 · Next screen** — Large "Next" title, subtitle with velocity ("Planned by your velocity of 14 pts / week"), ⊕ add button. The second screen to use ⊕: extract it from `HomeView` into a shared view here (also used by Later). (§9.3)
 - [ ] **NEXT-02 · Iteration groups** — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3)
 - [ ] **NEXT-03 · Group headers & capacity bar** — Each group shows its date range, "planned / capacity" points and a thin blue capacity bar. (§5.3)
 - [ ] **NEXT-04 · Next rows** — Start pill on the left, title, meta line (pips, Focus tag, due date), ⓘ. (§9.3)
