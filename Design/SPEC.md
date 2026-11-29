@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 17)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 18)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -296,11 +296,12 @@ Rules:
 ### 8.3 Typography
 - **Typeface:** SF Pro (system font).
 - **Weights (match the mockups and `DesignTokens.swift`):**
-  - Screen titles ("Current", "Next"): **heavy**, 34 pt. Large titles may use the compressed width (`.fontWidth(.compressed)`) for a modern, dense look.
-  - Section titles ("In progress", "Next"): **heavy**, 20 pt.
-  - Task-row titles: **semibold**, body size, standard width.
-  - Body, meta line and descriptions: **regular**. Legibility first.
-  - Editor section headers: semibold, 12 pt, uppercase.
+  - Screen titles ("Current", "Next"): `.largeTitle` (34 pt default) **heavy**. Large titles may use the compressed width (`.fontWidth(.compressed)`) for a modern, dense look.
+  - Section titles ("In progress", "Next"): `.title3` (20 pt default) **heavy**.
+  - Task-row titles: `.body` (17 pt default) **semibold**, standard width. (The mockups show 16 pt; `.body` is used so rows scale correctly.)
+  - Meta line: `.footnote` (13 pt) regular. Editor section headers: `.caption` (12 pt) semibold, uppercase. Body and descriptions: `.body` regular.
+  - **Every text style is a built-in iOS text style, so it scales with Dynamic Type.** No fixed point sizes in views. The point sizes above are the defaults at the standard text setting and match the mockups.
+  - **Focus timer digits:** 52 pt light, monospaced digits, scaled with `@ScaledMetric(relativeTo: .largeTitle)` but **capped at ~1.3× (~68 pt)**; the ring diameter scales by the same factor, capped to the screen width minus margins, so the digits always fit inside the ring. `.minimumScaleFactor` as a safety net. VoiceOver reads a spoken label ("14 minutes 32 seconds left, focus 2 of 4"), not the raw digits. The phase label uses `.subheadline` and scales freely.
 - **Timers & numbers:** monospaced digits (`.monospacedDigit()`) so they don't jitter.
 - Supports **Dynamic Type** throughout.
 

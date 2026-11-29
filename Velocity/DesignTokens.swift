@@ -47,11 +47,20 @@ enum Tokens {
     }
 
     enum Typography {
-        static let screenTitle = Font.system(size: 34, weight: .heavy)      // "Current", "Next"
-        static let sectionTitle = Font.system(size: 20, weight: .heavy)     // "In progress"
-        static let rowTitle = Font.body.weight(.semibold)                   // 16–17 pt
-        static let meta = Font.footnote                                     // 13 pt
-        static let editorHeader = Font.caption.weight(.semibold)            // 12 pt, uppercase
-        static let timer = Font.system(size: 52, weight: .light).monospacedDigit()
+        // Built-in text styles so everything scales with Dynamic Type.
+        // Default sizes match the mockups: largeTitle 34, title3 20, body 17, footnote 13, caption 12.
+        static let screenTitle = Font.largeTitle.weight(.heavy)        // "Current", "Next"
+        static let sectionTitle = Font.title3.weight(.heavy)           // "In progress"
+        static let rowTitle = Font.body.weight(.semibold)
+        static let meta = Font.footnote
+        static let editorHeader = Font.caption.weight(.semibold)       // uppercase in the view
+        static let timerPhase = Font.subheadline
+
+        /// Focus timer digits: 52 pt light at the default text size, scaled relative to
+        /// .largeTitle and capped at ~1.3×. Use with @ScaledMetric in the view, e.g.
+        ///   @ScaledMetric(relativeTo: .largeTitle) private var timerSize = Tokens.Typography.timerBaseSize
+        ///   Font.system(size: min(timerSize, Tokens.Typography.timerMaxSize), weight: .light).monospacedDigit()
+        static let timerBaseSize: CGFloat = 52
+        static let timerMaxSize: CGFloat = 68
     }
 }

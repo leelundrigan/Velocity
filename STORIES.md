@@ -21,9 +21,9 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **FND-07 · Iterations** — Weekly iterations, Sunday 00:00 → Saturday 23:59 local time, computed from the calendar. Rollover runs on launch / foreground and catches up on missed weeks. (§4)
 - [ ] **FND-08 · Velocity calculation** — Average points finished over the last 3 completed iterations (default 10 until there's history; first partial week excluded). A task counts in the iteration it was *most recently* finished. (§5.1–5.2)
 - [ ] **FND-09 · Time tracking** — Total task time is the sum of every period spent in the started state, derived from state history. Pomodoro sessions don't affect it. (§6)
-- [ ] **FND-10 · Design tokens** — Semantic colors (action blue, finished green, focus indigo, due-soon orange, danger red) with light/dark variants in the asset catalog (FND-12), plus SF Pro type styles, corner radii, spacing, sizes and motion in `DesignTokens.swift`. Views use these tokens, never literal values; that applies to every UI story as it's built. (§8.1–8.5)
+- [x] **FND-10 · Design tokens** — Semantic colors (action blue, finished green, focus indigo, due-soon orange, danger red) with light/dark variants in the asset catalog (FND-12), plus SF Pro type styles, corner radii, spacing, sizes and motion in `DesignTokens.swift`. Views use these tokens, never literal values; that applies to every UI story as it's built. (§8.1–8.5)
   - Remaining:
-    - [ ] Type styles scale with Dynamic Type (`screenTitle`, `sectionTitle` and `timer` currently use fixed point sizes) (§8.3, X-03)
+    - [x] Type styles scale with Dynamic Type: screen titles `.largeTitle.weight(.heavy)`, section titles `.title3.weight(.heavy)`, row titles `.body.weight(.semibold)`, meta `.footnote`, editor headers `.caption.weight(.semibold)` uppercase. No fixed point sizes. The timer's capped scaling is built with FOC-02. (§8.3 rev. 18, X-03)
     - [x] Semantic color sets checked against §8.2: Action, Success, Focus, DueSoon and Danger reference system colors; only the Component sets use fixed values (§8.2, rev. 17)
     - [x] §8.3 weights reconciled with the mockups: screen and section titles heavy, row titles semibold, body and meta regular, editor headers semibold; matches `DesignTokens.swift` (§8.3, rev. 17)
 - [ ] **FND-11 · Undo** — A shared undo mechanism plus a toast ("Moved to Later · Undo", 4 s) for every move, state change and delete. No confirmation dialogs. (§1, §3.4)
@@ -145,6 +145,8 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 - [ ] **FOC-01 · Focus screen** — Full-screen popover: "FOCUS" label, ✕ top right, task title, "Focus 2 of 4" chip. (§7.2)
 - [ ] **FOC-02 · Progress ring** — Indigo ring that fills from empty to closed as the session progresses; large monospaced time remaining and phase label in the center. (§7.2)
+  - Dynamic Type (§8.3 rev. 18): digits 52 pt light, monospaced, scaled relative to `.largeTitle` and capped at about 68 pt (≈1.3×); the ring's diameter scales by the same factor, capped to the screen width minus margins; `.minimumScaleFactor` so "25:00" never clips. Phase label `.subheadline`, scales freely.
+  - VoiceOver: one spoken label for time and phase, e.g. "14 minutes 32 seconds left, focus 2 of 4", not the raw digits (§10).
 - [ ] **FOC-03 · Controls** — Equal-width Pause/Resume (indigo) and Finish (green, check on the right); session progress dots. (§7.2)
 - [ ] **FOC-04 · Checklist / Sessions tabs** — Segmented card: the task's checklist (tickable and swipe-to-delete while working, using the shared checklist row, EDIT-16; saves immediately) and today's sessions and breaks. (§7.2)
   - Open (§12):
