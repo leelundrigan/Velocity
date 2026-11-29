@@ -8,20 +8,25 @@
 import SwiftUI
 
 struct HomeView: View {
+    
+    var showsEmptyStateArrow = true
+
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading) {
                 Button {
                 } label: {
                     Image(systemName: "line.3.horizontal")
+                        .font(.system(size: Tokens.Icon.menuButtonSize, weight: Tokens.Icon.menuButtonWeight))
                         .foregroundStyle(Color(.action))
+                        .frame(width: Tokens.Size.touchTarget, height: Tokens.Size.touchTarget)
+                        .accessibilityLabel("Menu")
                 }
-                .padding(.bottom)
 
                 Text("Current")
                     .font(Tokens.Typography.screenTitle)
                     .foregroundStyle(.primary)
-                Text("Week of Nov 22 - 28")
+                Text("Week of Nov 22 – 28")
                     .font(Tokens.Typography.screenSubtitle)
                     .foregroundStyle(.secondary)
             }
@@ -38,18 +43,25 @@ struct HomeView: View {
                     .font(.system(size: Tokens.Icon.addButtonSize, weight: Tokens.Icon.addButtonWeight))
                     .background(Color(.action), in: .circle)
                     .foregroundStyle(.white)
+                    .overlay(alignment: .topLeading) {
+                        if showsEmptyStateArrow {
+                            Image(.emptyStateArrow)
+                                .foregroundStyle(Color(.action))
+                                // Move the artwork up/left so its tip lands just outside the circle's top-leading corner.
+                                .offset(x: -(Tokens.EmptyState.arrowTip.x + Tokens.EmptyState.arrowGap),
+                                        y: -(Tokens.EmptyState.arrowTip.y + Tokens.EmptyState.arrowGap))
+                                .accessibilityHidden(true)
+                                .allowsHitTesting(false)
+                                .transition(.opacity)
+                        }
+                    }
             }
             .padding()
+            .shadow(color: Color(.action).opacity(0.35), radius: 12, y: 8)
             .accessibilityShowsLargeContentViewer {
                 Label("Add task", systemImage: "plus")
             }
             .accessibilityLabel("Add task")
-            .overlay(alignment: .bottomTrailing) {
-                Image(.emptyStateArrow)
-                    .foregroundStyle(Color(.action))
-                    .offset(x: -55, y: -50) // negative values move up & left
-                    .allowsHitTesting(false)
-            }
         }
     }
 }
@@ -57,4 +69,5 @@ struct HomeView: View {
 
 #Preview {
     HomeView()
+        .background(Color(.appBackground))
 }

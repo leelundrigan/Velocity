@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 20)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 22)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -317,6 +317,7 @@ Rules:
 - **Finish:** the checkbox pops in green, the checkmark draws in, a success haptic plays and the title dims. **The row stays where it is** (like Reminders) until the user leaves the screen: switching lists, backgrounding/reopening the app, or opening the Finished group. Then finished rows move into "Finished". Un-finishing before then reverts the row in place.
 - **Start:** the row lifts slightly (small scale-up, shadow, thin blue outline), **glides from Next to the bottom of In progress** (~0.5 s), and the outline fades when it lands. Neighbouring rows slide to close and open the gap; nothing disappears and reappears. Undo plays the same motion in reverse.
 - **Running pomodoro:** a slow, gentle pulsing indigo dot inside the row's Focus capsule.
+- **Empty states:** the empty-state illustration, text and arrow **fade in and out** (opacity, ~0.25 s) rather than appearing or vanishing instantly: they fade out as the first task arrives (adding a task on an empty list), and fade back in when a list becomes empty. The arrow also fades in/out on its own when its visibility rule changes (§9.11), e.g. on rotation or a text-size change. An opacity fade is acceptable under Reduce Motion (no movement).
 - **Pomodoro ring:** animates continuously and smoothly; a soft transition between focus and break.
 - **Swipe actions:** buttons reveal behind the row in their semantic colors (red delete, gray move, indigo focus, blue edit; §9.3).
 - Respects **Reduce Motion**: cross-fades replace movement, and the breathing dot becomes static.
@@ -468,7 +469,12 @@ See §7.2.
 - *Later:* **Focus timer** — focus length, short break length, long break length, and focus blocks before a long break, as in standard pomodoro apps. Defaults 25 min / 5 min / 15 min / 4. Users choose what suits their workflow (e.g. fewer, longer focus blocks). Suggested ranges *(proposed)*: focus 5–90 min, short break 1–30 min, long break 5–60 min, focus blocks 1–10.
 
 ### 9.9 Empty states
-Like Reminders: a clean empty list with a **simple, playful illustration and an arrow pointing to the ⊕ button**. Short copy per list:
+Like Reminders: a clean empty list with a **simple, playful illustration and an arrow pointing to the ⊕ button**.
+- **Layout:** the illustration and text are **centered in the space below the screen title**, text max ~270 pt wide. The **arrow is anchored to the ⊕ button, not to the text**: its tip sits just outside the button's top-leading corner, so it always lands on ⊕ whatever the screen size. Build note: overlay the arrow on the button **circle** (`.overlay(alignment: .topLeading)`) and offset it by the artwork's tip point plus a small gap (`Tokens.EmptyState.arrowTip`, `arrowGap`), so only the artwork's own geometry is a fixed number. (Alignment guides were tried and didn't position it reliably.)
+- The arrow is decorative: hidden from VoiceOver, not tappable, and only shown when §9.11's arrow rule allows.
+- Empty states fade in and out (§8.5).
+
+Short copy per list:
 - Current: "Nothing in motion. Start something from Next or add a task."
 - Next: **"What's coming up?"** (title) + "Add tasks here and drag them into the order you'll tackle them." (body)
 - Later: "Ideas for someday live here."
@@ -614,6 +620,10 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 48. **Short windows:** regular iPhones portrait-only in Phase 1; all screens still handle short heights (iPhone Duo); Focus gets a two-column short layout.
 49. **Empty-state arrow** only when the window is ≤ ~640 pt wide and ≥ ~500 pt tall, at non-accessibility text sizes (measured sizes, not size classes).
 50. **iPad out of Phase 1:** iPhone-only target; native iPad later, building on §9.11.
+
+### Decided (2026-11-29, empty-state polish)
+51. **Empty-state content and arrow fade in/out** (~0.25 s opacity) as lists become empty or get their first task, and when the arrow's visibility rule changes.
+52. **The empty-state arrow is anchored to the ⊕ button** (tip at the button's top-leading corner); the illustration and text are centered independently.
 
 ### Still open
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.

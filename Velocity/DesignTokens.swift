@@ -48,9 +48,21 @@ enum Tokens {
     
     enum Icon {
         /// Plus glyph on the floating add button (58 pt circle).
-        /// Fixed size: the button doesn't scale; Large Content Viewer covers accessibility.
         static let addButtonSize: CGFloat = 22
         static let addButtonWeight: Font.Weight = .semibold
+
+        /// Menu glyph (line.3.horizontal), top-leading; no background.
+        static let menuButtonSize: CGFloat = 20
+        static let menuButtonWeight: Font.Weight = .semibold
+    }
+    
+    enum EmptyState {
+        /// Tip of the EmptyStateArrow artwork, in the image's own points (canvas 150 × 190).
+        /// Update only if the artwork changes.
+        static let arrowTip = CGPoint(x: 129, y: 159)
+        /// Space between the arrow tip and the add button's top-leading corner.
+        static let arrowGap: CGFloat = 2
+        static let textMaxWidth: CGFloat = 270
     }
 
     enum Typography {
