@@ -31,7 +31,7 @@ struct ContentView: View {
                 }
                 ToolbarItem {
                     Button(action: addTask) {
-                        Label("Add Task", systemImage: "plus")
+                        Label("Add task", systemImage: "plus")
                     }
                 }
             }
