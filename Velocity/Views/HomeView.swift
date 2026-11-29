@@ -11,6 +11,13 @@ struct HomeView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading) {
+                Button {
+                } label: {
+                    Image(systemName: "line.3.horizontal")
+                        .foregroundStyle(Color(.action))
+                }
+                .padding(.bottom)
+
                 Text("Current")
                     .font(Tokens.Typography.screenTitle)
                     .foregroundStyle(.primary)
