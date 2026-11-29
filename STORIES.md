@@ -1,6 +1,6 @@
 # Velocity — Feature Stories (Phase 1)
 
-Broken down from the design canvas and `SPEC.md` (rev. 14). Grouped by screen and feature, roughly in build order. Check a story off when it's done. Section references (§) point to `SPEC.md`.
+Broken down from the design canvas and `Design/SPEC.md` (rev. 16). Grouped by screen and feature, roughly in build order. Check a story off when it's done. Section references (§) point to `Design/SPEC.md`. Where the spec and the mockups disagree, the mockups win.
 
 Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03`).
 
@@ -21,8 +21,14 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **FND-07 · Iterations** — Weekly iterations, Sunday 00:00 → Saturday 23:59 local time, computed from the calendar. Rollover runs on launch / foreground and catches up on missed weeks. (§4)
 - [ ] **FND-08 · Velocity calculation** — Average points finished over the last 3 completed iterations (default 10 until there's history; first partial week excluded). A task counts in the iteration it was *most recently* finished. (§5.1–5.2)
 - [ ] **FND-09 · Time tracking** — Total task time is the sum of every period spent in the started state, derived from state history. Pomodoro sessions don't affect it. (§6)
-- [ ] **FND-10 · Design tokens** — Semantic colors (action blue, finished green, focus indigo, due-soon orange, danger red) with light/dark variants, SF Pro type styles, corner radii, spacing. (§8.2–8.4)
+- [ ] **FND-10 · Design tokens** — Semantic colors (action blue, finished green, focus indigo, due-soon orange, danger red) with light/dark variants in the asset catalog (FND-12), plus SF Pro type styles, corner radii, spacing, sizes and motion in `DesignTokens.swift`. Views use these tokens, never literal values; that applies to every UI story as it's built. (§8.1–8.5)
+  - Remaining:
+    - [ ] Type styles scale with Dynamic Type (`screenTitle`, `sectionTitle` and `timer` currently use fixed point sizes) (§8.3, X-03)
+    - [x] Semantic color sets checked against §8.2: Action, Success, Focus, DueSoon and Danger reference system colors; only the Component sets use fixed values (§8.2, rev. 17)
+    - [x] §8.3 weights reconciled with the mockups: screen and section titles heavy, row titles semibold, body and meta regular, editor headers semibold; matches `DesignTokens.swift` (§8.3, rev. 17)
 - [ ] **FND-11 · Undo** — A shared undo mechanism plus a toast ("Moved to Later · Undo", 4 s) for every move, state change and delete. No confirmation dialogs. (§1, §3.4)
+- [x] **FND-12 · Asset catalog & app icon** — Colors, illustrations, the app icon (light, dark and tinted, from `Design/icon-source-svg`), the side-menu mark and the sounds, all imported into `Assets.xcassets`. (§8.1, `Design/README.md`)
+- [x] **FND-13 · Launch screen** — `UILaunchScreen` in `Info.plist` using the `LaunchBackground` color and `LaunchMark` image, verified in light and dark mode. (§9.10, `Design/README.md`)
 
 ---
 
@@ -62,6 +68,11 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [ ] Empty-title rule: an empty or whitespace-only title is discarded on losing focus; a non-empty title is kept
 - [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
 
+### Empty states
+- [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). *Waiting on design:* ring or cards illustration for brand new, and whether there's an "all done" state (§12). (§9.9)
+  - Tests:
+    - [ ] A pure function picks the empty state from the task counts; one parameterized case per state
+
 ---
 
 ## 2. Next list (full backlog)
@@ -99,11 +110,16 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **EDIT-07 · Due time row** — Appears only once a date is set. "Add" → next whole hour as a compact time chip + ⓧ. (§9.5)
 - [ ] **EDIT-08 · Focus card** — Focus mode switch; when on, a "Focus history" row appears under it ("No sessions yet" / "5 sessions"). (§9.5)
 - [ ] **EDIT-09 · Description preview** — Read-only preview up to ~4 lines that fades out, with ›; "Add a description" when empty. Tap pushes the Description page. (§9.5)
-- [ ] **EDIT-10 · Checklist** — Check off, reorder, swipe to delete. "+ Add item" creates an empty item with the cursor in it; Return creates the next; empty items are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5)
+- [ ] **EDIT-10 · Checklist** — Check off, reorder, swipe to delete. **"Add to-do"** is a blue button (filled ⊕ the size of the checkboxes, then "Add to-do" in blue), not a text field. Tapping it inserts an empty to-do row above it with the cursor in the title; Return inserts the next; empty rows are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5)
+  - Open (§12):
+    - "Checklist" vs. "To-Dos": should the header (and the Focus tab, FOC-04) say "To-Dos" to match the button? The model stays `ChecklistItem`.
+    - Build the editor as a grouped `Form` / `List` (native swipe-to-delete and reordering) with an **Edit** button in the header (red ⊖ and drag handles)? *(Proposed.)*
   - Tests:
     - [ ] `orderedChecklist` sorts by `sortIndex`; equal `sortIndex` falls back to `createdAt`
 - [ ] **EDIT-16 · Checklist row component** — One reusable row (checkbox, editable title, swipe to delete) shared by the editor and the Focus screen. (§7.2, §9.5)
 - [ ] **EDIT-11 · Comments** — Inline list, oldest first, each with a timestamp ("Today · 9:40 AM", "Wed, Nov 25 · 4:10 PM"); "Add a comment" field with a send button (disabled until text). The comment is created on Send with the typed text, and saves immediately; swipe to delete a comment. (§9.5)
+  - Open (§12):
+    - Does Return insert a new line, with only ↑ posting? Unsent comment text on Done or Cancel: post on Done, ask on Cancel? *(Proposed.)*
   - Tests:
     - [ ] `orderedComments` returns oldest first
 - [ ] **EDIT-12 · History** — Row that pushes a page of state changes, started periods and total time ("Created just now" for new tasks). (§9.5)
@@ -131,6 +147,8 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **FOC-02 · Progress ring** — Indigo ring that fills from empty to closed as the session progresses; large monospaced time remaining and phase label in the center. (§7.2)
 - [ ] **FOC-03 · Controls** — Equal-width Pause/Resume (indigo) and Finish (green, check on the right); session progress dots. (§7.2)
 - [ ] **FOC-04 · Checklist / Sessions tabs** — Segmented card: the task's checklist (tickable and swipe-to-delete while working, using the shared checklist row, EDIT-16; saves immediately) and today's sessions and breaks. (§7.2)
+  - Open (§12):
+    - Tab label "Checklist" vs. "To-Dos", decided together with EDIT-10.
 - [ ] **FOC-05 · Pomodoro cycle** — 25 min focus · 5 min short break · 15 min long break after 4 focus blocks. (§7.1)
 - [ ] **FOC-06 · Phase changes** — Breaks start automatically after a focus block; the next focus block waits for the user to tap Start. *(Proposed — confirm.)* (§7.4)
 - [ ] **FOC-07 · One session at a time** — Starting a session on another task asks to end the current one first. (§7.1)

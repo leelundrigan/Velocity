@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-27 (rev. 14)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 17)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -81,11 +81,10 @@ Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-27 (rev. 14)
 | Title | String | Required. Single line in list, wraps in editor. |
 | Description | Text | Optional, can be long. Shown to users as **Description** (never "Notes"). In code, name the property `details` or `taskDescription`; `description` clashes with Swift's `CustomStringConvertible`. |
 | Estimate | 1 Quick · 2 Short · 3 Medium · 4 Long | Defaults to **Quick (1)**. There are no unestimated tasks. |
-| Due date | Date? | Optional. A day the task must be done by. |
-| Due time | Time? | Optional, and only when a due date is set. Clearing the date clears the time. |
-| Checklist | [ChecklistItem] | Ordered subtasks: title + done. Shown as "2/5" in the row. |
+| Due date | `dueDate: Date?` + `hasDueTime: Bool` | Optional. A Swift `Date` always carries a time, so `hasDueTime` says whether that time is meaningful: **false** → only the day counts (due by the end of that day); **true** → due at that exact time. Clearing the date clears the time (`hasDueTime` → false). |
+| Checklist | [ChecklistItem] | Ordered subtasks: title + done. Progress ("2 of 4") shows in the editor's Checklist header, not in the row (decision 28). |
 | Comments | [Comment] | Timestamped entries added over time (a log, distinct from the description). |
-| Focus mode | Bool | Off by default. When on, starting the task opens the pomodoro timer. |
+| Focus mode | Bool | Off by default. When on, the task's Current row shows the Focus capsule. The timer is **never** opened by starting the task; only by the Focus capsule, the row's Focus swipe action, or its long-press menu (§7.1, §9.3). |
 | State | unstarted · started · finished | See §3.2. |
 | Frozen | Bool | True when the task is in **Later**. |
 | State history | [TaskStateChange] | Every state change with a timestamp. Total task time is derived from this (§6). |
@@ -171,7 +170,7 @@ Done groups use the same rule, so the Done list and the velocity numbers always 
 Like Pivotal Tracker, **Next** is divided into upcoming iterations using velocity:
 
 1. **"This week"** — capacity = velocity − points already in Current this iteration (started + finished), minimum 0.
-2. **"Next week"**, **"Week of Dec 7"**, … — capacity = velocity each.
+2. **"Next week"**, **"Week of Dec 6"**, … — capacity = velocity each.
 3. Tasks fill groups in priority order. When the next task doesn't fit the remaining capacity, a new group starts. Order is never changed automatically.
 4. Each group header shows the date range and "points planned / capacity", e.g. `Next week · 8 / 10`.
 5. *Later:* a "may be late" flag when a task's due date falls before the end of the iteration group it's planned in.
@@ -200,7 +199,7 @@ Current is **not** split into groups.
 **Purpose:** for tasks that need deep work — studying, writing a paper, a project. Toggle **Focus mode** in the task editor.
 
 ### 7.1 Behavior
-- **Opening the timer is always an explicit user action, separate from starting a task.** Starting a task (Start pill, Status control) never opens the Focus screen. It is opened from the **Focus capsule** on the task's row (§9.3).
+- **Opening the timer is always an explicit user action, separate from starting a task.** Starting a task (Start pill, Status control) never opens the Focus screen. It is opened from the task's Current row in one of three ways: tapping the **Focus capsule**, the **Focus** swipe action, or **Start / Return to Focus Session** in the long-press menu (§9.3).
 - **Focus capsule:** on Current rows of focus tasks that aren't finished, the "Focus" text in the meta line is a tappable capsule (faint indigo fill). Tapping it opens the Focus screen.
   - **Idle** (no session running): target icon + "Focus".
   - **Running:** pulsing indigo dot + "Focus 2 of 4" (place in the 4-session cycle).
@@ -274,9 +273,11 @@ Two models, both append-only:
 - **Color & surfaces:** the dark dashboard concept the owner shared. Near-black background, rounded cards, one saturated blue accent, small pill tags, thin progress bars. Adapted so the palette works in light mode too.
 - **Navigation:** Proton Mail's left side menu.
 - **Quick add & editing:** Apple Reminders. Blue + button bottom-right, inline new rows, ⓘ button on each row opens the editor.
+- **App icon (chosen 2026-11-28):** a closed **indigo ring around a white check** on near-black (`#0E0E1C`), round-2 option 1. It shows what the app is for (finish tasks, close rings) and matches the Focus ring. Shipped as `AppIcon` (default, dark and tinted) plus `VelocityMark` (side menu) and `VelocityGlyph` (single-color). For iOS 26 layered icons, rebuild in Icon Composer from the source SVGs.
+- **Assets:** colors, illustrations, brand marks and sounds live in the app's asset catalog (`Assets.xcassets`); spacing, radii, sizes, motion and type styles in `DesignTokens.swift`. Asset names avoid clashing with built-in iOS color names (e.g. `RowSeparator`, not `Separator`).
 
 ### 8.2 Color (semantic — each color has one job)
-Use iOS system colors so light and dark mode adapt automatically.
+Use iOS system colors so light and dark mode adapt automatically. **The semantic tokens are system colors, not fixed values:** the mockups' values are exactly iOS's own (dark: blue `#0A84FF`, green `#30D158`, indigo `#5E5CE6`, orange `#FF9F0A`, red `#FF453A`), and the asset catalog's `Action`, `Success`, `Focus`, `DueSoon` and `Danger` reference the system colors so they also adapt to Increase Contrast. Fixed values exist only in the **Component** color sets, where a system color isn't readable enough as text on white or a tint is needed (e.g. `DueSoonText`, `FocusFill`).
 
 | Token | Color | Used for — and only for |
 |---|---|---|
@@ -294,8 +295,12 @@ Rules:
 
 ### 8.3 Typography
 - **Typeface:** SF Pro (system font).
-- **Screen titles & section headers:** bold; large titles may use the compressed width (`.fontWidth(.compressed)`) for a modern, dense look.
-- **Task titles and body text:** regular or medium weight at standard width. Legibility first.
+- **Weights (match the mockups and `DesignTokens.swift`):**
+  - Screen titles ("Current", "Next"): **heavy**, 34 pt. Large titles may use the compressed width (`.fontWidth(.compressed)`) for a modern, dense look.
+  - Section titles ("In progress", "Next"): **heavy**, 20 pt.
+  - Task-row titles: **semibold**, body size, standard width.
+  - Body, meta line and descriptions: **regular**. Legibility first.
+  - Editor section headers: semibold, 12 pt, uppercase.
 - **Timers & numbers:** monospaced digits (`.monospacedDigit()`) so they don't jitter.
 - Supports **Dynamic Type** throughout.
 
@@ -309,6 +314,9 @@ Rules:
 - **Finish:** the checkbox pops in green, the checkmark draws in, a success haptic plays and the title dims. **The row stays where it is** (like Reminders) until the user leaves the screen: switching lists, backgrounding/reopening the app, or opening the Finished group. Then finished rows move into "Finished". Un-finishing before then reverts the row in place.
 - **Start:** the row lifts slightly (small scale-up, shadow, thin blue outline), **glides from Next to the bottom of In progress** (~0.5 s), and the outline fades when it lands. Neighbouring rows slide to close and open the gap; nothing disappears and reappears. Undo plays the same motion in reverse.
 - **Running pomodoro:** a slow, gentle pulsing indigo dot inside the row's Focus capsule.
+- **Pomodoro ring:** animates continuously and smoothly; a soft transition between focus and break.
+- **Swipe actions:** buttons reveal behind the row in their semantic colors (red delete, gray move, indigo focus, blue edit; §9.3).
+- Respects **Reduce Motion**: cross-fades replace movement, and the breathing dot becomes static.
 
 ### 8.6 Sound
 - **Finishing a task plays a short, satisfying click** (≈100 ms) together with the success haptic and the check animation. It's a reward cue, not an alert: soft, high and quick, never a chime that lingers.
@@ -316,10 +324,7 @@ Rules:
 - **Respects the silent switch and other audio:** play through `AVAudioSession` category `.ambient` (mixes with the user's music, muted by the Ring/Silent switch) or `AudioServicesPlaySystemSound`. Never interrupts or ducks other audio.
 - **Settings → Sounds** toggle, on by default (§9.8). The haptic still plays when sound is off.
 - Ship as a tiny bundled `.caf` file (< 50 KB). The mockup synthesizes three candidates ("Pop", "Click", "Chime") to choose from; current favorite: **Pop**.
-- No other sounds in Phase 1. (Pomodoro end-of-session sounds belong with the timer-alerts question in §12.)
-- **Pomodoro ring:** animates continuously and smoothly; a soft transition between focus and break.
-- **Swipe actions:** buttons reveal behind the row in their semantic colors (red delete, gray move, indigo focus, blue edit; §9.3).
-- Respects **Reduce Motion**: cross-fades replace movement, and the breathing dot becomes static.
+- No other in-app sounds in Phase 1. Sounds at the end of a focus block or break come from the local notifications (§7.4).
 
 ### 8.7 Gamification (Phase 1 = polish only)
 - Velocity progress ring in the Current header; a small celebration when you pass your velocity.
@@ -343,7 +348,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
 - **Settings**
 
 ### 9.3 List screen (shared by Current, Next, Later, Done)
-- **Navigation bar:** ☰ menu, large bold title, iteration subtitle on Current ("Nov 23 – 29")
+- **Navigation bar:** ☰ menu, large bold title, iteration subtitle on Current ("Week of Nov 22 – 28")
 - **Current header:** velocity ring (points finished / velocity)
 - **Task row (Reminders-style):**
   - **Leading control — one meaning per list:**
@@ -431,7 +436,7 @@ Sections, top to bottom (Pivotal Tracker's order: controls → description → s
    - Plain text in Phase 1; Markdown / tappable links later.
    - **Description vs. comments:** the description is the task's living explanation, edited over time; comments are a timestamped log that's added to. ("Description", not "Notes", avoids confusing the two.)
 7. **Checklist:** check off, reorder (drag), delete (swipe) items. Header shows "2 of 4".
-   - **Adding works like quick add (§9.4):** tapping **"+ Add item"** creates an empty item with the cursor in it. Return keeps it and creates the next empty item; an item that loses focus with an empty title is discarded.
+   - **Adding works like quick add and Reminders (§9.4):** the **"Add to-do"** row is a **button**, not a text field: a blue filled ⊕ (same size as the checkboxes) followed by "Add to-do" in blue, matching the app's other blue actions. Tapping it inserts a new empty to-do row **above** it, with an empty checkbox and the cursor in its title. Return keeps it and inserts the next empty row; a row that loses focus with an empty title is discarded.
    - Checklist changes (add, check, reorder, delete) are part of the editor's draft.
 8. **Comments (inline):** listed in the editor, oldest first, with an **"Add a comment"** field and send button at the bottom of the card. Header shows the count.
    - **Posting saves immediately**, independent of the editor's Done/Cancel. Comments can be deleted later (swipe on the comment).
@@ -465,6 +470,13 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 - Next: **"What's coming up?"** (title) + "Add tasks here and drag them into the order you'll tackle them." (body)
 - Later: "Ideas for someday live here."
 - Done: "Finished tasks land here at the end of each week."
+
+---
+
+### 9.10 Launch screen
+- The app's background color with the closed-ring mark centered, no text (Apple's guidance): light `#F2F2F7` with an indigo ring and black check; dark black with an indigo ring and white check. No icon tile behind the mark, so launch fades straight into Home.
+- **Setup (Info.plist), exactly:** the target already has **one** `UILaunchScreen` dictionary (Info tab → "Launch Screen"). **Inside that existing dictionary**, add two keys as siblings: `UIColorName` = `LaunchBackground` and `UIImageName` = `LaunchMark`. Do **not** add a second `UILaunchScreen` key, and don't nest one inside the other; that breaks the launch screen. No storyboard (`UILaunchStoryboardName` must not be set; it would take priority).
+- iOS caches launch screens; delete the app from the device or simulator before re-testing.
 
 ---
 
@@ -516,7 +528,7 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 7. **"May be late" flag deferred.** Phase 1 shows a due-date indicator instead: approaching (orange) and past due (red).
 8. **Freezing a started task** makes it unstarted (its time history is kept).
 9. **Leading controls (UX review, 2026-11-27):** Current rows use a done checkbox (finish / un-finish); Next rows use a "Start" text pill at the row start with no circle. A three-state circle, a trailing Start pill and a ▶ circle were explored and rejected (▶ reads as media).
-10. **Notifications:** none in Phase 1; strategy to be designed during the build.
+10. ~~**Notifications:** none in Phase 1.~~ *Superseded by decision 26* (local notifications for focus sessions are in Phase 1; the broader strategy is still later).
 
 11. **⊕ on Current** adds to the bottom of Next with an "Added to Next · Show" toast, like Reminders. May become a setting later.
 12. **"Approaching"** = due today or tomorrow, based only on the due date (not the iteration).
@@ -553,7 +565,7 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 30. **Description page has only a back button**, no Done and no "Saved" indicator; its edits belong to the editor's draft. *(Replaces the autosave behavior in decision 17.)*
 31. **Comments post immediately** as an exception to the draft, and can be deleted later.
 32. **Status changes in the editor** are timestamped when the user changes the status; the list move and undo toast happen on Done.
-33. **Cancel on a newly quick-added task** keeps the task (quick add already saved it) and discards only the editor changes. To remove it, use Delete task or swipe to delete.
+33. **Cancel on a newly quick-added task** keeps the task (quick add already saved it) and discards only the editor changes. To remove it, use Delete task or swipe to delete. **Empty title: works exactly like Reminders.** If the editor is opened from a quick-add row whose title is still empty and then cancelled, the user returns to the empty row; if the title is still empty when the row loses focus, the task is discarded (§9.4). *(Verify against Reminders on device during implementation.)*
 
 ### Decided (2026-11-27, row actions)
 34. **Swipes are Reminders-style.** Swipe left reveals Delete · Move to Later (Move to Next in Later) · Focus (Current focus tasks) · Edit; no swipe-right actions; full swipe off. Start, Finish and Reopen stay on the row's leading control only (§9.3).
@@ -571,8 +583,17 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 42. **Pomodoro is modeled in two levels** (§7.3): `PomodoroSession` (one sitting, the active one has no `endedAt`) containing `PomodoroInterval`s (focus / short break / long break, with timestamps, pause state, planned duration and outcome). Cycle position and time remaining are derived by a testable timer engine, never stored. No UX change.
 43. **Pomodoro lengths and focus blocks per cycle will be user settings** (later phase), with defaults 25 / 5 / 15 min and 4 blocks. Built now as a `PomodoroSettings` value passed to the timer engine. Length changes apply from the next interval; a cycle-count change applies from the next session.
 
+### Decided (2026-11-28/29, brand & checklist)
+44. **App icon:** closed indigo ring with a white check (round-2 option 1). Blue and green variants and the "two-tone finish" were considered.
+45. **Checklist add button** reads **"Add to-do"** and is styled as a blue button (⊕ + label), not a text field.
+46. **Launch screen:** background color + centered mark, light and dark (§9.10).
+
 ### Still open
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.
 - **Phase auto-advance** (proposed): breaks start automatically after a focus block; the next focus block waits for the user. Confirm.
 - **Focus capsule discoverability:** do testers find the capsule unprompted? The swipe and long-press Focus actions (§9.3) are fallbacks. If that's not enough, candidates: a one-time hint the first time a focus task lands in Current; a note under the editor's Focus mode switch.
 - **Gamification** beyond the velocity ring and finish animation.
+- **"Checklist" vs "To-Dos":** the button says "Add to-do"; should the editor header and the Focus tab also say "To-Dos" so users see one word? (Model stays `ChecklistItem`.)
+- **Deleting to-dos visibly:** build the editor as a grouped `Form`/`List` (native swipe-to-delete and reordering) and add an **Edit** button in the header (red ⊖ + drag handles)? *(Proposed.)*
+- **Comment field:** Return inserts a new line and only ↑ posts? Unsent comment text on Done/Cancel: post on Done, ask on Cancel? *(Proposed.)*
+- **Home empty states** (mocked): brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), planned-but-nothing-started (dashed prompt). Ring or cards illustration for brand new? Add an "all done" state?
