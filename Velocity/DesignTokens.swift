@@ -45,6 +45,13 @@ enum Tokens {
         static let pulseDuration: Double = 2.4     // running-pomodoro dot
         static let undoToastSeconds: Double = 4
     }
+    
+    enum Icon {
+        /// Plus glyph on the floating add button (58 pt circle).
+        /// Fixed size: the button doesn't scale; Large Content Viewer covers accessibility.
+        static let addButtonSize: CGFloat = 22
+        static let addButtonWeight: Font.Weight = .semibold
+    }
 
     enum Typography {
         // Built-in text styles so everything scales with Dynamic Type.

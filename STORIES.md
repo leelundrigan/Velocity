@@ -36,7 +36,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ### Layout
 - [ ] **HOME-01 · Home screen shell** — Large bold "Current" title, week subtitle ("Week of Nov 22 – 28"), ☰ menu button. One scrolling screen. (§9.1, §9.3)
-- [ ] **HOME-15 · Floating add button** — Blue ⊕ at the bottom right, shared by Current, Next and Later. Touch target ≥ 44 pt, VoiceOver label "Add task". Lists get bottom padding so the button never covers the last row or "See all". (§9.3)
+- [ ] **HOME-15 · Floating add button** — Blue ⊕ at the bottom right, shared by Current, Next and Later. Fixed 58 pt circle with a fixed-size glyph at every text size (`Tokens.Size.addButton`, `Tokens.Icon`); touch target ≥ 44 pt; VoiceOver label "Add task"; supports the Large Content Viewer at accessibility text sizes. Lists get bottom padding so the button never covers the last row or "See all". (§9.3)
 - [ ] **HOME-02 · Velocity header** — Card with a green ring (points finished / velocity), "Velocity 14", "N points to go", days left. The ring animates as tasks are finished. (§5.4)
 - [ ] **HOME-03 · In progress section** — Started tasks in manual order, with a header showing task count and points. Drag to reorder. (§3.3)
 - [ ] **HOME-04 · Finished group (collapsible)** — Single row "Finished · N tasks · N pts" that expands to list this week's finished tasks. (§9.3)
@@ -70,7 +70,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
 
 ### Empty states
-- [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). *Waiting on design:* ring or cards illustration for brand new, and whether there's an "all done" state (§12). (§9.9; mockups pp. 13–17 in `Design/Velocity-Design-Mockups.pdf`)
+- [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). Brand new uses the **ring** illustration (`EmptyCurrent`); the cards illustration stays on Next (decided 2026-11-29, may be revisited). *Waiting on design:* whether there's an "all done" state (§12). (§9.9; mockups pp. 13–17 in `Design/Velocity-Design-Mockups.pdf`)
   - Tests:
     - [ ] A pure function picks the empty state from the task counts; one parameterized case per state
 

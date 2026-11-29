@@ -17,12 +17,14 @@ struct HomeView: View {
             } label: {
                 Image(systemName: "plus")
                     .frame(width: Tokens.Size.addButton, height: Tokens.Size.addButton)
-                    .font(.title.weight(.semibold))
+                    .font(.system(size: Tokens.Icon.addButtonSize, weight: Tokens.Icon.addButtonWeight))
                     .background(Color(.action), in: .circle)
                     .foregroundStyle(.white)
             }
             .padding()
-            .accessibilityShowsLargeContentViewer()
+            .accessibilityShowsLargeContentViewer {
+                Label("Add task", systemImage: "plus")
+            }
             .accessibilityLabel("Add task")
         }
     }
