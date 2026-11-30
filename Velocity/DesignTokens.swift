@@ -37,6 +37,13 @@ enum Tokens {
         static let focusRingStroke: CGFloat = 12
         static let titleLineLimit = 2          // ~4 at accessibility sizes
     }
+    
+    enum Shadow {
+        /// Soft glow under the floating add button (mockup: 0 8 24, action blue at 35%).
+        static let addButtonOpacity: Double = 0.35
+        static let addButtonRadius: CGFloat = 12
+        static let addButtonY: CGFloat = 8
+    }
 
     enum Motion {
         static let quick = Animation.spring(response: 0.25, dampingFraction: 0.85)   // 0.2–0.35 s
@@ -48,10 +55,12 @@ enum Tokens {
     
     enum Icon {
         /// Plus glyph on the floating add button (58 pt circle).
+        /// Fixed size on purpose: the ⊕ doesn't scale with Dynamic Type; the Large Content Viewer covers accessibility (HOME-15).
         static let addButtonSize: CGFloat = 22
         static let addButtonWeight: Font.Weight = .semibold
 
         /// Menu glyph (line.3.horizontal), top-leading; no background.
+        /// Fixed size on purpose, like the ⊕: the Large Content Viewer covers accessibility.
         static let menuButtonSize: CGFloat = 20
         static let menuButtonWeight: Font.Weight = .semibold
     }

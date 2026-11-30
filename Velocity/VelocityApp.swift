@@ -21,7 +21,6 @@ struct VelocityApp: App {
     var body: some Scene {
         WindowGroup {
             HomeView()
-                .background(Color(.appBackground))
         }
         .modelContainer(sharedModelContainer)
     }

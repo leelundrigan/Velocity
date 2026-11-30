@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 22)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 24)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -470,7 +470,10 @@ See §7.2.
 
 ### 9.9 Empty states
 Like Reminders: a clean empty list with a **simple, playful illustration and an arrow pointing to the ⊕ button**.
-- **Layout:** the illustration and text are **centered in the space below the screen title**, text max ~270 pt wide. The **arrow is anchored to the ⊕ button, not to the text**: its tip sits just outside the button's top-leading corner, so it always lands on ⊕ whatever the screen size. Build note: overlay the arrow on the button **circle** (`.overlay(alignment: .topLeading)`) and offset it by the artwork's tip point plus a small gap (`Tokens.EmptyState.arrowTip`, `arrowGap`), so only the artwork's own geometry is a fixed number. (Alignment guides were tried and didn't position it reliably.)
+- **Layout:**
+  - **Normal text sizes:** the illustration and text are **centered on the whole screen** (as in the mockup), text max ~270 pt wide.
+  - **Accessibility text sizes:** the content sits **directly below the screen title**, top-aligned with normal section spacing, and scrolls if needed, so it never runs into the header. (The arrow is hidden at these sizes, §9.11.)
+  - **The arrow never overlaps the text:** if its top would come within ~16 pt of the caption's bottom at a normal text size (e.g. the smallest iPhones), the arrow is hidden. The **arrow is anchored to the ⊕ button, not to the text**: its tip sits just outside the button's top-leading corner, so it always lands on ⊕ whatever the screen size. Build note: overlay the arrow **on the button, outside its label** (`.overlay(alignment: .topLeading)` on the `Button`, never inside the label), so it isn't part of the button's tap target, pressed state, shadow or accessibility content. Offset it by the artwork's tip point plus a small gap (`Tokens.EmptyState.arrowTip`, `arrowGap`), plus any padding between the overlay's frame and the circle, so only the artwork's own geometry is a fixed number. (Alignment guides were tried and didn't position it reliably; putting the overlay inside the label caused a bug.)
 - The arrow is decorative: hidden from VoiceOver, not tappable, and only shown when §9.11's arrow rule allows.
 - Empty states fade in and out (§8.5).
 
@@ -624,6 +627,8 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 ### Decided (2026-11-29, empty-state polish)
 51. **Empty-state content and arrow fade in/out** (~0.25 s opacity) as lists become empty or get their first task, and when the arrow's visibility rule changes.
 52. **The empty-state arrow is anchored to the ⊕ button** (tip at the button's top-leading corner); the illustration and text are centered independently.
+
+53. **Empty-state placement:** centered on the whole screen at normal text sizes; directly below the title at accessibility sizes; the arrow hides if it would come within ~16 pt of the caption.
 
 ### Still open
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.

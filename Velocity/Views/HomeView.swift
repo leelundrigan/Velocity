@@ -9,7 +9,11 @@ import SwiftUI
 
 struct HomeView: View {
     
-    var showsEmptyStateArrow = true
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
+    private var showsEmptyStateArrow: Bool {
+        !dynamicTypeSize.isAccessibilitySize
+    }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -43,31 +47,33 @@ struct HomeView: View {
                     .font(.system(size: Tokens.Icon.addButtonSize, weight: Tokens.Icon.addButtonWeight))
                     .background(Color(.action), in: .circle)
                     .foregroundStyle(.white)
-                    .overlay(alignment: .topLeading) {
-                        if showsEmptyStateArrow {
-                            Image(.emptyStateArrow)
-                                .foregroundStyle(Color(.action))
-                                // Move the artwork up/left so its tip lands just outside the circle's top-leading corner.
-                                .offset(x: -(Tokens.EmptyState.arrowTip.x + Tokens.EmptyState.arrowGap),
-                                        y: -(Tokens.EmptyState.arrowTip.y + Tokens.EmptyState.arrowGap))
-                                .accessibilityHidden(true)
-                                .allowsHitTesting(false)
-                                .transition(.opacity)
-                        }
-                    }
+            }
+            .overlay(alignment: .topLeading) {
+                if showsEmptyStateArrow {
+                    Image(.emptyStateArrow)
+                        .foregroundStyle(Color(.action))
+                        // Move the artwork up/left so its tip lands just outside the circle's top-leading corner.
+                        .offset(x: -(Tokens.EmptyState.arrowTip.x + Tokens.EmptyState.arrowGap),
+                                y: -(Tokens.EmptyState.arrowTip.y + Tokens.EmptyState.arrowGap))
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
             }
             .padding()
-            .shadow(color: Color(.action).opacity(0.35), radius: 12, y: 8)
+            .shadow(color: Color(.action).opacity(Tokens.Shadow.addButtonOpacity),
+                    radius: Tokens.Shadow.addButtonRadius,
+                    y: Tokens.Shadow.addButtonY)
             .accessibilityShowsLargeContentViewer {
                 Label("Add task", systemImage: "plus")
             }
             .accessibilityLabel("Add task")
         }
+        .background(Color(.appBackground))
     }
 }
 
 
 #Preview {
     HomeView()
-        .background(Color(.appBackground))
 }
