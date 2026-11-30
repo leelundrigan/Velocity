@@ -70,12 +70,22 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
 
 ### Empty states
-- [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). Brand new uses the **ring** illustration (`EmptyCurrent`); the cards illustration stays on Next (decided 2026-11-29, may be revisited). The arrow shows only when all three hold: the window is ≤ ~640 pt wide, ≥ ~500 pt tall, and the text size isn't an accessibility size (every iPhone in portrait, and the Duo unfolded in portrait). These are measured window sizes, not size classes; a regular iPhone in portrait must show the arrow. Hidden otherwise (§9.11 rev. 20). Safeguard: the arrow also hides if its top would come within ~16 pt of the caption's bottom (smallest iPhones) (§9.9, decision 53). At normal text sizes the content is centered on the whole screen, as mocked (an overlay); the accessibility-size layout is HOME-16. *Waiting on design:* whether there's an "all done" state (§12). (§9.9; mockups pp. 13–17 in `Design/Velocity-Design-Mockups.pdf`)
+- [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). Brand new uses the **ring** illustration (`EmptyCurrent`); the cards illustration stays on Next (decided 2026-11-29, may be revisited). At normal text sizes the content is centered on the whole screen, as mocked (an overlay). The arrow is HOME-17; the accessibility-size layout is HOME-16. *Waiting on design:* whether there's an "all done" state (§12). (§9.9; mockups pp. 13–17 in `Design/Velocity-Design-Mockups.pdf`)
   - Tests:
     - [ ] A pure function picks the empty state from the task counts; one parameterized case per state
-    - [ ] The arrow-visibility rule is a pure function of window size and text size; parameterized cases at and around 640 pt wide and 500 pt tall, plus an accessibility text size
-    - [ ] The overlap safeguard: given the caption's bottom and the arrow's top, the arrow hides when the gap is under ~16 pt
 - [ ] **HOME-16 · Empty state at accessibility sizes** — At accessibility text sizes, the home empty state sits directly below the title, top-aligned with normal section spacing, and scrolls if needed (the arrow is already hidden at these sizes). (§9.9, decision 53)
+- [ ] **HOME-17 · Empty-state arrow** — Dotted arrow anchored to the ⊕ circle, tip just outside its top-leading corner (§9.9, decision 52). Shown only when all hold (§9.11 rev. 20, decision 53):
+  - the space `HomeView` measures is ≤ ~640 pt wide and ≥ ~500 pt tall (measured sizes, not size classes; a regular iPhone in portrait shows it)
+  - the text size isn't an accessibility size
+  - safeguard: the arrow's top is at least ~16 pt below the caption's bottom (calculated from the container and content heights)
+  - Fades in and out (~0.25 s opacity) when its visibility changes (§8.5, decision 51). Decorative: hidden from VoiceOver, not tappable.
+  - Known bugs to fix:
+    - [ ] Hidden in previews: the size comes from an app-level `GeometryReader` (`mainWindowSize` defaults to `.zero`); measure inside `HomeView` instead
+    - [ ] The arrow dims when ⊕ is pressed: the overlay is inside the button's label; attach it to the `Button`, before `.padding()`
+    - [ ] No fade yet: the visibility change isn't animated
+    - [ ] Overlaps the caption at large text sizes and on small phones (fixed by the rule above)
+  - Tests:
+    - [ ] The visibility rule is a pure function of size, content height and text size; parameterized cases at and around 640 pt wide and 500 pt tall, an accessibility text size, and gaps of exactly 16, 15.9 and 16.1 pt
 
 ---
 
