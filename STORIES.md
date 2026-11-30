@@ -202,7 +202,13 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ---
 
-## 10. Before App Store release
+## 10. Before TestFlight
+
+- [ ] **BETA-01 · Analytics** — Choose an analytics framework and add it before the first TestFlight build. *Plan to be worked out:* the questions analytics must answer, the events that answer them, the vendor, and privacy (no personal data such as task titles; App Privacy labels; the SDK's privacy manifest). Wrap the vendor behind the app's own protocol so it can be swapped and stays silent in tests and previews.
+
+---
+
+## 11. Before App Store release
 
 - [ ] **REL-01 · iCloud sync** — Enable CloudKit sync for the SwiftData store; verify ordering, state history and active sessions merge correctly across devices. (§11)
 - [ ] **REL-02 · Single-device notifications** — Only the device that started a focus session schedules its notifications. (§7.4)
