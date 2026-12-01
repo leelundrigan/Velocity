@@ -81,7 +81,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Fades in and out (~0.25 s opacity) when its visibility changes (§8.5, decision 51). Decorative: hidden from VoiceOver, not tappable.
   - Known bugs to fix:
     - [ ] Hidden in previews: the size comes from an app-level `GeometryReader` (`mainWindowSize` defaults to `.zero`); measure inside `HomeView` instead
-    - [ ] The arrow dims when ⊕ is pressed: the overlay is inside the button's label; attach it to the `Button`, before `.padding()`
+    - [x] The arrow dims when ⊕ is pressed: the overlay is inside the button's label; attach it to the `Button`, before `.padding()`
     - [ ] No fade yet: the visibility change isn't animated
     - [ ] Overlaps the caption at large text sizes and on small phones (fixed by the rule above)
   - Tests:

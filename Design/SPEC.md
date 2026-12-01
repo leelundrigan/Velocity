@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-11-29 (rev. 24)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-01 (rev. 25)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -390,7 +390,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
 - **Drag & drop** reordering in Next, Later and Current's "In progress".
 - **Next:** iteration group headers (§5.3).
 - **Done:** iteration group headers, with points finished and total time per group.
-- **Add button:** floating blue ⊕ bottom-right on Current, Next and Later.
+- **Add button:** floating blue ⊕ bottom-right on Current, Next and Later: a 58 pt circle, inset **16 pt** from the window's trailing and bottom **safe-area** edges (`Tokens.Spacing.addButtonInset`; never the system default `.padding()`). Scrolling lists reserve bottom space for it (button size + inset + 8 pt) so the last row is never hidden behind it.
 
 ### 9.4 Quick add
 - Tapping ⊕ **creates an empty task** and shows it as an inline row with the keyboard up, ready for the title (like Reminders). Return keeps it and creates another empty row for rapid entry; tapping away keeps it and closes.

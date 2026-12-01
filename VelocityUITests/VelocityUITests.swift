@@ -32,6 +32,19 @@ final class VelocityUITests: XCTestCase {
         // XCUIAutomation Documentation
         // https://developer.apple.com/documentation/xcuiautomation
     }
+    
+    @MainActor
+    func testNewUserHomeScreen() throws {
+        // UI tests must launch the application that they test.
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+
+        XCTAssertEqual(app.staticTexts["Current"].label, "Current")
+        XCTAssertEqual(app.staticTexts["Week of Nov 22 – 28"].label, "Week of Nov 22 – 28")
+        XCTAssertEqual(app.staticTexts["Let's get moving"].label, "Let's get moving")
+        XCTAssertEqual(app.staticTexts["Add what's on your plate, then start the first thing you'll do."].label, "Add what's on your plate, then start the first thing you'll do.")
+    }
 
     @MainActor
     func testLaunchPerformance() throws {

@@ -23,6 +23,9 @@ enum Tokens {
         static let rowPaddingVertical: CGFloat = 12
         static let rowPaddingLeading: CGFloat = 8
         static let metaGap: CGFloat = 10       // between items in a row's meta line
+        /// Inset of the floating ⊕ from the window's trailing and bottom safe-area edges.
+        /// Used on the button AND in any math that depends on its position (content margins, arrow safeguard).
+        static let addButtonInset: CGFloat = 16
     }
 
     enum Size {

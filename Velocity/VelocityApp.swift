@@ -11,8 +11,9 @@ import SwiftData
 @main
 struct VelocityApp: App {
     var sharedModelContainer: ModelContainer = {
+        let useInMemory = ProcessInfo.processInfo.arguments.contains("-uiTesting")
         do {
-            return try VelocitySchema.makeContainer(inMemory: false)
+            return try VelocitySchema.makeContainer(inMemory: useInMemory)
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }

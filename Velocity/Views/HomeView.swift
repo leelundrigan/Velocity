@@ -6,13 +6,17 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct HomeView: View {
     
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.modelContext) private var modelContext
+
+    @Query(sort: \TaskItem.sortIndex) private var tasks: [TaskItem]
     
     private var showsEmptyStateArrow: Bool {
-        !dynamicTypeSize.isAccessibilitySize
+        tasks.isEmpty && !dynamicTypeSize.isAccessibilitySize
     }
 
     var body: some View {
@@ -33,14 +37,25 @@ struct HomeView: View {
                 Text("Week of Nov 22 – 28")
                     .font(Tokens.Typography.screenSubtitle)
                     .foregroundStyle(.secondary)
+                
+                List {
+                    ForEach(tasks) { task in
+                        Text("Item at \(task.createdAt, format: Date.FormatStyle(date: .numeric, time: .standard))")
+                    }
+                }
+                .scrollContentBackground(.hidden)
+                .contentMargins(.bottom, Tokens.Size.addButton + Tokens.Spacing.addButtonInset + Tokens.Spacing.rowGap)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding()
             .overlay {
-                HomeEmptyStateView()
+                if tasks.isEmpty {
+                    HomeEmptyStateView()
+                }
             }
 
             Button {
+                addTask()
             } label: {
                 Image(systemName: "plus")
                     .frame(width: Tokens.Size.addButton, height: Tokens.Size.addButton)
@@ -60,7 +75,7 @@ struct HomeView: View {
                         .transition(.opacity)
                 }
             }
-            .padding()
+            .padding(Tokens.Spacing.addButtonInset)
             .shadow(color: Color(.action).opacity(Tokens.Shadow.addButtonOpacity),
                     radius: Tokens.Shadow.addButtonRadius,
                     y: Tokens.Shadow.addButtonY)
@@ -71,9 +86,19 @@ struct HomeView: View {
         }
         .background(Color(.appBackground))
     }
+    
+    private func addTask() {
+        withAnimation {
+            let sortIndex = (tasks.map(\.sortIndex).max() ?? 0) + 1
+            let newTask = TaskItem(sortIndex: sortIndex)
+            modelContext.insert(newTask)
+        }
+    }
 }
 
 
 #Preview {
+    let container = try! VelocitySchema.makeContainer(inMemory: true)
     HomeView()
+        .modelContainer(container)
 }
