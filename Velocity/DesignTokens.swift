@@ -10,7 +10,6 @@ enum Tokens {
         static let editorCard: CGFloat = 12    // editor section cards
         static let segmentTrack: CGFloat = 10  // segmented control track
         static let chip: CGFloat = 8           // date / time chips
-        static let pill: CGFloat = 15          // Start pill (height 30)
         static let capsule: CGFloat = 12       // Focus capsule (height 24)
         static let appIcon: CGFloat = 0.225    // fraction of size, for the in-app mark
     }
@@ -26,6 +25,9 @@ enum Tokens {
         /// Inset of the floating ⊕ from the window's trailing and bottom safe-area edges.
         /// Used on the button AND in any math that depends on its position (content margins, arrow safeguard).
         static let addButtonInset: CGFloat = 16
+        /// Start pill: inner padding (height comes from text + padding, so it scales with Dynamic Type).
+        static let pillHorizontal: CGFloat = 14
+        static let pillVertical: CGFloat = 5
     }
 
     enum Size {

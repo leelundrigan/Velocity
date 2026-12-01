@@ -20,6 +20,7 @@ enum TaskEstimate: Int, Codable, CaseIterable, Identifiable {
 }
 
 @Model final class TaskItem {
+    var id: UUID = UUID()
     var title: String = ""
     var details: String = ""
     var estimate: TaskEstimate = TaskEstimate.quick
@@ -55,6 +56,10 @@ enum TaskEstimate: Int, Codable, CaseIterable, Identifiable {
     var isFrozen: Bool = false
     var sortIndex: Double = 0
     var createdAt: Date = Date.now
+    
+    var hasTitle: Bool {
+        !title.isBlank
+    }
     
     init(sortIndex: Double) {
         self.sortIndex = sortIndex

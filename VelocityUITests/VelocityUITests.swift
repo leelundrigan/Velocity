@@ -48,12 +48,17 @@ final class VelocityUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]
         app.launch()
-        
 
         let addTaskButton = app.buttons["Add task"]
         XCTAssertTrue(addTaskButton.waitForExistence(timeout: 5))
         addTaskButton.tap()
-
-        XCTAssertTrue(app.staticTexts["New Task 1"].waitForExistence(timeout: 5))
+        
+        let textField = app.textFields["taskTitleField"]
+        textField.typeText("Newest task")
+        
+        XCTAssertTrue(textField.waitForExistence(timeout: 5),
+                      "Text field did not appear")
+        
+        XCTAssertEqual(textField.value as! String, "Newest task")
     }
 }
