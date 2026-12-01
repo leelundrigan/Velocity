@@ -40,7 +40,7 @@ struct HomeView: View {
                 
                 List {
                     ForEach(tasks) { task in
-                        Text("Item at \(task.createdAt, format: Date.FormatStyle(date: .numeric, time: .standard))")
+                        Text("New Task \(Int(task.sortIndex))")
                     }
                 }
                 .scrollContentBackground(.hidden)
@@ -63,6 +63,10 @@ struct HomeView: View {
                     .background(Color(.action), in: .circle)
                     .foregroundStyle(.white)
             }
+            .accessibilityShowsLargeContentViewer {
+                Label("Add task", systemImage: "plus")
+            }
+            .accessibilityLabel("Add task")
             .overlay(alignment: .topLeading) {
                 if showsEmptyStateArrow {
                     Image(.emptyStateArrow)
@@ -79,10 +83,6 @@ struct HomeView: View {
             .shadow(color: Color(.action).opacity(Tokens.Shadow.addButtonOpacity),
                     radius: Tokens.Shadow.addButtonRadius,
                     y: Tokens.Shadow.addButtonY)
-            .accessibilityShowsLargeContentViewer {
-                Label("Add task", systemImage: "plus")
-            }
-            .accessibilityLabel("Add task")
         }
         .background(Color(.appBackground))
     }

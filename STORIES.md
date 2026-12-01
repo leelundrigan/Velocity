@@ -82,6 +82,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Known bugs to fix:
     - [ ] Hidden in previews: the size comes from an app-level `GeometryReader` (`mainWindowSize` defaults to `.zero`); measure inside `HomeView` instead
     - [x] The arrow dims when ⊕ is pressed: the overlay is inside the button's label; attach it to the `Button`, before `.padding()`
+    - [x] The arrow enlarged ⊕'s accessibility frame (189 × 219 pt), so taps at its center, from UI tests and VoiceOver, missed the button: accessibility modifiers now go on the `Button` before the arrow overlay. Caught by `testAddTaskToHomeScreen()`
     - [ ] No fade yet: the visibility change isn't animated
     - [ ] Overlaps the caption at large text sizes and on small phones (fixed by the rule above)
   - Tests:
