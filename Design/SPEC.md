@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-01 (rev. 25)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-01 (rev. 27)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -531,12 +531,12 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 - **Active focus session** is app-wide state (one at a time), persisted in the model so it survives termination and, later, syncs.
 - **Pomodoro settings** live in one `PomodoroSettings` value type (defaults 25 / 5 / 15 min, 4 focus blocks) passed to the timer engine. No durations are hard-coded anywhere else (views, notification text, previews). Phase 1 always uses the defaults; the later Settings screen stores the user's values (`@AppStorage` behind a small settings type, so it can move to `NSUbiquitousKeyValueStore` when sync ships).
 - **Proposed model (SwiftData):**
-  - `TaskItem` (shown to users as "Task") — fields from §3.1; `state`, `isFrozen`, `isFocusMode`, `sortIndex` (`Double`); due date as `dueDate: Date?` + `hasDueTime: Bool`
+  - `TaskItem` (shown to users as "Task") — fields from §3.1; `state`, `isFrozen`, `isFocusMode`, `sortIndex` (`Double`); due date as `dueDate: Date?` + `hasDueTime: Bool`; **`id: UUID`** with a default value (no unique constraint, per the CloudKit rules), used for row identity, focus and scrolling, because SwiftData's `persistentModelID` changes when a new model is first saved
   - `TaskStateChange` — task, from, to, changedAt. Created only through `TaskItem.transition(to:at:)`, which also updates the task's cached `state` (`private(set)`). The single source for task time (§6), velocity and Done grouping (§5.2)
   - `PomodoroSession` — task, startedAt, endedAt?, intervals (§7.3)
   - `PomodoroInterval` — session, kind, startedAt, endedAt?, plannedDuration, pausedAt?, totalPausedDuration, outcome? (§7.3)
   - Delete rules: every relationship from `TaskItem` to its children, and from `PomodoroSession` to its intervals, is `.cascade`.
-  - `ChecklistItem` — task, title, isDone, sortIndex
+  - `ChecklistItem` — task, title, isDone, sortIndex; **`id: UUID`** with a default value (no unique constraint), used for row identity and focus. To-dos are created in the editor's draft context and stay unsaved until Done, so their SwiftData ID is temporary for the whole editing session
   - `Comment` — task, text, createdAt
   - Iterations are **computed** from the week calendar plus state history, not stored. Velocity and Done groups are always derived (§5.2), so state flips can't corrupt them. Cache if performance needs it.
 - **List membership** is derived from `state` + `isFrozen` + finish date vs. current iteration start (§3.3).
