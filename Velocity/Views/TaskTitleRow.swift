@@ -70,7 +70,6 @@ struct TaskTitleRow: View {
     @Previewable @State var editingTaskID: UUID?
     let container = try! VelocitySchema.makeContainer(inMemory: true)
     let task = TaskItem(sortIndex: 0)
-    // insert the task into container.mainContext, give it a title
     List {
         TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID)
     }

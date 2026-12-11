@@ -5,6 +5,7 @@
 //  Created by Lee Lundrigan on 11/29/26.
 //
 
+import os
 import SwiftUI
 import SwiftData
 
@@ -22,6 +23,8 @@ struct HomeView: View {
     private var showsEmptyStateArrow: Bool {
         tasks.isEmpty && !dynamicTypeSize.isAccessibilitySize
     }
+    
+    private var taskStore: TaskStore { TaskStore(modelContext: modelContext) }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -54,6 +57,10 @@ struct HomeView: View {
                         // row (editingTaskID already points at it, its field not yet focused) isn't undone.
                         if oldValue == editingTaskID && newValue != editingTaskID {
                             editingTaskID = newValue
+                        }
+
+                        if let oldValue, let task = tasks.first(where: { $0.id == oldValue }) {
+                            finishEditing(task)
                         }
                     }
                     .scrollContentBackground(.hidden)
@@ -110,14 +117,31 @@ struct HomeView: View {
         .background(Color(.appBackground))
     }
     
+    private func finishEditing(_ task: TaskItem) {
+        withAnimation {
+            do {
+                try taskStore.finishEditing(task)
+            } catch {
+                let nsError = error as NSError
+                Logger.persistence.error(
+                    "Couldn't save task [\(task.id, privacy: .public)]: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
+                )
+            }
+        }
+    }
+    
     private func addTask() {
         withAnimation {
-            let sortIndex = (tasks.map(\.sortIndex).max() ?? 0) + 1
-            let newTask = TaskItem(sortIndex: sortIndex)
-            modelContext.insert(newTask)
-            editingTaskID = newTask.id   // the row's TextField sets focus once it appears
-            scrollTarget = newTask.id
-            editingTaskID = newTask.id
+            do {
+                let newTask = try taskStore.addTask()
+                editingTaskID = newTask.id   // the row's TextField sets focus once it appears
+                scrollTarget = newTask.id
+            } catch {
+                let nsError = error as NSError
+                Logger.persistence.error(
+                    "Couldn't add task: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
+                )
+            }
         }
     }
 }
