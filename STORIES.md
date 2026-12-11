@@ -66,7 +66,12 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **HOME-12 · Inline quick add** — ⊕ creates an empty task as an inline row with the keyboard up; Return keeps it and creates another; tapping away keeps it and closes; a row that loses focus with an empty title is discarded. Defaults: Quick, unstarted, no due date. (§9.4) The first list on home: give it bottom padding so ⊕ never covers the last row (HOME-15).
   - Tests:
     - [ ] A new `TaskItem` defaults to unstarted, Quick, not frozen, no due date (`hasDueTime` false)
-    - [ ] Empty-title rule: an empty or whitespace-only title is discarded on losing focus; a non-empty title is kept
+    - [x] Empty-title rule: an empty or whitespace-only title is discarded on losing focus; a non-empty title is kept (`StringBlankTests`, `TaskStoreTests`)
+  - Progress:
+    - [x] ⊕ adds an editable inline row; keyboard up; ⊕ stays under the keyboard; new row scrolls into view
+    - [x] Losing focus discards a blank task, keeps a titled one (`TaskStore.finishEditing`)
+    - [ ] Return keeps the task and creates the next one (title field is multi-line: Return currently inserts a newline)
+    - [ ] Bottom padding so ⊕ never covers the last row is in place; recheck once list insets match the mockup (ROW-01)
 - [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
 
 ### Empty states
