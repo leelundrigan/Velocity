@@ -65,7 +65,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 ### Quick add
 - [ ] **HOME-12 · Inline quick add** — ⊕ creates an empty task as an inline row with the keyboard up; Return keeps it and creates another; tapping away keeps it and closes; a row that loses focus with an empty title is discarded. Defaults: Quick, unstarted, no due date. (§9.4) The first list on home: give it bottom padding so ⊕ never covers the last row (HOME-15).
   - Tests:
-    - [ ] A new `TaskItem` defaults to unstarted, Quick, not frozen, no due date (`hasDueTime` false)
+    - [x] A new `TaskItem` defaults to unstarted, Quick, not frozen, no due date (`hasDueTime` false) (`TaskItemTests.hasDefaults`)
     - [x] Empty-title rule: an empty or whitespace-only title is discarded on losing focus; a non-empty title is kept (`StringBlankTests`, `TaskStoreTests`)
   - Progress:
     - [x] ⊕ adds an editable inline row; keyboard up; ⊕ stays under the keyboard; new row scrolls into view
