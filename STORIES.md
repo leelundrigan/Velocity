@@ -67,10 +67,13 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Tests:
     - [x] A new `TaskItem` defaults to unstarted, Quick, not frozen, no due date (`hasDueTime` false) (`TaskItemTests.hasDefaults`)
     - [x] Empty-title rule: an empty or whitespace-only title is discarded on losing focus; a non-empty title is kept (`StringBlankTests`, `TaskStoreTests`)
+    - [ ] Splitting typed/pasted text into titles is a pure function; parameterized cases: Return at the end, a multi-line paste, blank lines, Return on a blank row
   - Progress:
     - [x] ⊕ adds an editable inline row; keyboard up; ⊕ stays under the keyboard; new row scrolls into view
     - [x] Losing focus discards a blank task, keeps a titled one (`TaskStore.finishEditing`)
-    - [ ] Return keeps the task and creates the next one (title field is multi-line: Return currently inserts a newline)
+    - [ ] Return keeps the task and creates the next one. The title field wraps (`axis: .vertical`), so Return arrives as a newline in the text: detect it, remove it, and create the next task (titles never contain newlines)
+    - [ ] Pasting multi-line text creates one task per line, like Reminders; the last task created gets focus (and is scrolled to). In an unstarted row (Next or Later) the new tasks go directly below it, in the same list. From a started or finished row in Current, tasks from a split or paste go to the bottom of Next: no focus jump, toast "Added N to Next · Show" (as ⊕ on Current, HOME-13). Return at the end of a title in Current just ends editing. *Observe in testing.* (§9.4 "Line breaks in titles", decisions 54–59, rev. 28)
+    - [ ] Return on an empty row ends adding (no new row)
     - [ ] Bottom padding so ⊕ never covers the last row is in place; recheck once list insets match the mockup (ROW-01)
 - [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
 
@@ -122,6 +125,10 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **EDIT-15 · Draft editing** — The editor works on a draft: Done saves, Cancel discards. Cancel or swipe-down with unsaved changes asks "Discard Changes?". Comments and Delete task apply immediately. (§9.5)
 - [ ] **EDIT-02 · Section header rule** — Uppercase gray headers outside cards with any count/status right-aligned; self-labeling rows have no header; ~20 pt between sections. (§9.5)
 - [ ] **EDIT-03 · Title** — Title in its own card at the top. Done is disabled while the title is empty. (§9.5)
+  - Newlines (§9.5 item 1, decision 60): Return ends editing. A multi-line paste becomes one title: lines joined with a single space, blank lines skipped, whitespace trimmed and collapsed; nothing dropped, no tasks created (differs from the inline row, HOME-12).
+  - Shake to undo returns the title to its pre-paste value in one step. If the joining happens after the paste (e.g. in onChange), verify undo doesn't stop at an in-between state or lose the stack.
+  - Tests:
+    - [ ] Joining pasted text into one title is a pure function; parameterized cases: two lines, blank lines, extra spaces and tabs, a single line unchanged
 
 ### Sections
 - [ ] **EDIT-04 · Status control** — Segmented "Not started · In progress · Finished"; one tap jumps to any state and moves the task accordingly when the editor is saved. The state change is timestamped when the user taps the segment. Header shows time ("1h 12m · since Wed 9:02 AM"). (§9.5)
@@ -130,7 +137,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **EDIT-07 · Due time row** — Appears only once a date is set. "Add" → next whole hour as a compact time chip + ⓧ. (§9.5)
 - [ ] **EDIT-08 · Focus card** — Focus mode switch; when on, a "Focus history" row appears under it ("No sessions yet" / "5 sessions"). (§9.5)
 - [ ] **EDIT-09 · Description preview** — Read-only preview up to ~4 lines that fades out, with ›; "Add a description" when empty. Tap pushes the Description page. (§9.5)
-- [ ] **EDIT-10 · Checklist** — Check off, reorder, swipe to delete. **"Add to-do"** is a blue button (filled ⊕ the size of the checkboxes, then "Add to-do" in blue), not a text field. Tapping it inserts an empty to-do row above it with the cursor in the title; Return inserts the next; empty rows are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5) Give `ChecklistItem` a stable `id: UUID` (default value, no unique constraint) for row identity and focus, as `TaskItem` has: items are created in the editor's draft context and stay unsaved until Done.
+- [ ] **EDIT-10 · Checklist** — Check off, reorder, swipe to delete. **"Add to-do"** is a blue button (filled ⊕ the size of the checkboxes, then "Add to-do" in blue), not a text field. Tapping it inserts an empty to-do row above it with the cursor in the title; Return inserts the next; empty rows are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5) Give `ChecklistItem` a stable `id: UUID` (default value, no unique constraint) for row identity and focus, as `TaskItem` has: items are created in the editor's draft context and stay unsaved until Done. Newlines work as for tasks (HOME-12): Return adds the next to-do, a multi-line paste adds one per line, focus goes to the last one; reuse the same split function.
   - Open (§12):
     - "Checklist" vs. "To-Dos": should the header (and the Focus tab, FOC-04) say "To-Dos" to match the button? The model stays `ChecklistItem`.
     - Build the editor as a grouped `Form` / `List` (native swipe-to-delete and reordering) with an **Edit** button in the header (red ⊖ and drag handles)? *(Proposed.)*
