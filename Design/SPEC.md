@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-11 (rev. 28)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-12 (rev. 29)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -395,15 +395,16 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
 ### 9.4 Quick add
 - Tapping ⊕ **creates an empty task** and shows it as an inline row with the keyboard up, ready for the title (like Reminders). Tapping away keeps it and closes. Mockups: "New task row · empty" and "New task row · typing (multi-line)".
 - **Line breaks in titles (rapid entry, like Reminders).** These rules apply to every inline title row, new or existing:
-  1. **Titles never contain line breaks.** A line break starts a new task. The title still **wraps** onto several lines while typing; wrapping is display only.
-  2. **Return at the end of a title** keeps the task and creates the next empty task **directly below it**.
+  *(Verified against Reminders on iOS, 2026-12-12.)*
+  1. **Titles never contain line breaks.** The title still **wraps** onto several lines while typing; wrapping is display only.
+  2. **Return never splits a title.** With the cursor anywhere in the title (start, middle or end), Return keeps the title unchanged and creates **one empty task directly below it**, with focus.
   3. **Return on an empty row ends adding:** no new row is created, and the empty row is discarded (see below).
-  4. **Return in the middle of a title splits it** into two tasks at the cursor. *(Confirm against Reminders on device.)*
-  5. **Pasting multi-line text creates one task per line.** The first line stays in the current task; blank lines are skipped.
-  6. **Focus goes to the last task created** after Return or a paste, and the list scrolls to it.
+  4. **Pasting multi-line text creates one task per non-blank line.** The first non-blank line goes into the current task. Blank and whitespace-only lines are dropped, including leading and trailing ones, and **no trailing empty row** is added. Example: pasting "1⏎3⏎ " gives "1" and "3".
+  5. *(Removed: splitting at the cursor. Reminders doesn't do it.)*
+  6. **Focus:** after Return, the new empty row; after a paste, the last task created ("3" in the example). The list scrolls to it.
   7. **Placement:** in an unstarted row (Next, or a frozen task in Later), new tasks go **directly below that row**, in the same list.
-  8. **In a started or finished row in Current**, new tasks can't stay in Current (they're unstarted, and nothing is started automatically, §3.2). Tasks created by a split or a paste go to the **bottom of Next**; the user **stays where they are** (no focus jump), and a toast confirms **"Added N to Next · Show"** (same pattern as ⊕ on Current). Return at the end of a title in Current just **ends editing**, since an empty row would have nowhere to go. *(Edge case: observe in testing.)*
-  - Build note: one shared split function (text → title + extra titles, blank lines dropped) serves task rows and to-do rows (§9.5 item 7).
+  8. **In a started or finished row in Current**, new tasks can't stay in Current (they're unstarted, and nothing is started automatically, §3.2). Extra tasks from a multi-line paste go to the **bottom of Next**; the user **stays where they are** (no focus jump), and a toast confirms **"Added N to Next · Show"** (same pattern as ⊕ on Current). **Return in a Current row just ends editing**, since an empty row would have nowhere to go. *(Edge case: observe in testing.)*
+  - Build note: one shared paste function (pasted text → first title + extra titles, blank and whitespace-only lines dropped) serves task rows and to-do rows (§9.5 item 7).
 - **Empty rows are discarded:** if the row loses focus with an empty title, the task is deleted (no undo toast; nothing was entered). Checklist items in the editor follow the same rule (§9.5 item 7).
 - Defaults: estimate Quick, no due date, focus off, **unstarted**. New tasks are never started automatically.
 - **Where it goes:**
@@ -453,7 +454,7 @@ Sections, top to bottom (Pivotal Tracker's order: controls → description → s
    - **Description vs. comments:** the description is the task's living explanation, edited over time; comments are a timestamped log that's added to. ("Description", not "Notes", avoids confusing the two.)
 7. **Checklist:** check off, reorder (drag), delete (swipe) items. Header shows "2 of 4".
    - **Adding works like quick add and Reminders (§9.4):** the **"Add to-do"** row is a **button**, not a text field: a blue filled ⊕ (same size as the checkboxes) followed by "Add to-do" in blue, matching the app's other blue actions. Tapping it inserts a new empty to-do row **above** it, with an empty checkbox and the cursor in its title. A row that loses focus with an empty title is discarded.
-   - **Line breaks follow the task-title rules (§9.4 items 1–6):** Return at the end adds the next to-do directly below; Return on an empty to-do ends adding; Return in the middle splits; a multi-line paste adds one to-do per line; focus goes to the last one created. All of it is part of the draft.
+   - **Line breaks follow the task-title rules (§9.4 items 1–6):** Return anywhere in a to-do keeps it unchanged and adds one empty to-do directly below; Return on an empty to-do ends adding; a multi-line paste adds one to-do per non-blank line, with no trailing empty row, and focus goes to the last one created. All of it is part of the draft.
    - Checklist changes (add, check, reorder, delete) are part of the editor's draft.
 8. **Comments (inline):** listed in the editor, oldest first, with an **"Add a comment"** field and send button at the bottom of the card. Header shows the count.
    - **Posting saves immediately**, independent of the editor's Done/Cancel. Comments can be deleted later (swipe on the comment).
@@ -645,11 +646,11 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 
 ### Decided (2026-12-11, line breaks in titles)
 54. **Titles never contain line breaks; a line break starts a new task** (like Reminders). Titles wrap while typing; wrapping is display only. *(Refines decision 36.)*
-55. **Return:** at the end of a title, creates the next empty task directly below; on an empty row, ends adding and discards the row; in the middle, splits the title at the cursor *(confirm against Reminders)*.
-56. **Multi-line paste** creates one task per line; the first line stays in the current task; blank lines are skipped. Focus goes to the last task created and the list scrolls to it.
+55. **Return never splits a title** *(revised 2026-12-12 after testing Reminders; the earlier split-at-cursor rule is dropped)*. With the cursor anywhere in the title, Return keeps it unchanged and creates one empty task directly below; on an empty row, Return ends adding and discards the row.
+56. **Multi-line paste** creates one task per non-blank line; the first goes into the current task; blank and whitespace-only lines are dropped (leading and trailing too), with no trailing empty row. Focus goes to the last task created and the list scrolls to it.
 57. **Placement:** from an unstarted row (Next, or Later), new tasks go directly below that row in the same list.
-58. **From a started or finished row in Current**, split or pasted tasks go to the bottom of Next with an "Added N to Next · Show" toast, and the user stays put; Return at the end just ends editing. Options considered: moving focus to Next (jarring) and creating them as started tasks in Current (rejected: breaks decision 4 and would track time the user never started). *(Observe in testing.)*
-59. **To-dos follow the same rules** in the editor's checklist, using the same split function.
+58. **From a started or finished row in Current**, extra pasted tasks go to the bottom of Next with an "Added N to Next · Show" toast, and the user stays put; Return just ends editing. Options considered: moving focus to Next (jarring) and creating them as started tasks in Current (rejected: breaks decision 4 and would track time the user never started). *(Observe in testing.)*
+59. **To-dos follow the same rules** in the editor's checklist, using the same paste function.
 60. **Editor Title card:** Return ends editing; a multi-line paste is joined into one title with spaces (blank lines skipped, whitespace trimmed and collapsed). No tasks are created from inside the editor's draft. Reminders keeps only the first line, which silently loses text, so we don't copy it. Shake to undo restores the title as it was before the paste. *(A little unusual for users; observe in testing.)*
 
 ### Still open
