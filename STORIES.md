@@ -29,6 +29,14 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **FND-11 · Undo** — A shared undo mechanism plus a toast ("Moved to Later · Undo", 4 s) for every move, state change and delete. No confirmation dialogs. (§1, §3.4)
 - [x] **FND-12 · Asset catalog & app icon** — Colors, illustrations, the app icon (light, dark and tinted, from `Design/icon-source-svg`), the side-menu mark and the sounds, all imported into `Assets.xcassets`. (§8.1, `Design/README.md`)
 - [x] **FND-13 · Launch screen** — `UILaunchScreen` in `Info.plist` using the `LaunchBackground` color and `LaunchMark` image, verified in light and dark mode. (§9.10, `Design/README.md`)
+- [ ] **FND-14 · Rebalance sort keys** — When there's no room left between two `sortIndex` values, renumber the tasks 0…n in their current order, then insert. On demand only, never at launch (FND-06). Midpoint inserts halve the gap each time, so about 50 inserts in the same spot (Return or paste mid-list, HOME-12; drag and drop, NEXT-05) produce duplicate values: the order between those rows becomes undefined, with no error. Rebalancing restores the gaps, unlike falling back to the end of the list, which would send every later insert in that spot to the bottom. Deferred from HOME-12 (2026-12-12); do before NEXT-05.
+  - Open questions:
+    - Renumber every task, or only one list? `sortIndex` is global and lists are derived (FND-05).
+    - Renumbered tasks are pending changes, and `saveOrDiscard` saves the whole context. Is that the save we want?
+    - CloudKit: two devices rebalancing at the same time could write conflicting numbers. Check once sync is on.
+  - Tests:
+    - [ ] Two tasks with no room between them (`1.0` and `1.0.nextUp`): inserting between them renumbers first; the new task lands between them and the order is otherwise unchanged
+    - [ ] Inserting where there's room doesn't renumber anything
 
 ---
 
@@ -67,13 +75,24 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Tests:
     - [x] A new `TaskItem` defaults to unstarted, Quick, not frozen, no due date (`hasDueTime` false) (`TaskItemTests.hasDefaults`)
     - [x] Empty-title rule: an empty or whitespace-only title is discarded on losing focus; a non-empty title is kept (`StringBlankTests`, `TaskStoreTests`)
-    - [ ] Splitting typed/pasted text into titles is a pure function; parameterized cases: Return at the end, a multi-line paste, blank lines, Return on a blank row
+    - [x] Splitting text into trimmed lines is a pure function (`StringTrimmedLinesTests`)
+    - [x] Return (one line break typed into the existing title, at the start, middle or end of "Buy milk") keeps the title unchanged and adds one empty task; Return on an empty row adds nothing (`TaskStoreTests.appliesLineBreaks`)
+    - [x] A multi-line paste makes one task per non-blank line; blank and whitespace-only lines are dropped, including leading and trailing ones (`"\nMilk"` → "Milk" only; `"1\n3\n "` → "1", "3") (`TaskStoreTests.appliesLineBreaks`)
+    - [x] New tasks come after the edited task, in order (`sortIndex` increasing) (`TaskStoreTests.appliesLineBreaks`)
+    - [ ] Return or paste in a middle row inserts the new tasks directly below it, in order, before the task that followed it; in the last row they go at the end. ⊕ still adds at the bottom (HOME-13)
+    - [ ] UI tests: Return creates a new row with focus; Return on an empty row ends adding (`VelocityUITests`)
   - Progress:
     - [x] ⊕ adds an editable inline row; keyboard up; ⊕ stays under the keyboard; new row scrolls into view
-    - [x] Losing focus discards a blank task, keeps a titled one (`TaskStore.finishEditing`)
-    - [ ] Return keeps the task and creates the next one. The title field wraps (`axis: .vertical`), so Return arrives as a newline in the text: detect it, remove it, and create the next task (titles never contain newlines)
-    - [ ] Pasting multi-line text creates one task per line, like Reminders; the last task created gets focus (and is scrolled to). In an unstarted row (Next or Later) the new tasks go directly below it, in the same list. From a started or finished row in Current, tasks from a split or paste go to the bottom of Next: no focus jump, toast "Added N to Next · Show" (as ⊕ on Current, HOME-13). Return at the end of a title in Current just ends editing. *Observe in testing.* (§9.4 "Line breaks in titles", decisions 54–59, rev. 28)
+    - [x] Losing focus discards a blank task, keeps a titled one (`TaskStore.saveOrDiscard`)
+    - [ ] Return keeps the task and creates the next one. The title field wraps (`axis: .vertical`), so Return arrives as a newline in the text: detect it, remove it, and create the next task (titles never contain newlines). Like Reminders, Return never splits the title, wherever the cursor is: "Buy milk" stays whole and an empty row is added below. Tell Return from a paste by comparing the field's text with the current title.
+    - [ ] Pasting multi-line text creates one task per non-blank line, like Reminders (blank lines dropped, no trailing empty row); the last task created gets focus (and is scrolled to). In an unstarted row (Next or Later) the new tasks go directly below it, in the same list. From a started or finished row in Current, extra tasks from a paste go to the bottom of Next: no focus jump, toast "Added N to Next · Show" (as ⊕ on Current, HOME-13). Return anywhere in a started or finished Current row just ends editing. *Observe in testing.* (§9.4 "Line breaks in titles", decisions 54–59, rev. 29)
+    - [ ] One shared **paste function** (pasted text → first title + extra titles, blank and whitespace-only lines dropped) serves task rows and to-do rows (EDIT-10). It's pure: no `TaskItem` or `ModelContext`. (§9.4 build note, rev. 29)
     - [ ] Return on an empty row ends adding (no new row)
+    - [x] Checked on a device (2026-12-12): Return at the start, middle and end of a title leaves the title unchanged and adds a new row below; the Reminders paste examples behave as intended. Fixed along the way: a duplicate row from a second line-break report while the row left editing (guard: only the editing row can change tasks), and the keyboard dropping between rows (the old row keeps its field until focus moves).
+    - [ ] Still to check on a device: Return on an empty row; type "teh" + Return (does autocorrect break the Return check? See `TaskStore.isReturn`)
+    - [ ] Subtle animation glitches when Return moves editing to the new row (seen on device after the keyboard-jump fix). Look at `withAnimation` around the state change together with the `scrollTo` animation.
+    - [ ] Paste only blank lines at the end of a titled row ("Buy milk" + two blank lines), then type a letter: does a stray task appear? (The text view keeps line breaks the model rejected; the editing-row guard doesn't cover a row that's still being edited.)
+    - [ ] Kill the app while editing a new empty row, then relaunch: does an empty task survive? (Autosave and `saveOrDiscard` can write unsaved empty rows.) Decide if it needs handling.
     - [ ] Bottom padding so ⊕ never covers the last row is in place; recheck once list insets match the mockup (ROW-01)
 - [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
 
@@ -137,7 +156,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **EDIT-07 · Due time row** — Appears only once a date is set. "Add" → next whole hour as a compact time chip + ⓧ. (§9.5)
 - [ ] **EDIT-08 · Focus card** — Focus mode switch; when on, a "Focus history" row appears under it ("No sessions yet" / "5 sessions"). (§9.5)
 - [ ] **EDIT-09 · Description preview** — Read-only preview up to ~4 lines that fades out, with ›; "Add a description" when empty. Tap pushes the Description page. (§9.5)
-- [ ] **EDIT-10 · Checklist** — Check off, reorder, swipe to delete. **"Add to-do"** is a blue button (filled ⊕ the size of the checkboxes, then "Add to-do" in blue), not a text field. Tapping it inserts an empty to-do row above it with the cursor in the title; Return inserts the next; empty rows are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5) Give `ChecklistItem` a stable `id: UUID` (default value, no unique constraint) for row identity and focus, as `TaskItem` has: items are created in the editor's draft context and stay unsaved until Done. Newlines work as for tasks (HOME-12): Return adds the next to-do, a multi-line paste adds one per line, focus goes to the last one; reuse the same split function.
+- [ ] **EDIT-10 · Checklist** — Check off, reorder, swipe to delete. **"Add to-do"** is a blue button (filled ⊕ the size of the checkboxes, then "Add to-do" in blue), not a text field. Tapping it inserts an empty to-do row above it with the cursor in the title; Return inserts the next; empty rows are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5) Give `ChecklistItem` a stable `id: UUID` (default value, no unique constraint) for row identity and focus, as `TaskItem` has: items are created in the editor's draft context and stay unsaved until Done. Newlines work as for tasks (HOME-12, §9.5 item 7): Return anywhere in a to-do keeps it unchanged and adds one empty to-do directly below; Return on an empty to-do ends adding; a multi-line paste adds one per non-blank line (no trailing empty row) and focus goes to the last one. Reuse the shared paste function from HOME-12.
   - Open (§12):
     - "Checklist" vs. "To-Dos": should the header (and the Focus tab, FOC-04) say "To-Dos" to match the button? The model stays `ChecklistItem`.
     - Build the editor as a grouped `Form` / `List` (native swipe-to-delete and reordering) with an **Edit** button in the header (red ⊖ and drag handles)? *(Proposed.)*

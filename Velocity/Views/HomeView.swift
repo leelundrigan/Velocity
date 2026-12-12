@@ -48,19 +48,22 @@ struct HomeView: View {
                 ScrollViewReader { proxy in
                     List {
                         ForEach(tasks) { task in
-                            TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID)
+                            TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID) { text in
+                                handleLineBreak(text, in: task)
+                            }
                         }
                     }
                     .onChange(of: focusedTaskID) { oldValue, newValue in
-                        // Focus left the row being edited (keyboard dismissed, or the user moved to another row):
-                        // stop editing it. Only react when focus leaves *the editing row*, so switching to a new
-                        // row (editingTaskID already points at it, its field not yet focused) isn't undone.
+                        // Focus left the row being edited (keyboard dismissed, the user moved to another row, or
+                        // Return on an empty row): stop editing it. Only react when focus leaves *the editing row*,
+                        // so switching to a new row (editingTaskID already points at it, its field not yet focused)
+                        // isn't undone. This is the one place where editing ends and the task is kept or discarded.
                         if oldValue == editingTaskID && newValue != editingTaskID {
                             editingTaskID = newValue
                         }
 
                         if let oldValue, let task = tasks.first(where: { $0.id == oldValue }) {
-                            finishEditing(task)
+                            saveOrDiscard(task)
                         }
                     }
                     .scrollContentBackground(.hidden)
@@ -117,10 +120,10 @@ struct HomeView: View {
         .background(Color(.appBackground))
     }
     
-    private func finishEditing(_ task: TaskItem) {
+    private func saveOrDiscard(_ task: TaskItem) {
         withAnimation {
             do {
-                try taskStore.finishEditing(task)
+                try taskStore.saveOrDiscard(task)
             } catch {
                 let nsError = error as NSError
                 Logger.persistence.error(
@@ -140,6 +143,34 @@ struct HomeView: View {
                 let nsError = error as NSError
                 Logger.persistence.error(
                     "Couldn't add task: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
+                )
+            }
+        }
+    }
+    
+    /// Return or a multi-line paste in a row (SPEC §9.4).
+    private func handleLineBreak(_ text: String, in task: TaskItem) {
+        // Only the row being edited can change tasks. On a device, a row leaving editing can report its
+        // text again (still containing the line break the model rejected), which created a duplicate row.
+        // The simulator may not reproduce this, so don't remove the check based on simulator testing.
+        guard task.id == editingTaskID else { return }
+        withAnimation {
+            do {
+                let newTasks = try taskStore.applyLineBreaks(text, in: task)
+                if let lastTask = newTasks.last {
+                    // New rows: edit the last one. Its TextField sets focus once it appears (as in addTask).
+                    editingTaskID = lastTask.id
+                    scrollTarget = lastTask.id
+                } else if !task.hasTitle {
+                    // Return on an empty row ends adding. Clearing focus triggers onChange(of: focusedTaskID),
+                    // which discards the blank task. Otherwise (e.g. a pasted "Milk\n"), keep editing this row.
+                    editingTaskID = nil
+                    focusedTaskID = nil
+                }
+            } catch {
+                let nsError = error as NSError
+                Logger.persistence.error(
+                    "Couldn't add new tasks [\(task.id, privacy: .public)]: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
                 )
             }
         }
