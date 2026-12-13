@@ -48,6 +48,8 @@ struct TaskStore {
     ///   next save writes it.
     func saveOrDiscard(_ task: TaskItem) throws {
         if task.hasTitle {
+            let trimmed = task.title.trimmingCharacters(in: .whitespaces)
+            if trimmed != task.title { task.title = trimmed }
             if modelContext.hasChanges { try modelContext.save() }
         } else {
             modelContext.delete(task)
@@ -103,15 +105,22 @@ struct TaskStore {
     ///
     /// SwiftUI's `TextField` doesn't report where an edit came from, so this
     /// is a heuristic: Return inserts exactly one line break and changes
-    /// nothing else. Any other edit containing a line break is treated as a
-    /// paste. Pasting a lone line break looks the same as Return, and gets the
-    /// same result.
+    /// nothing else apart from whitespace at the start or end. Any other edit
+    /// containing a line break is treated as a paste.
+    ///
+    /// Whitespace at the ends is ignored because the keyboard's suggestion bar
+    /// adds a trailing space when a suggestion is tapped, and removes it again
+    /// when Return is pressed (title `"The most "`, text `"The most\n"`).
+    ///
+    /// A paste can look the same as Return: a lone `"\n"`, or `" \n"` at the
+    /// end of the title. Those pastes get the Return result, which is harmless.
     ///
     /// - Note: If autocorrect changes a word in the same edit as the line
     ///   break, this returns `false` and the edit is handled as a paste.
     ///   Check this on a device.
     private func isReturn(_ text: String, in task: TaskItem) -> Bool {
-        text.count(where: \.isNewline) == 1
-            && text.filter { !$0.isNewline } == task.title
+        let editedTitle = text.filter { !$0.isNewline }.trimmingCharacters(in: .whitespaces)
+        let currentTitle = task.title.trimmingCharacters(in: .whitespaces)
+        return text.count(where: \.isNewline) == 1 && editedTitle == currentTitle
     }
 }

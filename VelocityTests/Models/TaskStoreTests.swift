@@ -44,27 +44,33 @@ struct TaskStoreTests {
         #expect(secondTask.sortIndex > firstTask.sortIndex)
     }
     
-    @Test
-    func discardsTaskWithoutTitle() throws {
+    @Test(arguments: ["   ", ""])
+    func discardsTaskWithoutTitle(title: String) throws {
         let task = try taskStore.addTask()
         let id = task.id
+        task.title = title
         try taskStore.saveOrDiscard(task)
 
         let remaining = try fetchTask(id: id)
         #expect(remaining.isEmpty)
     }
     
-    @Test
-    func savesTaskWhenTitleChanges() throws {
+    @Test(arguments: [
+        ("  Buy milk ", "Buy milk"),
+        ("Buy   milk",  "Buy   milk"),
+        ("Buy milk",    "Buy milk"),
+        ("\tBuy milk",  "Buy milk"),
+    ])
+    func savesTrimmedTitle(title: String, expectedTitle: String) throws {
         let task = try taskStore.addTask()
         let id = task.id
-        task.title = "Buy groceries"
+        task.title = title
         
         try taskStore.saveOrDiscard(task)
         #expect(!context.hasChanges)
 
-        let remaining = try fetchTask(id: id)
-        #expect(!remaining.isEmpty)
+        let remaining = try #require(try fetchTask(id: id).first)
+        #expect(remaining.title == expectedTitle)
     }
     
     @Test
@@ -106,6 +112,8 @@ struct TaskStoreTests {
         ("Buy milk", "Buy \nmilk",     "Buy milk", [""]),         // Return in middle → no split
         ("",         "\n",             "",         []),           // Return on empty row → ends adding
         ("   ",      "   \n",          "   ",      []),           // Return on blank row → ends adding
+        ("The most ", "The most\n",    "The most ", [""]),        // Suggestion's trailing space removed by Return
+        ("Buy",      "Buy \n",         "Buy",      [""]),         // Pasted " \n" can't be told apart from Return
 
         // Paste: one task per non-blank line, no trailing empty row.
         ("",         "Milk\n\nEggs",   "Milk",     ["Eggs"]),     // blank line dropped
