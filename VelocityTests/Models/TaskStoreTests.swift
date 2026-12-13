@@ -32,6 +32,7 @@ struct TaskStoreTests {
     func addTask() throws {
         let task = try taskStore.addTask()
         let id = task.id
+        #expect(task.sortIndex == 0)
         
         let remaining = try fetchTask(id: id)
         #expect(!remaining.isEmpty)
@@ -42,6 +43,19 @@ struct TaskStoreTests {
         let firstTask = try taskStore.addTask()
         let secondTask = try taskStore.addTask()
         #expect(secondTask.sortIndex > firstTask.sortIndex)
+    }
+    
+    @Test
+    func addsAfterRemainingTasksWhenLastIsDeleted() throws {
+        let firstTask = try taskStore.addTask()
+        let secondTask = try taskStore.addTask()
+        let thirdTask = try taskStore.addTask()
+        try context.save()
+        
+        context.delete(thirdTask)
+        let fourthTask = try taskStore.addTask()
+        #expect(fourthTask.sortIndex > firstTask.sortIndex)
+        #expect(fourthTask.sortIndex > secondTask.sortIndex)
     }
     
     @Test(arguments: ["   ", ""])

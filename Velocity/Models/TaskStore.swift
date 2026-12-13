@@ -16,18 +16,23 @@ struct TaskStore {
         self.modelContext = modelContext
     }
     
-    func nextSortIndex() throws -> Double {
-        var descriptor = FetchDescriptor<TaskItem>(
-            sortBy: [
-                SortDescriptor(\.sortIndex, order: .reverse)
-            ]
-        )
-        descriptor.fetchLimit = 1
-        if let task = try modelContext.fetch(descriptor).first {
-            return task.sortIndex + 1
-        } else {
-            return 0
-        }
+    /// The sort index for a task added at the end of the list: one more than the highest
+    /// remaining index, or `0` when there are no tasks.
+    ///
+    /// - Important: Don't add `fetchLimit = 1` (with a reverse sort) to make this cheaper.
+    ///   A limited fetch is applied to the saved store first. If the task with the highest
+    ///   index has an unsaved delete (a blank bottom row just discarded, before autosave),
+    ///   it's dropped and the result comes back empty, so the new task gets `0` and sorts to
+    ///   the top. Covered by `TaskStoreTests.addsAfterRemainingTasksWhenLastIsDeleted`.
+    ///
+    /// Fetching every task is cheap enough: only `sortIndex` is loaded, and even a few
+    /// thousand tasks (the Done list grows over the years) take milliseconds.
+    private func nextSortIndex() throws -> Double {
+        var descriptor = FetchDescriptor<TaskItem>()
+        descriptor.propertiesToFetch = [\TaskItem.sortIndex]
+        let tasks = try modelContext.fetch(descriptor)
+        guard let maxSortIndex = tasks.map(\.sortIndex).max() else { return 0 }
+        return maxSortIndex + 1
     }
     
     func addTask(title: String = "") throws -> TaskItem {
