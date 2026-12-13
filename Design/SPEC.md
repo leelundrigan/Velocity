@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-12 (rev. 29)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-13 (rev. 30)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -399,11 +399,15 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   1. **Titles never contain line breaks.** The title still **wraps** onto several lines while typing; wrapping is display only.
   2. **Return never splits a title.** With the cursor anywhere in the title (start, middle or end), Return keeps the title unchanged and creates **one empty task directly below it**, with focus.
   3. **Return on an empty row ends adding:** no new row is created, and the empty row is discarded (see below).
-  4. **Pasting multi-line text creates one task per non-blank line.** The first non-blank line goes into the current task. Blank and whitespace-only lines are dropped, including leading and trailing ones, and **no trailing empty row** is added. Example: pasting "1⏎3⏎ " gives "1" and "3".
+  4. **Pasting multi-line text creates one task per non-blank line.** Blank and whitespace-only lines are dropped, including leading and trailing ones, and **no trailing empty row** is added.
+     - **Into an empty row:** the first non-blank line fills the row; the rest become tasks below it. Example: pasting "1⏎3⏎ " gives "1" and "3".
+     - **Into a row that already has a title:** the title is **left unchanged**, wherever the cursor is, and **every** non-blank line becomes a new task directly below it. Example: pasting "1⏎2⏎3" into "Foo bar" gives "Foo bar", "1", "2", "3". Same principle as item 2: line breaks never change an existing title. A mistaken paste only costs deleting the new rows, never a task broken in two. *(Reminders is inconsistent here, depending on where the cursor is, so we don't copy it.)*
+     - **At most one non-blank line** (for example, "milk⏎", or only line breaks): it's an **ordinary paste** at the cursor, and no task is created. **Each run of line breaks becomes a single space**, so words never get glued together: "milk⏎" pasted at "Buy |bread" gives "Buy milk bread". A paste of only line breaks or whitespace inserts nothing, so the title is unchanged. At worst a double space can appear (cursor next to an existing space); that's harmless.
+  - **Titles are trimmed on save:** leading and trailing whitespace is removed when the row loses focus. A title that's only whitespace counts as empty, so the row is discarded (see below).
   5. *(Removed: splitting at the cursor. Reminders doesn't do it.)*
   6. **Focus:** after Return, the new empty row; after a paste, the last task created ("3" in the example). The list scrolls to it.
   7. **Placement:** in an unstarted row (Next, or a frozen task in Later), new tasks go **directly below that row**, in the same list.
-  8. **In a started or finished row in Current**, new tasks can't stay in Current (they're unstarted, and nothing is started automatically, §3.2). Extra tasks from a multi-line paste go to the **bottom of Next**; the user **stays where they are** (no focus jump), and a toast confirms **"Added N to Next · Show"** (same pattern as ⊕ on Current). **Return in a Current row just ends editing**, since an empty row would have nowhere to go. *(Edge case: observe in testing.)*
+  8. **In a started or finished row in Current**, new tasks can't stay in Current (they're unstarted, and nothing is started automatically, §3.2). A Current row always has a title, so per item 4 **every pasted line** becomes a new task, and they go to the **bottom of Next**; the user **stays where they are** (no focus jump), and a toast confirms **"Added N to Next · Show"** (same pattern as ⊕ on Current). **Return in a Current row just ends editing**, since an empty row would have nowhere to go. *(Edge case: observe in testing.)*
   - Build note: one shared paste function (pasted text → first title + extra titles, blank and whitespace-only lines dropped) serves task rows and to-do rows (§9.5 item 7).
 - **Empty rows are discarded:** if the row loses focus with an empty title, the task is deleted (no undo toast; nothing was entered). Checklist items in the editor follow the same rule (§9.5 item 7).
 - Defaults: estimate Quick, no due date, focus off, **unstarted**. New tasks are never started automatically.
@@ -647,7 +651,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 ### Decided (2026-12-11, line breaks in titles)
 54. **Titles never contain line breaks; a line break starts a new task** (like Reminders). Titles wrap while typing; wrapping is display only. *(Refines decision 36.)*
 55. **Return never splits a title** *(revised 2026-12-12 after testing Reminders; the earlier split-at-cursor rule is dropped)*. With the cursor anywhere in the title, Return keeps it unchanged and creates one empty task directly below; on an empty row, Return ends adding and discards the row.
-56. **Multi-line paste** creates one task per non-blank line; the first goes into the current task; blank and whitespace-only lines are dropped (leading and trailing too), with no trailing empty row. Focus goes to the last task created and the list scrolls to it.
+56. **Multi-line paste** creates one task per non-blank line; blank and whitespace-only lines are dropped (leading and trailing too), with no trailing empty row. Into an **empty row**, the first line fills the row and the rest go below. Into a **titled row**, the title is left unchanged and every line becomes a new task below it *(revised 2026-12-13: a device test showed text-editor splitting, "Foo 1" / "2" / "3 bar"; Reminders is inconsistent)*. A paste with at most one non-blank line is an ordinary paste: each run of line breaks becomes one space, a whitespace-only paste inserts nothing, and titles are trimmed on save *(2026-12-13)*. Focus goes to the last task created and the list scrolls to it.
 57. **Placement:** from an unstarted row (Next, or Later), new tasks go directly below that row in the same list.
 58. **From a started or finished row in Current**, extra pasted tasks go to the bottom of Next with an "Added N to Next · Show" toast, and the user stays put; Return just ends editing. Options considered: moving focus to Next (jarring) and creating them as started tasks in Current (rejected: breaks decision 4 and would track time the user never started). *(Observe in testing.)*
 59. **To-dos follow the same rules** in the editor's checklist, using the same paste function.
