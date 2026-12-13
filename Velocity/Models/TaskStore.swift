@@ -35,8 +35,37 @@ struct TaskStore {
         return maxSortIndex + 1
     }
     
-    func addTask(title: String = "") throws -> TaskItem {
-        let sortIndex = try nextSortIndex()
+    /// The upper bound for new keys inserted directly below `task`, for
+    /// ``SortKey/between(_:and:count:)``. Not a usable key itself.
+    ///
+    /// - In a middle row: the `sortIndex` of the task directly below `task`.
+    /// - In the last row: `task.sortIndex + 1`, so the new keys come after every task.
+    ///
+    /// No `fetchLimit`, for the same reason as ``nextSortIndex()``: a limited fetch
+    /// skips the real neighbour when it has an unsaved delete, which would put the
+    /// new task at the end of the list. Covered by
+    /// `TaskStoreTests.returnInsertsDirectlyBelowWhenNextRowIsDeleted`.
+    private func sortIndexUpperBound(after task: TaskItem) throws -> Double {
+        let sortIndex = task.sortIndex
+        var descriptor = FetchDescriptor<TaskItem>(
+            predicate: #Predicate { $0.sortIndex > sortIndex }
+        )
+        descriptor.propertiesToFetch = [\TaskItem.sortIndex]
+        let tasks = try modelContext.fetch(descriptor)
+        guard let minSortIndex = tasks.map(\.sortIndex).min() else { return sortIndex + 1 }
+        return minSortIndex
+    }
+    
+    /// Creates a task and inserts it into the context, without saving.
+    ///
+    /// - Parameters:
+    ///   - title: The new task's title.
+    ///   - sortIndex: Where the task goes in the list. `nil` adds it at the end
+    ///     (``nextSortIndex()``), as ⊕ does.
+    /// - Returns: The new task.
+    /// - Throws: An error if the next sort index can't be fetched.
+    func addTask(title: String = "", sortIndex: Double? = nil) throws -> TaskItem {
+        let sortIndex = try sortIndex ?? nextSortIndex()
         let newTask = TaskItem(sortIndex: sortIndex)
         newTask.title = title
         modelContext.insert(newTask)
@@ -81,10 +110,10 @@ struct TaskStore {
     /// // title "",         text "\nMilk"      → title "Milk",     new: []
     /// ```
     ///
-    /// New tasks are added at the end of the list, in order. This method
-    /// doesn't save; keeping or discarding each task is decided by
-    /// ``saveOrDiscard(_:)`` when editing on it ends. Autosave may still write
-    /// the unsaved tasks to disk before then.
+    /// New tasks are inserted directly below `task`, in order (see
+    /// ``createTasks(with:after:)``). This method doesn't save; keeping or
+    /// discarding each task is decided by ``saveOrDiscard(_:)`` when editing on
+    /// it ends. Autosave may still write the unsaved tasks to disk before then.
     ///
     /// - Parameters:
     ///   - text: The field's full text, including line breaks.
@@ -93,17 +122,50 @@ struct TaskStore {
     ///   were needed. An empty array doesn't mean adding has ended: a paste
     ///   of a single line (`"Milk\n"`) also returns none, and the user keeps
     ///   editing `task`.
-    /// - Throws: An error if the next sort index can't be fetched.
+    /// - Throws: An error if the neighbouring sort index can't be fetched, or
+    ///   ``SortKey/Error/noRoom`` if the new tasks don't fit below `task`. Until
+    ///   rebalancing exists (FND-14), `noRoom` reaches the caller, which logs it
+    ///   and adds nothing. A throw leaves `task` unchanged: its title is only
+    ///   replaced after the new tasks are created. Return on a blank row never
+    ///   throws `noRoom`: it ends adding before any key is calculated.
     func applyLineBreaks(_ text: String, in task: TaskItem) throws -> [TaskItem] {
         if isReturn(text, in: task) {
-            return task.hasTitle ? [try addTask()] : []
+            // A blank row ends adding. Check before calculating a key, so a full gap
+            // below can't make Return fail here.
+            guard task.hasTitle else { return [] }
+            return try createTasks(with: [""], after: task)
         }
-
+        
         let titles = text.trimmedLines().filter { !$0.isBlank }
         guard let first = titles.first else { return [] }
-
+        
+        let newTitles = Array(titles.dropFirst())
+        // Change the title only once the new tasks exist, so a throw (noRoom)
+        // doesn't leave the first line applied and the rest lost.
+        let tasks = try createTasks(with: newTitles, after: task)
         task.title = first
-        return try titles.dropFirst().map { try addTask(title: $0) }
+        return tasks
+    }
+    
+    /// Creates one task per title, inserted directly below `task` in order:
+    /// after `task` and before the task that followed it, or at the end of the
+    /// list when `task` is the last row.
+    ///
+    /// Keys are spread evenly across the gap by ``SortKey/between(_:and:count:)``,
+    /// with ``sortIndexUpperBound(after:)`` as the upper bound. The tasks are
+    /// inserted into the context but not saved (see ``addTask(title:sortIndex:)``).
+    ///
+    /// - Parameters:
+    ///   - titles: The new tasks' titles, in order. Empty creates no tasks.
+    ///   - task: The task to insert below. Only its `sortIndex` is read.
+    /// - Returns: The new tasks, in the same order as `titles`.
+    /// - Throws: An error if the neighbouring sort index can't be fetched, or
+    ///   ``SortKey/Error/noRoom`` if the titles don't fit in the gap below `task`.
+    private func createTasks(with titles: [String], after task: TaskItem) throws -> [TaskItem] {
+        guard !titles.isEmpty else { return [] }
+        let upper = try sortIndexUpperBound(after: task)
+        let keys = try SortKey.between(task.sortIndex, and: upper, count: titles.count)
+        return try zip(titles, keys).map { try addTask(title: $0, sortIndex: $1) }
     }
 
     /// Whether `text` is `task`'s title with a single Return pressed in it.

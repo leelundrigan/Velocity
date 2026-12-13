@@ -157,4 +157,93 @@ struct TaskStoreTests {
         #expect(sortIndexes == sortIndexes.sorted())
         #expect(Set(sortIndexes).count == sortIndexes.count)
     }
+
+    // MARK: Insert below (Return or paste in a middle row)
+
+    @Test(arguments: [
+        "Buy milk\n",   // Return at end
+        "\nBuy milk",   // Return at start
+        "Buy \nmilk",   // Return in middle
+    ])
+    func returnInMiddleRowInsertsDirectlyBelow(text: String) throws {
+        let edited = try taskStore.addTask(title: "Buy milk")
+        let next = try taskStore.addTask(title: "Eggs")
+        let last = try taskStore.addTask(title: "Bread")
+
+        let newTasks = try taskStore.applyLineBreaks(text, in: edited)
+
+        let newTask = try #require(newTasks.first)
+        #expect(newTasks.count == 1)
+        #expect(newTask.sortIndex > edited.sortIndex)
+        #expect(newTask.sortIndex < next.sortIndex)
+        #expect(next.sortIndex < last.sortIndex)
+    }
+
+    @Test
+    func pasteInMiddleRowInsertsDirectlyBelowInOrder() throws {
+        let edited = try taskStore.addTask()
+        let next = try taskStore.addTask(title: "Bread")
+
+        let newTasks = try taskStore.applyLineBreaks("Milk\nEggs\nButter", in: edited)
+
+        #expect(edited.title == "Milk")
+        #expect(newTasks.map(\.title) == ["Eggs", "Butter"])
+        let sortIndexes = ([edited] + newTasks + [next]).map(\.sortIndex)
+        #expect(sortIndexes == sortIndexes.sorted())
+        #expect(Set(sortIndexes).count == sortIndexes.count)
+    }
+
+    @Test
+    func returnInsertsDirectlyBelowWhenNextRowIsDeleted() throws {
+        // A blank row below the edited one was saved, then discarded (pending delete),
+        // so the task below the edited row is now `next`.
+        let edited = try taskStore.addTask(title: "Buy milk")
+        let discarded = try taskStore.addTask()
+        let next = try taskStore.addTask(title: "Eggs")
+        try context.save()
+        context.delete(discarded)
+
+        let newTasks = try taskStore.applyLineBreaks("Buy milk\n", in: edited)
+
+        let newTask = try #require(newTasks.first)
+        #expect(newTask.sortIndex > edited.sortIndex)
+        #expect(newTask.sortIndex < next.sortIndex)
+    }
+
+    @Test
+    func returnOnBlankRowEndsAddingEvenWithNoRoomBelow() throws {
+        // Adjacent Doubles: no key fits between the blank row and the task below.
+        let blankRow = try taskStore.addTask(sortIndex: 1.0)
+        _ = try taskStore.addTask(title: "Eggs", sortIndex: 1.0.nextUp)
+
+        let newTasks = try taskStore.applyLineBreaks("\n", in: blankRow)
+
+        #expect(newTasks.isEmpty)
+    }
+
+    @Test
+    func pasteLeavesTitleUnchangedWhenNoRoomBelow() throws {
+        // Adjacent Doubles: no key fits between the edited row and the task below.
+        let edited = try taskStore.addTask(sortIndex: 1.0)
+        _ = try taskStore.addTask(title: "Bread", sortIndex: 1.0.nextUp)
+
+        #expect(throws: SortKey.Error.noRoom) {
+            try taskStore.applyLineBreaks("Milk\nEggs", in: edited)
+        }
+
+        // Nothing changes before the keys are known, so a failed paste loses nothing.
+        #expect(edited.title == "")
+    }
+
+    @Test
+    func returnInLastRowAddsAfterEveryTask() throws {
+        let first = try taskStore.addTask(title: "Eggs")
+        let edited = try taskStore.addTask(title: "Buy milk")
+
+        let newTasks = try taskStore.applyLineBreaks("Buy milk\n", in: edited)
+
+        let newTask = try #require(newTasks.first)
+        #expect(newTask.sortIndex > edited.sortIndex)
+        #expect(newTask.sortIndex > first.sortIndex)
+    }
 }
