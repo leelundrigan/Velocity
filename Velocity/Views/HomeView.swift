@@ -17,7 +17,7 @@ struct HomeView: View {
     @Query(sort: \TaskItem.sortIndex) private var tasks: [TaskItem]
     
     @FocusState private var focusedTaskID: UUID?
-    @State private var scrollTarget: UUID?
+    @State private var scrollTargetID: UUID?
     @State private var editingTaskID: UUID?
     
     private var showsEmptyStateArrow: Bool {
@@ -68,11 +68,19 @@ struct HomeView: View {
                     }
                     .scrollContentBackground(.hidden)
                     .contentMargins(.bottom, Tokens.Size.addButton + Tokens.Spacing.addButtonInset + Tokens.Spacing.rowGap)
-                    .onChange(of: scrollTarget) { _, newValue in
-                        guard let newValue else { return }
+                    // Scroll to a new row once it's in the list. @Query adds a new task after scrollTargetID
+                    // is set, so scrolling right away finds no row and does nothing. The row must be on screen
+                    // before it can take focus: List only creates visible rows, and the row's TextField sets
+                    // focus in onAppear. The target is cleared after scrolling, so later list changes (such as
+                    // discarding a blank row) don't scroll back to it.
+                    .onChange(of: isScrollTargetListed) { _, newValue in
+                        guard newValue else { return }
                         withAnimation(.snappy) {
-                            proxy.scrollTo(newValue, anchor: .bottom)
+                            if let targetID = scrollTargetID {
+                                proxy.scrollTo(targetID, anchor: .bottom)
+                            }
                         }
+                        scrollTargetID = nil
                     }
                 }
             }
@@ -138,7 +146,7 @@ struct HomeView: View {
             do {
                 let newTask = try taskStore.addTask()
                 editingTaskID = newTask.id   // the row's TextField sets focus once it appears
-                scrollTarget = newTask.id
+                scrollTargetID = newTask.id
             } catch {
                 let nsError = error as NSError
                 Logger.persistence.error(
@@ -160,7 +168,7 @@ struct HomeView: View {
                 if let lastTask = newTasks.last {
                     // New rows: edit the last one. Its TextField sets focus once it appears (as in addTask).
                     editingTaskID = lastTask.id
-                    scrollTarget = lastTask.id
+                    scrollTargetID = lastTask.id
                 } else if !task.hasTitle {
                     // Return on an empty row ends adding. Clearing focus triggers onChange(of: focusedTaskID),
                     // which discards the blank task. Otherwise (e.g. a pasted "Milk\n"), keep editing this row.
@@ -174,6 +182,13 @@ struct HomeView: View {
                 )
             }
         }
+    }
+
+    /// Whether the task to scroll to is in `tasks` yet. Becomes `true` whichever happens last:
+    /// `scrollTargetID` being set, or `@Query` adding the new task.
+    private var isScrollTargetListed: Bool {
+        guard let scrollTargetID else { return false }
+        return tasks.contains { $0.id == scrollTargetID }
     }
 }
 
