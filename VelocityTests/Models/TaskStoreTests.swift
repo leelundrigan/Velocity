@@ -139,7 +139,9 @@ struct TaskStoreTests {
         ("",         "Milk\r\nEggs",   "Milk",     ["Eggs"]),
         ("",         "Milk\r\n",       "Milk",     []),
         ("",         "\n\n",           "",         []),           // nothing but blank lines
-        ("Buy ",     "Buy milk\nEggs", "Buy milk", ["Eggs"]),     // paste into an existing title
+        // Paste into a titled row: today's behaviour, not SPEC rev. 30
+        // (deferred; see pasteIntoTitledRowFollowsSpec below).
+        ("Buy ",     "Buy milk\nEggs", "Buy milk", ["Eggs"]),
     ])
     func appliesLineBreaks(startingTitle: String, text: String, expectedTitle: String, expectedNewTitles: [String]) throws {
         let task = try taskStore.addTask(title: startingTitle)
@@ -156,6 +158,34 @@ struct TaskStoreTests {
         let sortIndexes = ([task] + tasks).map(\.sortIndex)
         #expect(sortIndexes == sortIndexes.sorted())
         #expect(Set(sortIndexes).count == sortIndexes.count)
+    }
+
+    /// The paste rules for a titled row from SPEC rev. 30 (§9.4 item 4,
+    /// decision 56). Not built yet: the code still splits the text like a text
+    /// editor. When enabled, remove the "Buy " row from `appliesLineBreaks`.
+    @Test(.disabled("Deferred (2026-12-14): paste into a titled row, SPEC rev. 30. See STORIES HOME-12."),
+          arguments: [
+        // Two or more non-blank lines: the title is unchanged and every pasted
+        // line becomes a new task.
+        ("Foo bar",   "Foo 1\n2\n3 bar",   "Foo bar",        ["1", "2", "3"]),   // mid-title
+        ("Foo bar",   "1\n2\n3Foo bar",    "Foo bar",        ["1", "2", "3"]),   // at start
+        ("Buy ",      "Buy milk\nEggs",    "Buy ",           ["milk", "Eggs"]),  // at end
+        ("Foo bar",   "Foo 1\n2",          "Foo bar",        ["1", "2"]),        // replaces the selection "bar"
+
+        // At most one non-blank line: an ordinary paste. Each run of line
+        // breaks becomes one space; no new tasks.
+        ("Buy bread", "Buy milk\nbread",   "Buy milk bread", []),                // copied word with a stray break
+        ("Buy bread", "Buy milk\n\nbread", "Buy milk bread", []),                // a run of breaks → one space
+        ("Buy milk",  "Buy milk\n\n",      "Buy milk",       []),                // only line breaks: nothing inserted
+        ("Buy milk",  "Buy \n\nmilk",      "Buy milk",       []),                // only line breaks, mid-title: no extra space
+    ])
+    func pasteIntoTitledRowFollowsSpec(startingTitle: String, text: String, expectedTitle: String, expectedNewTitles: [String]) throws {
+        let task = try taskStore.addTask(title: startingTitle)
+
+        let tasks = try taskStore.applyLineBreaks(text, in: task)
+
+        #expect(tasks.map(\.title) == expectedNewTitles)
+        #expect(task.title == expectedTitle)
     }
 
     // MARK: Insert below (Return or paste in a middle row)
