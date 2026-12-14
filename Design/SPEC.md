@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-13 (rev. 30)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-14 (rev. 32)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -342,6 +342,8 @@ Rules:
 ### 9.1 App structure
 No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ button or an edge swipe. **Current** is the home screen.
 
+**Navigation bar.** Each list screen (Current/Home, Next, Later, Done) sits in a `NavigationStack` with a **standard navigation bar**, pinned at the top below the status bar: **☰ as the leading toolbar item**, and the **Done checkmark** as the trailing `.confirmationAction` item while a row is being edited (§9.4). Content scrolls under the bar with the system scroll-edge effect. *Whether the bar also shows a navigation title (large title collapsing to an inline one) is still open (§12)*; until then the screen title and week subtitle stay in the content as mocked. The existing boards still show the earlier custom ☰ row; they'll be updated once the title question is settled.
+
 **Home screen = Current with Next underneath.** One scrolling screen: velocity header → In progress → Finished (collapsible) → **Next**, starting with this week's group, then the following iterations. The user can start a prioritized task or add new ones without leaving home. "See all" (or Next in the side menu) opens the full Next list.
 
 ### 9.2 Side menu
@@ -393,7 +395,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
 - **Add button:** floating blue ⊕ bottom-right on Current, Next and Later: a 58 pt circle, inset **16 pt** from the window's trailing and bottom **safe-area** edges (`Tokens.Spacing.addButtonInset`; never the system default `.padding()`). Scrolling lists reserve bottom space for it (button size + inset + 8 pt) so the last row is never hidden behind it.
 
 ### 9.4 Quick add
-- Tapping ⊕ **creates an empty task** and shows it as an inline row with the keyboard up, ready for the title (like Reminders). Tapping away keeps it and closes. Mockups: "New task row · empty" and "New task row · typing (multi-line)".
+- Tapping ⊕ **creates an empty task** and shows it as an inline row with the keyboard up, ready for the title (like Reminders). Mockups: "New task row · empty" and "New task row · typing (multi-line)".
 - **Line breaks in titles (rapid entry, like Reminders).** These rules apply to every inline title row, new or existing:
   *(Verified against Reminders on iOS, 2026-12-12.)*
   1. **Titles never contain line breaks.** The title still **wraps** onto several lines while typing; wrapping is display only.
@@ -408,6 +410,14 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   6. **Focus:** after Return, the new empty row; after a paste, the last task created ("3" in the example). The list scrolls to it.
   7. **Placement:** in an unstarted row (Next, or a frozen task in Later), new tasks go **directly below that row**, in the same list.
   8. **In a started or finished row in Current**, new tasks can't stay in Current (they're unstarted, and nothing is started automatically, §3.2). A Current row always has a title, so per item 4 **every pasted line** becomes a new task, and they go to the **bottom of Next**; the user **stays where they are** (no focus jump), and a toast confirms **"Added N to Next · Show"** (same pattern as ⊕ on Current). **Return in a Current row just ends editing**, since an empty row would have nowhere to go. *(Edge case: observe in testing.)*
+- **Ending inline editing** (checked against Reminders, 2026-12-14). Ending editing keeps a titled task and discards an empty one (see below). It ends when the user:
+  - taps the **Done checkmark** in the **navigation bar** (§9.1): a `ToolbarItem(placement: .confirmationAction)` with the `checkmark` symbol, which iOS 26 draws as the prominent blue glass button, as in Reminders. It appears **as soon as editing begins, including on an empty row**, and goes away when editing ends. Standard toolbar sizing and accessibility; VoiceOver label **"Done"**. Same on every list screen.
+  - presses **Return on an empty row** (item 3).
+  - presses **Escape** on a hardware keyboard.
+  - **starts a reorder drag** (lifts any row, including the one being edited): editing ends and the keyboard is dismissed before the drag continues, so the whole list is available as a drop target.
+  - taps another row's title (editing moves to that row), or triggers a row action that leaves the row: Start, ⓘ / opening the editor, Focus. Each ends editing first, then does its action.
+  - **Not** by tapping empty space (Reminders doesn't, and it can't be reached with VoiceOver or Switch Control), and **not** by ordinary scrolling, so users can scroll to check the list while adding.
+  - Mockups: "New task row · just created (empty)" and "New task row · typing (multi-line)" show the checkmark in the bar.
   - Build note: one shared paste function (pasted text → first title + extra titles, blank and whitespace-only lines dropped) serves task rows and to-do rows (§9.5 item 7).
 - **Empty rows are discarded:** if the row loses focus with an empty title, the task is deleted (no undo toast; nothing was entered). Checklist items in the editor follow the same rule (§9.5 item 7).
 - Defaults: estimate Quick, no due date, focus off, **unstarted**. New tasks are never started automatically.
@@ -657,7 +667,13 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 59. **To-dos follow the same rules** in the editor's checklist, using the same paste function.
 60. **Editor Title card:** Return ends editing; a multi-line paste is joined into one title with spaces (blank lines skipped, whitespace trimmed and collapsed). No tasks are created from inside the editor's draft. Reminders keeps only the first line, which silently loses text, so we don't copy it. Shake to undo restores the title as it was before the paste. *(A little unusual for users; observe in testing.)*
 
+### Decided (2026-12-14, ending inline editing)
+61. **A Done checkmark in the navigation bar ends inline editing** (`.confirmationAction`, as in Reminders; needed for VoiceOver and Switch Control). It shows from the moment editing begins, empty row included. List screens move to a `NavigationStack` with a standard bar (☰ leading). A floating corner button (no bar) and a "Done" bar above the keyboard were mocked and rejected: Apple uses the keyboard bar mainly where there's no Return key or no bar of its own. Escape on a hardware keyboard also ends editing.
+62. **No tap-away to end editing** (Reminders doesn't have it). Removed from §9.4.
+63. **Starting a reorder drag ends editing** and dismisses the keyboard, so the drag has the whole screen. **Ordinary scrolling does not** end editing.
+
 ### Still open
+- **Navigation title on list screens:** show "Current" etc. in the navigation bar (large title collapsing to inline, week as `.navigationSubtitle`), or keep the title in the content with an untitled bar? Standard large titles use bold rather than our heavy weight unless the bar appearance is customized.
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.
 - **Phase auto-advance** (proposed): breaks start automatically after a focus block; the next focus block waits for the user. Confirm.
 - **Focus capsule discoverability:** do testers find the capsule unprompted? The swipe and long-press Focus actions (§9.3) are fallbacks. If that's not enough, candidates: a one-time hint the first time a focus task lands in Current; a note under the editor's Focus mode switch.

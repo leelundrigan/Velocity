@@ -29,15 +29,6 @@ struct HomeView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading) {
-                Button {
-                } label: {
-                    Image(systemName: "line.3.horizontal")
-                        .font(.system(size: Tokens.Icon.menuButtonSize, weight: Tokens.Icon.menuButtonWeight))
-                        .foregroundStyle(Color(.action))
-                        .frame(width: Tokens.Size.touchTarget, height: Tokens.Size.touchTarget)
-                        .accessibilityLabel("Menu")
-                }
-                
                 Text("Current")
                     .font(Tokens.Typography.screenTitle)
                     .foregroundStyle(.primary)
@@ -125,7 +116,29 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             .ignoresSafeArea(.keyboard)
         }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                } label: {
+                    Image(systemName: "line.3.horizontal")
+                        .foregroundStyle(Color(.action))
+                }
+                .accessibilityLabel("Menu")
+            }
+
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", systemImage: "checkmark") {
+                    doneEditing()
+                }
+                .accessibilityIdentifier("doneEditingButton")
+            }
+            .hidden(focusedTaskID == nil)
+        }
         .background(Color(.appBackground))
+    }
+    
+    private func doneEditing() {
+        focusedTaskID = nil
     }
     
     private func saveOrDiscard(_ task: TaskItem) {
@@ -195,6 +208,8 @@ struct HomeView: View {
 
 #Preview {
     let container = try! VelocitySchema.makeContainer(inMemory: true)
-    HomeView()
-        .modelContainer(container)
+    NavigationStack {
+        HomeView()
+            .modelContainer(container)
+    }
 }

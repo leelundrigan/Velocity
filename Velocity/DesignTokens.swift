@@ -10,6 +10,7 @@ enum Tokens {
         static let editorCard: CGFloat = 12    // editor section cards
         static let segmentTrack: CGFloat = 10  // segmented control track
         static let chip: CGFloat = 8           // date / time chips
+        static let pill: CGFloat = 15          // Start pill (height 30)
         static let capsule: CGFloat = 12       // Focus capsule (height 24)
         static let appIcon: CGFloat = 0.225    // fraction of size, for the in-app mark
     }
@@ -25,7 +26,7 @@ enum Tokens {
         /// Inset of the floating ⊕ from the window's trailing and bottom safe-area edges.
         /// Used on the button AND in any math that depends on its position (content margins, arrow safeguard).
         static let addButtonInset: CGFloat = 16
-        /// Start pill: inner padding (height comes from text + padding, so it scales with Dynamic Type).
+        /// Start pill inner padding. Height comes from text + padding, so it scales with Dynamic Type (~30 pt at default).
         static let pillHorizontal: CGFloat = 14
         static let pillVertical: CGFloat = 5
     }
@@ -42,7 +43,27 @@ enum Tokens {
         static let focusRingStroke: CGFloat = 12
         static let titleLineLimit = 2          // ~4 at accessibility sizes
     }
-    
+
+    enum Icon {
+        /// Plus glyph on the floating add button (58 pt circle).
+        /// Fixed size on purpose: the ⊕ doesn't scale with Dynamic Type; the Large Content Viewer covers accessibility (HOME-15).
+        static let addButtonSize: CGFloat = 22
+        static let addButtonWeight: Font.Weight = .semibold
+        // No menu-button tokens: ☰ is a standard toolbar item (SPEC §9.1), so iOS sizes it.
+    }
+
+    enum EmptyState {
+        /// Tip of the EmptyStateArrow artwork, in the image's own points (canvas 150 × 190).
+        /// Update only if the artwork changes.
+        static let arrowTip = CGPoint(x: 129, y: 159)
+        /// Space between the arrow tip and the add button's top-leading corner.
+        static let arrowGap: CGFloat = 2
+        /// Wrap width for the empty-state caption.
+        static let textMaxWidth: CGFloat = 270
+        /// Fade for empty-state content and the arrow.
+        static let fade = Animation.easeInOut(duration: 0.25)
+    }
+
     enum Shadow {
         /// Soft glow under the floating add button (mockup: 0 8 24, action blue at 35%).
         static let addButtonOpacity: Double = 0.35
@@ -56,27 +77,6 @@ enum Tokens {
         static let checkPop = Animation.spring(response: 0.32, dampingFraction: 0.55)
         static let pulseDuration: Double = 2.4     // running-pomodoro dot
         static let undoToastSeconds: Double = 4
-    }
-    
-    enum Icon {
-        /// Plus glyph on the floating add button (58 pt circle).
-        /// Fixed size on purpose: the ⊕ doesn't scale with Dynamic Type; the Large Content Viewer covers accessibility (HOME-15).
-        static let addButtonSize: CGFloat = 22
-        static let addButtonWeight: Font.Weight = .semibold
-
-        /// Menu glyph (line.3.horizontal), top-leading; no background.
-        /// Fixed size on purpose, like the ⊕: the Large Content Viewer covers accessibility.
-        static let menuButtonSize: CGFloat = 20
-        static let menuButtonWeight: Font.Weight = .semibold
-    }
-    
-    enum EmptyState {
-        /// Tip of the EmptyStateArrow artwork, in the image's own points (canvas 150 × 190).
-        /// Update only if the artwork changes.
-        static let arrowTip = CGPoint(x: 129, y: 159)
-        /// Space between the arrow tip and the add button's top-leading corner.
-        static let arrowGap: CGFloat = 2
-        static let textMaxWidth: CGFloat = 270
     }
 
     enum Typography {

@@ -6,6 +6,8 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 
 Some stories have a **Tests:** sub-list. These are test cases for model code that already exists, written and checked off together with the first feature that depends on it. A story isn't done until its tests pass.
 
+**Up next (planned 2026-12-14):** finish HOME-12's Done button (layout for `NavigationStack`, Done appears while editing, Done hides when editing ends). Later, in no fixed order: drag and drop (NEXT-05, after FND-14), menu (MENU-01…), basic editor scaffolding (EDIT-01), starting a task (HOME-08).
+
 ---
 
 ## 0. Foundation
@@ -43,7 +45,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 ## 1. Home screen (Current + Next)
 
 ### Layout
-- [ ] **HOME-01 · Home screen shell** — Large bold "Current" title, week subtitle ("Week of Nov 22 – 28"), ☰ menu button. One scrolling screen. (§9.1, §9.3)
+- [ ] **HOME-01 · Home screen shell** — Large bold "Current" title, week subtitle ("Week of Nov 22 – 28"), ☰ menu button. One scrolling screen. (§9.1, §9.3) Rev. 32 (2026-12-14): the list screens (Current/Home, Next, Later, Done) use a `NavigationStack` with a standard navigation bar; ☰ is the leading toolbar item; "Current" and the subtitle stay in the content, and the bar has no title for now (navigation title still open). Built first for Home as part of HOME-12's Done button.
 - [x] **HOME-15 · Floating add button** — Blue ⊕ at the window's bottom-trailing corner (safe area, not the content column; §9.11). Fixed 58 pt circle with a fixed-size glyph at every text size (`Tokens.Size.addButton`, `Tokens.Icon`); touch target ≥ 44 pt; VoiceOver label "Add task"; supports the Large Content Viewer at accessibility text sizes. (§9.3) *Sharing it with Next and Later moves to NEXT-01; bottom padding for lists moves to HOME-12.*
 - [ ] **HOME-02 · Velocity header** — Card with a green ring (points finished / velocity), "Velocity 14", "N points to go", days left. The ring animates as tasks are finished. (§5.4)
 - [ ] **HOME-03 · In progress section** — Started tasks in manual order, with a header showing task count and points. Drag to reorder. (§3.3)
@@ -97,7 +99,12 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] Return on an empty row ends adding (no new row)
     - [x] Checked on a device (2026-12-12): Return at the start, middle and end of a title leaves the title unchanged and adds a new row below; the Reminders paste examples behave as intended. Fixed along the way: a duplicate row from a second line-break report while the row left editing (guard: only the editing row can change tasks), and the keyboard dropping between rows (the old row keeps its field until focus moves).
     - [x] Return on an empty row ends editing, dismisses the keyboard and removes the task (2026-12-13)
-    - [ ] Tapping away ends editing: a tap outside the row being edited (empty list space, the header) clears focus, which keeps a titled task and discards a blank one. Today editing only ends by Return on an empty row or by tapping another row. Decide whether scrolling the list should also dismiss the keyboard (`scrollDismissesKeyboard`), as in Reminders.
+    - [x] **Ending editing with Done (SPEC rev. 32: §9.1, §9.4, decision 61).** Today editing only ends by Return on an empty row or by tapping another row. Decided 2026-12-14: no tap-away (Reminders has none either; checked on a device). A checkmark in the navigation bar ends editing, which keeps a titled task and discards a blank one (the existing `onChange(of: focusedTaskID)` path). In order:
+      - [x] **1. Layout for a `NavigationStack`** (see HOME-01): Home moves into a `NavigationStack` with a standard navigation bar; ☰ becomes the leading toolbar item. "Current" and the week subtitle stay in the content, as mocked; the bar has no title for now (navigation title still open: mark it so it's easy to switch). No behaviour change. Recheck on a device: ⊕ stays put with the keyboard up, Return just above the keyboard, ⊕ on a long list.
+      - [x] **2. Done appears while editing:** trailing `ToolbarItem(placement: .confirmationAction)`, SF Symbol `checkmark`, VoiceOver label "Done", identifier `doneEditingButton`. Shown while a row's field has focus, including an empty row. Decided 2026-12-14: visibility follows `focusedTaskID`, not `editingTaskID`, so Done only shows when tapping it works; tapping just clears focus and the existing `onChange` keeps or discards the row (one place where editing ends). Cost: for a new row that's off screen, Done appears once the row has scrolled in and taken focus, not at the ⊕ tap.
+      - [x] **3. Done hides when editing ends,** however it ends (Done, Return on an empty row). Moving to another row keeps it steady: focus goes straight from field to field. `.hidden` removes the item from the accessibility tree (confirmed by the UI tests).
+      - [x] UI tests: `testDoneKeepsTitledTask`, `testDoneDiscardsBlankTask` (Done appears, is removed after tapping, the field and keyboard go away, the task is kept or discarded). Shared `launchApp()` and `addTask(in:)` helpers. Checked on a device (2026-12-14): Done on ⊕ and after tapping it, repeated Return (no flicker), Return on an empty row, ⊕ with the keyboard up, Return just above the keyboard, ⊕ on a long list, Done's colour.
+    - [ ] Not scheduled yet (rev. 31, unchanged in rev. 32): **Escape** on a hardware keyboard ends editing. **Ordinary scrolling doesn't end editing:** check on a device whether the `List` dismisses the keyboard on scroll by default; if it does, see `scrollDismissesKeyboard`. Starting a reorder drag ends editing (NEXT-05).
     - [x] **Fix the functional bug below now, without X-08 (decided 2026-12-13; done the same day):**
       - [x] **A.** `isReturn` tolerates whitespace, so Return after picking a suggestion (title `"The most "`, text `"The most\n"`) is a Return and creates the new row. Test first: add the case to `appliesLineBreaks` (Return leaves the title as it is, so the expected title keeps its trailing space). Accepted side effect: a pasted `" \n"` at the end of a title also counts as Return (tested). Checked on a device (2026-12-13): Return after suggestions creates the new row.
       - [x] Titles are trimmed (leading and trailing whitespace, like Reminders; spaces inside the title are kept as typed) by `saveOrDiscard` when editing ends, not while typing. The title is only assigned when trimming changes it, so an unchanged task doesn't trigger a save. Tested by `savesTrimmedTitle` and the whitespace-only case of `discardsTaskWithoutTitle`.
@@ -143,7 +150,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **NEXT-02 · Iteration groups** — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3)
 - [ ] **NEXT-03 · Group headers & capacity bar** — Each group shows its date range, "planned / capacity" points and a thin blue capacity bar. (§5.3)
 - [ ] **NEXT-04 · Next rows** — Start pill on the left, title, meta line (pips, Focus tag, due date), ⓘ. (§9.3)
-- [ ] **NEXT-05 · Drag to reorder** — Reprioritize by drag and drop; groups recompute live. (§3.3)
+- [ ] **NEXT-05 · Drag to reorder** — Reprioritize by drag and drop; groups recompute live. (§3.3) Starting a reorder drag ends inline editing (SPEC rev. 31/32, §9.4). New keys come from `SortKey.between` (HOME-12); do FND-14 first.
 - [ ] **NEXT-06 · Empty state** — "What's coming up?" / "Add tasks here and drag them into the order you'll tackle them." with a simple illustration and dotted arrow toward ⊕. (§9.9)
 
 ---
