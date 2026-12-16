@@ -29,6 +29,8 @@ enum Tokens {
         /// Start pill inner padding. Height comes from text + padding, so it scales with Dynamic Type (~30 pt at default).
         static let pillHorizontal: CGFloat = 14
         static let pillVertical: CGFloat = 5
+        /// Gap between segments of the week strip under group headers (SPEC §5.3 item 6).
+        static let weekStripGap: CGFloat = 3
     }
 
     enum Size {
@@ -41,6 +43,8 @@ enum Tokens {
         static let velocityRingStroke: CGFloat = 7
         static let focusRing: CGFloat = 220
         static let focusRingStroke: CGFloat = 12
+        /// Week strip under group headers: one segment per task, width ∝ points (SPEC §5.3 item 6).
+        static let weekStripHeight: CGFloat = 4
         static let titleLineLimit = 2          // ~4 at accessibility sizes
     }
 

@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 34)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 36)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -174,8 +174,16 @@ Like Pivotal Tracker, **Next** is divided into upcoming iterations using velocit
 1. **"This week"** — capacity = velocity − points already in Current this iteration (started + finished), minimum 0.
 2. **"Next week"**, **"Week of Dec 6"**, … — capacity = velocity each.
 3. Tasks fill groups in priority order. When the next task doesn't fit the remaining capacity, a new group starts. Order is never changed automatically.
-4. Each group header shows the date range and "points planned / capacity", e.g. `Next week · 8 / 10`.
+4. Each group header shows the date range and "points planned / capacity", e.g. `Next week · 8 / 10`, with the **week strip** underneath (item 6).
 5. *Later:* a "may be late" flag when a task's due date falls before the end of the iteration group it's planned in.
+
+6. **Week strip** (under every group header, on the Next screen and on Home). A thin bar split into **one segment per task, in list order**, so it reads as a mini-map of the group:
+   - **Width:** each segment's width is proportional to the task's points; if the group has spare capacity, a final segment for the unplanned points is drawn in the track color. Segments are separated by small gaps. Height 4 pt, rounded ends (`Tokens.Size.weekStripHeight`, `Tokens.Spacing.weekStripGap`).
+   - **Color, same meanings as the row's due-date indicator (§9.3):** **red** (`Danger`) if the task is overdue, **orange** (`DueSoon`) if it's due today or tomorrow, otherwise neutral gray (`systemGray`). Spare capacity: `ControlTrack`. So an overdue or due-soon task planned in a later week stands out before the user scrolls to it.
+   - **No blue:** blue means "tappable" (§8.2), and the strip is not interactive.
+   - **Decorative for VoiceOver:** the strip is hidden; its information goes in the group header's label (§10).
+   - **Motion (§8.5):** segments are keyed by task, so the strip changes with the list. See "Week strip" in §8.5.
+   - *Why:* a plain planned/capacity bar was mocked first and dropped; grouping fills each week by definition, so it was nearly always full and looked like progress (which the Current ring already shows).
 
 Current is **not** split into groups.
 
@@ -320,7 +328,13 @@ Rules:
 - **Empty states:** the empty-state illustration, text and arrow **fade in and out** (opacity, ~0.25 s) rather than appearing or vanishing instantly: they fade out as the first task arrives (adding a task on an empty list), and fade back in when a list becomes empty. The arrow also fades in/out on its own when its visibility rule changes (§9.11), e.g. on rotation or a text-size change. An opacity fade is acceptable under Reduce Motion (no movement).
 - **Pomodoro ring:** animates continuously and smoothly; a soft transition between focus and break.
 - **Swipe actions:** buttons reveal behind the row in their semantic colors (red delete, gray move, indigo focus, blue edit; §9.3).
-- Respects **Reduce Motion**: cross-fades replace movement, and the breathing dot becomes static.
+- **Week strip (§5.3 item 6):** segments are keyed by task ID and animate whenever the list changes, using the same spring as the rows (`Tokens.Motion.quick` for reorders; `startGlide` when a Start moves a task out of Next):
+  - **Reorder within a group:** the segment slides to its new position; neighbours shift to make room (animate position and width together, like a `HStack` of keyed views).
+  - **Task moves to another group** (dragged, or pushed over by the regrouping): its segment **shrinks to zero width** in the old strip while a segment **grows from zero** in the new one, at the same moment. No segment flies between strips.
+  - **Task added / started / deleted / frozen:** its segment grows from or shrinks to zero; the spare-capacity segment grows or shrinks to match.
+  - **Due status changes** (e.g. a task becomes overdue at midnight, or its date is cleared): the color cross-fades (~0.25 s).
+  - **Timing:** the strip updates when the list's data changes. Native list reordering reports only the drop (decision 63), so the strip doesn't move during a drag; it animates on drop, together with the rows settling. While a row is being edited, group boundaries wait until editing ends (§9.1), and so do segments moving between strips.
+- Respects **Reduce Motion**: cross-fades replace movement (the week strip cross-fades to its new layout instead of sliding), and the breathing dot becomes static.
 
 ### 8.6 Sound
 - **Finishing a task plays a short, satisfying click** (≈100 ms) together with the success haptic and the check animation. It's a reward cue, not an alert: soft, high and quick, never a chime that lingers.
@@ -342,10 +356,10 @@ Rules:
 ### 9.1 App structure
 No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ button or an edge swipe. **Current** is the home screen.
 
-**Navigation bar.** Each list screen (Current/Home, Next, Later, Done) sits in a `NavigationStack` with a **standard navigation bar**, pinned at the top below the status bar: **☰ as the leading toolbar item**, and the **Done checkmark** as the trailing `.confirmationAction` item while a row is being edited (§9.4). Content scrolls under the bar with the system scroll-edge effect. *Whether the bar also shows a navigation title (large title collapsing to an inline one) is still open (§12)*; until then the screen title and week subtitle stay in the content as mocked. The existing boards still show the earlier custom ☰ row; they'll be updated once the title question is settled.
+**Navigation bar.** Each list screen (Current/Home, Next, Later, Done) sits in a `NavigationStack` with a **standard navigation bar**, pinned at the top below the status bar: **☰ as the leading toolbar item**, and the **Done checkmark** as the trailing `.confirmationAction` item while a row is being edited (§9.4). Content scrolls under the bar with the system scroll-edge effect. *Whether the bar also shows a navigation title (large title collapsing to an inline one) is still open (§12)*; until then the screen title and week subtitle stay in the content as mocked. The mockups show ☰ as a glass toolbar button in the pinned bar, with the title still in the content.
 
 **Home screen = Current with Next underneath.** One scrolling screen: velocity header → **In progress** (started) → **Finished** (collapsible; hidden when empty) → **Next** (unstarted). The user can start a prioritized task or add new ones without leaving home.
-- **Home's Next section shows two iterations**, grouped as in §5.3: **"This week · 6 / 10"** and **"Next week · 9 / 10"** group headers, then **"See all (N more)"**, which opens the full Next list (as does Next in the side menu). Its length scales with velocity, so Home shows about two weeks of planned work, enough to plan around without switching screens. If Current has already used this week's capacity, the This week group shows one gray line, **"This week is full"**, and Next week follows.
+- **Home's Next section shows two iterations**, grouped as in §5.3, **as Home sections in their own right** (no separate "Next" title): **"This week"** and **"Next week · Nov 29 – Dec 5"** are section titles in the same style as "In progress" (title3 heavy), each with **"x / y pts"** (planned / capacity) right-aligned and the **week strip** underneath (§5.3 item 6), then **"See all (N more)"**, right-aligned at the bottom of the section, which opens the full Next list (as does Next in the side menu). Its length scales with velocity, so Home shows about two weeks of planned work, enough to plan around without switching screens. If Current has already used this week's capacity, the This week section shows one gray line, **"This week is full"** (the strip shows a single empty track), and Next week follows. The **"Next"** title appears only when Next is empty (§9.9, "Nothing up next.").
 - **Start is the only way into In progress, Unstart the only way back** (§3.4). Rows can't be dragged between sections (§9.3).
 - **Nothing leaves Home while a row is being edited.** Rows already shown stay shown and new rows are added; group header points update live, but group boundaries and the "See all" cut-off are recalculated only when editing ends (with the normal reorder animation). The same applies to group boundaries on the full Next screen.
 
@@ -523,7 +537,7 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 **Home with sections** (the full-screen empty state is only for "no tasks at all"):
 - **In progress and Next both empty:** the full-screen empty state above (velocity card per the first-run variants).
 - **In progress empty, Next has tasks:** a dashed placeholder card in the In progress section, **"Nothing in progress · Tap Start on a task below"** (as in the "nothing started" Home mockup). No arrow.
-- **In progress has tasks, Next empty:** the Next header stays, with one gray line **"Nothing up next."**, so ⊕ and Return have a visible place to add into.
+- **In progress has tasks, Next empty:** a **"Next"** section title (the only time it's shown) with one gray line **"Nothing up next."**, so ⊕ and Return have a visible place to add into.
 - **Finished:** hidden when empty.
 
 Short copy per list:
@@ -561,6 +575,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 
 ## 10. Accessibility
 - **VoiceOver:** every row reads title, state, estimate, due date (including "due soon" / "overdue") and elapsed time. The row's swipe and context-menu actions are also exposed as **custom actions** (Edit, Focus, Move to Later / Next, Delete, per §9.3). Start, Finish and Reopen are reachable as the row's leading button. The timer ring announces time remaining and phase.
+- **Week strip:** hidden from VoiceOver; the **group header's label summarizes it**: "This week, 12 of 12 points, 1 overdue, 3 due soon" (omit the counts that are zero: "Next week, 13 of 14 points").
 - **Dynamic Type** up to accessibility sizes; rows wrap rather than truncate at large sizes.
 - **Reduce Motion** honored (§8.5).
 - **Contrast:** system colors on system backgrounds; state never depends on color alone.
@@ -700,6 +715,13 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 67. **Nothing leaves Home while editing:** shown rows stay, groups and the "See all" cut-off are recalculated when editing ends.
 68. **Home empty states by section:** full-screen state only when there are no tasks at all; dashed "Nothing in progress" card; "Nothing up next." line; Finished hidden when empty.
 69. **No dragging between sections:** reorder only within In progress and within Next; Finished rows aren't draggable; Start / Unstart move between them.
+
+### Decided (2026-12-16, Home headers)
+70. **Home's week groups are section titles** ("This week", "Next week · dates", same style as "In progress") with "x / y pts" (capacity bar replaced by the week strip, decision 71); there's no "Next" title above them (it only appears when Next is empty). A "Next" title over 17 pt group headers was mocked and rejected: the two levels were too close in size. Smaller gray uppercase group headers were the other option considered.
+
+### Decided (2026-12-16, week strip)
+71. **Week strip under every group header** (Home and Next screen): one segment per task in list order, width by points, red overdue / orange due soon / gray otherwise, spare capacity in the track color. Replaces the planned/capacity bar (nearly always full, read as progress, and used blue on a non-interactive element). A pip-per-point strip and a plain segmented strip were mocked; the colored one was chosen because it flags what's coming up at a glance. Animates with the list (keyed by task; shrink/grow between strips); VoiceOver reads a summary in the header.
+72. **"See all (N more)" sits at the bottom right** of Home's Next sections. A top-right "See all" next to "This week" was rejected as confusing (it isn't about this week only). May be revisited.
 
 ### Still open
 - **Navigation title on list screens:** show "Current" etc. in the navigation bar (large title collapsing to inline, week as `.navigationSubtitle`), or keep the title in the content with an untitled bar? Standard large titles use bold rather than our heavy weight unless the bar appearance is customized.

@@ -59,13 +59,13 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Rev. 34 (2026-12-16): no dragging between sections. Reorder only within In progress and within Next; Finished rows can't be dragged. Start and Unstart are the only ways to move between sections (as in Pivotal Tracker, where unstarted stories can't go above started ones). One `.reorderable(collectionID:)` per section.
 - [ ] **HOME-04 · Finished group (collapsible)** — Single row "Finished · N tasks · N pts" that expands to list this week's finished tasks. (§9.3)
 - [ ] **HOME-05 · Next section on home** — Next section under Current, showing upcoming tasks with "See all" opening the full Next list. (§9.3)
-  - Rev. 34 (2026-12-16, decisions 64–69): grouping on Home is **no longer on hold**. Two iterations using the §5.3 grouping: "This week · x / y" and "Next week · x / y" headers, then "See all (N more)". With no capacity left this week, that group shows one gray line, "This week is full". Needs velocity and capacity (§5.3).
+  - Rev. 34 (2026-12-16, decisions 64–69): grouping on Home is **no longer on hold**. Two iterations using the §5.3 grouping: "This week · x / y" and "Next week · x / y" headers, each with a week strip (NEXT-03, rev. 36), then "See all (N more)", right-aligned at the bottom of the section. With no capacity left this week, that group shows one gray line, "This week is full". Needs velocity and capacity (§5.3).
   - Nothing leaves Home while a row is being edited: rows already shown stay, new rows are added. Header points update live; group boundaries and the "See all" cut-off are recalculated only when editing ends, with the normal reorder animation. (Same on the full Next screen, NEXT-02.)
 
 ### Task row
 - [ ] **ROW-01 · Task row layout** — Card row: leading control, title (max 2 lines then "…"), meta line underneath, trailing ⓘ. Controls align with the first title line. (§9.3)
 - [ ] **ROW-02 · Meta line** — Estimate pips (1–4), due date, live elapsed time when started, Focus capsule. No checklist count. (§9.3)
-- [ ] **ROW-03 · Due-date indicator** — Gray normally; orange + clock icon when due today/tomorrow; red + "!" icon when overdue. Formats: "Today", "Today 4 PM", "Dec 1, 4 PM", "Overdue · Nov 25". (§9.3)
+- [ ] **ROW-03 · Due-date indicator** — Gray normally; orange + clock icon when due today/tomorrow; red + "!" icon when overdue. Formats: "Today", "Today 4 PM", "Dec 1, 4 PM", "Overdue · Nov 25". (§9.3) Applies to Next rows too, including the red overdue state, not only orange due-soon (rev. 36: the mockups were missing it). The week strip's segment colours follow the same three states (NEXT-03), so share one due-state function.
 - [ ] **ROW-04 · ⓘ details button** — Opens the task editor sheet. (§9.5)
 
 ### Actions
@@ -162,7 +162,14 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 - [ ] **NEXT-01 · Next screen** — Large "Next" title, subtitle with velocity ("Planned by your velocity of 14 pts / week"), ⊕ add button. The second screen to use ⊕: extract it from `HomeView` into a shared view here (also used by Later). (§9.3)
 - [ ] **NEXT-02 · Iteration groups** — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3) Rev. 34: while a row is being edited, group boundaries stay put (header points update live); they're recalculated when editing ends, with the normal reorder animation.
-- [ ] **NEXT-03 · Group headers & capacity bar** — Each group shows its date range, "planned / capacity" points and a thin blue capacity bar. (§5.3)
+- [ ] **NEXT-03 · Group headers & week strip** — Each group shows its date range and "x / y pts" (right-aligned; the Next screen drops "left"), with a **week strip** under the header, on Home (HOME-05) and the Next screen. Replaces the thin blue capacity bar (SPEC rev. 36: §5.3 item 6, §8.5, §10; decisions 71–72). Tokens: `Tokens.Size.weekStripHeight` (4), `Tokens.Spacing.weekStripGap` (3).
+  - **Segments:** one per task, in list order, width proportional to its points, separated by the gap, rounded ends. Spare capacity adds a final `ControlTrack` segment for the unplanned points. An empty group (e.g. "This week is full") is a single `ControlTrack` segment.
+  - **Colour** follows the row's due indicator (ROW-03): `Danger` if overdue, `DueSoon` if due today or tomorrow, otherwise `Color(.systemGray)`. Never `Action` blue.
+  - **Animation:** segments keyed by `TaskItem.id`. When the grouped data changes, animate with `Tokens.Motion.quick` (`startGlide` when the change comes from Start). Within a strip, position and width animate. A task moving between strips shrinks to 0 width in one and grows from 0 in the other at the same time (no `matchedGeometryEffect`). A due-colour change cross-fades over ~0.25 s. Updates on drop, not during a drag. While a row is being edited, moves between strips wait until editing ends (like group boundaries). Reduce Motion: cross-fade instead.
+  - **Accessibility:** the strip is hidden (`.accessibilityHidden(true)`); the group header's label carries the summary, e.g. "This week, 12 of 12 points, 1 overdue, 3 due soon", leaving out zero counts.
+  - Tests:
+    - [ ] Segments are a pure function of the group's tasks and capacity: widths by points, the spare-capacity segment, the empty-group segment, colour by due state
+    - [ ] The header's accessibility summary leaves out zero counts
 - [ ] **NEXT-04 · Next rows** — Start pill on the left, title, meta line (pips, Focus tag, due date), ⓘ. (§9.3)
 - [ ] **NEXT-05 · Drag to reorder** — Reprioritize by drag and drop; groups recompute live. (§3.3) A reorder drag ends inline editing **on drop** (SPEC rev. 33, decision 63 revised; was "on drag start" in rev. 31/32). New keys come from `SortKey.between` (HOME-12), with FND-14's rebalance.
   - [x] Home's flat list (2026-12-16): native iOS 27 reordering, `.reorderable()` on the `ForEach` and `.reorderContainer(for: TaskItem.self)` on the `List` (not `onMove`). The view moves only when `sources` has exactly one task (no multi-row drags), and logs a failed move (task ID and error code only).
