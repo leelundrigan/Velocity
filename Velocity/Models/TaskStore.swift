@@ -10,6 +10,12 @@ import SwiftData
 
 struct TaskStore {
     
+    enum Error: Swift.Error {
+        /// ``SortKey/between(_:and:count:)`` returned a different number of keys
+        /// than requested. A bug: it returns exactly `count` keys or throws.
+        case unexpectedKeyCount
+    }
+    
     private var modelContext: ModelContext
     
     init(modelContext: ModelContext) {
@@ -54,6 +60,29 @@ struct TaskStore {
         let tasks = try modelContext.fetch(descriptor)
         guard let minSortIndex = tasks.map(\.sortIndex).min() else { return sortIndex + 1 }
         return minSortIndex
+    }
+
+    /// The lower bound for a key placed directly above `task`, for
+    /// ``SortKey/between(_:and:count:)``: the highest `sortIndex` below
+    /// `task.sortIndex`. Not a usable key itself.
+    ///
+    /// - In a middle or last row: the `sortIndex` of the task directly above `task`.
+    /// - In the first row: `task.sortIndex - 1`, so the new key comes before every task.
+    ///
+    /// Every task is considered, including one being moved. If the result is the
+    /// moved task's own key, it's already directly above `task`; ``move(_:before:)``
+    /// uses this to detect a no-op drop.
+    ///
+    /// No `fetchLimit`, for the same reason as ``sortIndexUpperBound(after:)``.
+    private func sortIndexLowerBound(before task: TaskItem) throws -> Double {
+        let sortIndex = task.sortIndex
+        var descriptor = FetchDescriptor<TaskItem>(
+            predicate: #Predicate { $0.sortIndex < sortIndex }
+        )
+        descriptor.propertiesToFetch = [\TaskItem.sortIndex]
+        let tasks = try modelContext.fetch(descriptor)
+        guard let maxSortIndex = tasks.map(\.sortIndex).max() else { return sortIndex - 1 }
+        return maxSortIndex
     }
 
     /// Renumbers every task `0, 1, 2, …` in its current order, so each gap
@@ -248,5 +277,54 @@ struct TaskStore {
         let editedTitle = text.filter { !$0.isNewline }.trimmingCharacters(in: .whitespaces)
         let currentTitle = task.title.trimmingCharacters(in: .whitespaces)
         return text.count(where: \.isNewline) == 1 && editedTitle == currentTitle
+    }
+
+    /// Moves `task` to a new place in the list, for drag and drop (NEXT-05).
+    ///
+    /// - `target` is a task: `task` gets a key between `target` and the task
+    ///   above it (see ``sortIndexLowerBound(before:)``), or below `target`'s
+    ///   key when `target` is the first row. If the gap is full, every task is
+    ///   renumbered first (see ``keys(count:between:)``).
+    /// - `target` is `nil`: `task` moves after every task (``nextSortIndex()``).
+    ///
+    /// A drop that doesn't change the order does nothing and doesn't save:
+    /// - `target` is `task` itself.
+    /// - `task` is already directly above `target`.
+    /// - `target` is `nil` and `task` already has the highest key. If another
+    ///   task shares that key (a duplicate from an older build), this is also
+    ///   treated as a no-op, even when `task` is shown above it.
+    ///
+    /// - Important: Unlike the other changes `TaskStore` makes, a move is saved
+    ///   right away, so `@Query` re-sorts the list as the drop ends. Without the
+    ///   save, the dropped row sits on top of its target until autosave runs.
+    ///   `save()` writes every pending change in the context, including keys
+    ///   renumbered by a rebalance and any unsaved task, such as a blank row
+    ///   that's being edited.
+    ///
+    /// - Parameters:
+    ///   - task: The task being dragged.
+    ///   - target: The task to place `task` above, or `nil` for the end of the list.
+    /// - Throws: A fetch or save error. ``SortKey/Error/noRoom`` if the key
+    ///   still doesn't fit after rebalancing, or ``Error/unexpectedKeyCount``;
+    ///   both mean a bug. A throw before the save leaves the order unchanged
+    ///   (a rebalance may already have renumbered the keys, unsaved).
+    func move(_ task: TaskItem, before target: TaskItem?) throws {
+        if let upper = target { // dragged before target
+            guard task.id != upper.id else { return }
+            let lower = try sortIndexLowerBound(before: upper)
+            guard lower != task.sortIndex else { return }
+            // Read the lower bound again inside the closure, not `lower` from above:
+            // after a rebalance the closure runs a second time and needs the new keys.
+            let keys = try keys(count: 1) {
+                (lower: try sortIndexLowerBound(before: upper), upper: upper.sortIndex)
+            }
+            guard keys.count == 1, let sortIndex = keys.first else { throw Error.unexpectedKeyCount }
+            task.sortIndex = sortIndex
+        } else { // dragged to end of the list
+            let sortIndex = try nextSortIndex()
+            guard sortIndex != task.sortIndex + 1 else { return }
+            task.sortIndex = sortIndex
+        }
+        if modelContext.hasChanges { try modelContext.save() }
     }
 }

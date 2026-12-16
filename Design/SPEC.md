@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-14 (rev. 32)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 33)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -414,7 +414,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - taps the **Done checkmark** in the **navigation bar** (§9.1): a `ToolbarItem(placement: .confirmationAction)` with the `checkmark` symbol, which iOS 26 draws as the prominent blue glass button, as in Reminders. It appears **as soon as editing begins, including on an empty row**, and goes away when editing ends. Standard toolbar sizing and accessibility; VoiceOver label **"Done"**. Same on every list screen.
   - presses **Return on an empty row** (item 3).
   - presses **Escape** on a hardware keyboard.
-  - **starts a reorder drag** (lifts any row, including the one being edited): editing ends and the keyboard is dismissed before the drag continues, so the whole list is available as a drop target.
+  - **drops a row after a reorder drag** (any row, including the one being edited): the row lands in place, then editing ends and the keyboard is dismissed; an empty row being edited is discarded. While dragging, the keyboard stays up. *(The ideal is ending editing when the drag starts, but iOS 27's built-in list reordering only reports the drop; a custom drag source would lose the native animation where rows slide apart. Revisit if testing shows the keyboard gets in the way of drags.)*
   - taps another row's title (editing moves to that row), or triggers a row action that leaves the row: Start, ⓘ / opening the editor, Focus. Each ends editing first, then does its action.
   - **Not** by tapping empty space (Reminders doesn't, and it can't be reached with VoiceOver or Switch Control), and **not** by ordinary scrolling, so users can scroll to check the list while adding.
   - Mockups: "New task row · just created (empty)" and "New task row · typing (multi-line)" show the checkmark in the bar.
@@ -670,7 +670,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 ### Decided (2026-12-14, ending inline editing)
 61. **A Done checkmark in the navigation bar ends inline editing** (`.confirmationAction`, as in Reminders; needed for VoiceOver and Switch Control). It shows from the moment editing begins, empty row included. List screens move to a `NavigationStack` with a standard bar (☰ leading). A floating corner button (no bar) and a "Done" bar above the keyboard were mocked and rejected: Apple uses the keyboard bar mainly where there's no Return key or no bar of its own. Escape on a hardware keyboard also ends editing.
 62. **No tap-away to end editing** (Reminders doesn't have it). Removed from §9.4.
-63. **Starting a reorder drag ends editing** and dismisses the keyboard, so the drag has the whole screen. **Ordinary scrolling does not** end editing.
+63. **A reorder drag ends editing when the row is dropped** *(revised 2026-12-16)*: native list reordering only reports the drop, and keeping its row-sliding animation matters more than freeing the screen during the drag. Ending at drag start (custom drag source) and blocking drags while editing were considered. Revisit if the keyboard gets in the way in testing. **Ordinary scrolling does not** end editing.
 
 ### Still open
 - **Navigation title on list screens:** show "Current" etc. in the navigation bar (large title collapsing to inline, week as `.navigationSubtitle`), or keep the title in the content with an untitled bar? Standard large titles use bold rather than our heavy weight unless the bar appearance is customized.

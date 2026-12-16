@@ -6,7 +6,7 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 
 Some stories have a **Tests:** sub-list. These are test cases for model code that already exists, written and checked off together with the first feature that depends on it. A story isn't done until its tests pass.
 
-**Up next (planned 2026-12-14):** finish HOME-12's Done button (layout for `NavigationStack`, Done appears while editing, Done hides when editing ends). Then, in this order (decided 2026-12-16): drag and drop (NEXT-05, after FND-14), then starting a task (HOME-08). After that, in no fixed order: menu (MENU-01…), basic editor scaffolding (EDIT-01).
+**Up next (planned 2026-12-14):** HOME-12's Done button and drag and drop on Home (NEXT-05, after FND-14) are done; one device check left for drag and drop. Next: starting a task (HOME-08). After that, in no fixed order: menu (MENU-01…), basic editor scaffolding (EDIT-01).
 
 ---
 
@@ -36,7 +36,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Order is `sortIndex`, then `createdAt` for ties (duplicates from older builds), in both `rebalance()` and `HomeView`'s `@Query`, so a rebalance never visibly swaps rows. Sorted in memory after an unlimited fetch, which includes unsaved inserts and skips pending deletes (as in `nextSortIndex()`).
   - Decided (were open questions):
     - Renumber every task, not one list: `sortIndex` is global until lists exist (FND-05). Even a few thousand tasks take milliseconds. Revisit with per-list ordering.
-    - Don't save: renumbered tasks are pending changes like everything else `TaskStore` changes; `saveOrDiscard` or autosave writes them. Only tasks whose index changes are written.
+    - Don't save: renumbered tasks are pending changes like everything else `TaskStore` changes; `saveOrDiscard` or autosave writes them. Only tasks whose index changes are written. (Exception since 2026-12-16: a drag-and-drop move saves, rebalanced keys included; see NEXT-05.)
   - Still open: CloudKit: two devices rebalancing at the same time could write conflicting numbers. Check once sync is on (REL-01).
   - Not tested any more: "a throw leaves the edited title unchanged". The ordering is still in `applyLineBreaks` (commented), but `noRoom` can no longer be forced in a test; it still matters for fetch errors.
   - Tests:
@@ -111,7 +111,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
       - [x] **2. Done appears while editing:** trailing `ToolbarItem(placement: .confirmationAction)`, SF Symbol `checkmark`, VoiceOver label "Done", identifier `doneEditingButton`. Shown while a row's field has focus, including an empty row. Decided 2026-12-14: visibility follows `focusedTaskID`, not `editingTaskID`, so Done only shows when tapping it works; tapping just clears focus and the existing `onChange` keeps or discards the row (one place where editing ends). Cost: for a new row that's off screen, Done appears once the row has scrolled in and taken focus, not at the ⊕ tap.
       - [x] **3. Done hides when editing ends,** however it ends (Done, Return on an empty row). Moving to another row keeps it steady: focus goes straight from field to field. `.hidden` removes the item from the accessibility tree (confirmed by the UI tests).
       - [x] UI tests: `testDoneKeepsTitledTask`, `testDoneDiscardsBlankTask` (Done appears, is removed after tapping, the field and keyboard go away, the task is kept or discarded). Shared `launchApp()` and `addTask(in:)` helpers. Checked on a device (2026-12-14): Done on ⊕ and after tapping it, repeated Return (no flicker), Return on an empty row, ⊕ with the keyboard up, Return just above the keyboard, ⊕ on a long list, Done's colour.
-    - [ ] Not scheduled yet (rev. 31, unchanged in rev. 32): **Escape** on a hardware keyboard ends editing. **Ordinary scrolling doesn't end editing:** check on a device whether the `List` dismisses the keyboard on scroll by default; if it does, see `scrollDismissesKeyboard`. Starting a reorder drag ends editing (NEXT-05).
+    - [ ] Not scheduled yet (rev. 31, unchanged in rev. 32): **Escape** on a hardware keyboard ends editing. **Ordinary scrolling doesn't end editing:** check on a device whether the `List` dismisses the keyboard on scroll by default; if it does, see `scrollDismissesKeyboard`. A reorder drag ends editing on drop (rev. 33, built in NEXT-05).
     - [x] **Fix the functional bug below now, without X-08 (decided 2026-12-13; done the same day):**
       - [x] **A.** `isReturn` tolerates whitespace, so Return after picking a suggestion (title `"The most "`, text `"The most\n"`) is a Return and creates the new row. Test first: add the case to `appliesLineBreaks` (Return leaves the title as it is, so the expected title keeps its trailing space). Accepted side effect: a pasted `" \n"` at the end of a title also counts as Return (tested). Checked on a device (2026-12-13): Return after suggestions creates the new row.
       - [x] Titles are trimmed (leading and trailing whitespace, like Reminders; spaces inside the title are kept as typed) by `saveOrDiscard` when editing ends, not while typing. The title is only assigned when trimming changes it, so an unchanged task doesn't trigger a save. Tested by `savesTrimmedTitle` and the whitespace-only case of `discardsTaskWithoutTitle`.
@@ -157,7 +157,15 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **NEXT-02 · Iteration groups** — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3)
 - [ ] **NEXT-03 · Group headers & capacity bar** — Each group shows its date range, "planned / capacity" points and a thin blue capacity bar. (§5.3)
 - [ ] **NEXT-04 · Next rows** — Start pill on the left, title, meta line (pips, Focus tag, due date), ⓘ. (§9.3)
-- [ ] **NEXT-05 · Drag to reorder** — Reprioritize by drag and drop; groups recompute live. (§3.3) Starting a reorder drag ends inline editing (SPEC rev. 31/32, §9.4). New keys come from `SortKey.between` (HOME-12); do FND-14 first.
+- [ ] **NEXT-05 · Drag to reorder** — Reprioritize by drag and drop; groups recompute live. (§3.3) A reorder drag ends inline editing **on drop** (SPEC rev. 33, decision 63 revised; was "on drag start" in rev. 31/32). New keys come from `SortKey.between` (HOME-12), with FND-14's rebalance.
+  - [x] Home's flat list (2026-12-16): native iOS 27 reordering, `.reorderable()` on the `ForEach` and `.reorderContainer(for: TaskItem.self)` on the `List` (not `onMove`). The view moves only when `sources` has exactly one task (no multi-row drags), and logs a failed move (task ID and error code only).
+    - `TaskStore.move(_:before:)`: before `target`, the key goes between `target` and the task above it (`sortIndexLowerBound(before:)`; `target - 1` in the first row); `nil` moves to the end (`nextSortIndex()`). Through `keys(count:between:)`, so a full gap rebalances; the closure re-reads the lower bound for the retry.
+    - No-op drops change nothing and don't save: before itself, already directly above `target`, already last at the end. A duplicate highest key (older builds) counts as "already last".
+    - **Saves**, unlike `TaskStore`'s other changes: without it `@Query` doesn't re-sort until autosave, and the dropped row sits on top of its target for about a second. The save writes every pending change, including renumbered keys and an unsaved blank row being edited (discarded right after, when editing ends).
+    - Editing ends on drop (`doneEditing()` in the drop closure). iOS 27 doesn't report the start of a `.reorderable()` drag; a custom `dragContainer` + `onDragSessionUpdated` does, but loses the native gap animation between rows, even with `DragConfiguration(allowMove:)` (simulator, 2026-12-16). The design chat chose drop over drag start (rev. 33). Revisit only if the keyboard gets in the way of drags.
+    - Tests: `moveReordersAndSaves` (down, up, to the top, to the end), `moveThatKeepsTheOrderChangesNothing` (the three no-ops: key unchanged, nothing saved), `moveWithNoRoomRenumbersThenMovesBetween`. Each guard, the save and the stale-lower-bound bug mutation-checked.
+    - [ ] Device check: drop while a blank row is being edited: a different row (the blank row disappears after the drop), and the blank row itself (no crash, list intact).
+  - [ ] Next list: groups recompute live (NEXT-02), once the Next screen exists.
 - [ ] **NEXT-06 · Empty state** — "What's coming up?" / "Add tasks here and drag them into the order you'll tackle them." with a simple illustration and dotted arrow toward ⊕. (§9.9)
 
 ---

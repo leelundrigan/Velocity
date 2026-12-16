@@ -343,4 +343,66 @@ struct TaskStoreTests {
         #expect(newTask.sortIndex > edited.sortIndex)
         #expect(newTask.sortIndex > first.sortIndex)
     }
+
+    // MARK: Move (NEXT-05)
+
+    /// Adds tasks titled A, B and C, in that order, and returns them by title.
+    func addTasksABC() throws -> [String: TaskItem] {
+        let tasks = try ["A", "B", "C"].map { try taskStore.addTask(title: $0) }
+        return Dictionary(uniqueKeysWithValues: tasks.map { ($0.title, $0) })
+    }
+
+    @Test(arguments: [
+        ("A", nil, ["B", "C", "A"]),   // top to bottom (.end)
+        ("A", "C", ["B", "A", "C"]),   // top to middle
+        ("C", "A", ["C", "A", "B"]),   // bottom to top (no task above A: the `- 1` fallback)
+        ("C", "B", ["A", "C", "B"]),   // bottom to middle
+    ] as [(String, String?, [String])])
+    func moveReordersAndSaves(moved: String, target: String?, expectedOrder: [String]) throws {
+        let tasks = try addTasksABC()
+        let task = try #require(tasks[moved])
+        let targetTask = try target.map { try #require(tasks[$0]) }
+
+        try taskStore.move(task, before: targetTask)
+
+        #expect(try tasksInOrder().map(\.title) == expectedOrder)
+        #expect(!context.hasChanges)   // saved, so @Query re-sorts as the drop ends
+    }
+
+    @Test(arguments: [
+        ("B", "B"),   // before itself
+        ("C", "C"),   // before itself, last row
+        ("B", "C"),   // already directly above the target
+        ("C", nil),   // already last, dropped at the end
+    ] as [(String, String?)])
+    func moveThatKeepsTheOrderChangesNothing(moved: String, target: String?) throws {
+        let tasks = try addTasksABC()
+        let task = try #require(tasks[moved])
+        let targetTask = try target.map { try #require(tasks[$0]) }
+        let sortIndex = task.sortIndex
+        try context.save()
+        // Leave an unrelated change pending: if `move` saved, it would write this too.
+        try #require(tasks["A"]).title = "A edited"
+
+        try taskStore.move(task, before: targetTask)
+
+        #expect(task.sortIndex == sortIndex)
+        #expect(context.hasChanges)
+    }
+
+    @Test
+    func moveWithNoRoomRenumbersThenMovesBetween() throws {
+        // Adjacent Doubles between `above` and `target`: the move must rebalance first.
+        let above = try taskStore.addTask(title: "A", sortIndex: 1.0)
+        let target = try taskStore.addTask(title: "B", sortIndex: 1.0.nextUp)
+        let moved = try taskStore.addTask(title: "C", sortIndex: 5.0)
+
+        try taskStore.move(moved, before: target)
+
+        #expect(try tasksInOrder().map(\.id) == [above, moved, target].map(\.id))
+        // Renumbered to whole numbers; the moved task sits in the gap. Both bounds
+        // must be read again after the rebalance, or the retry uses the old keys.
+        #expect([above, target].map(\.sortIndex) == [0, 1])
+        #expect(!context.hasChanges)   // the renumbering is saved with the move
+    }
 }

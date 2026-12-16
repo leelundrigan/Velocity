@@ -46,6 +46,22 @@ struct HomeView: View {
                                 handleLineBreak(text, in: task)
                             }
                         }
+                        .reorderable()
+                    }
+                    .reorderContainer(for: TaskItem.self) { difference in
+                        doneEditing()
+                        guard difference.sources.count == 1,
+                              let sourceID = difference.sources.first,
+                              let sourceTask = tasks.first(where: { $0.id == sourceID }) else { return }
+
+                        switch difference.destination.position {
+                        case .before(let targetID):
+                            if let destinationTask = tasks.first(where: { $0.id == targetID }) {
+                                moveTask(sourceTask, before: destinationTask)
+                            }
+                        case .end:
+                            moveTask(sourceTask, before: nil)
+                        }
                     }
                     .onChange(of: focusedTaskID) { oldValue, newValue in
                         // Focus left the row being edited (keyboard dismissed, the user moved to another row, or
@@ -172,6 +188,17 @@ struct HomeView: View {
         }
     }
     
+    private func moveTask(_ task: TaskItem, before target: TaskItem?) {
+        do {
+            try taskStore.move(task, before: target)
+        } catch {
+            let nsError = error as NSError
+            Logger.persistence.error(
+                "Couldn't move task [\(task.id, privacy: .public)]: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
+            )
+        }
+    }
+    
     /// Return or a multi-line paste in a row (SPEC §9.4).
     private func handleLineBreak(_ text: String, in task: TaskItem) {
         // Only the row being edited can change tasks. On a device, a row leaving editing can report its
@@ -207,7 +234,6 @@ struct HomeView: View {
         return tasks.contains { $0.id == scrollTargetID }
     }
 }
-
 
 #Preview {
     let container = try! VelocitySchema.makeContainer(inMemory: true)
