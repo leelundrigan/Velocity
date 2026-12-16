@@ -14,7 +14,10 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
 
-    @Query(sort: \TaskItem.sortIndex) private var tasks: [TaskItem]
+    @Query(sort: [
+        SortDescriptor(\TaskItem.sortIndex),
+        SortDescriptor(\TaskItem.createdAt)
+    ]) private var tasks: [TaskItem]
     
     @FocusState private var focusedTaskID: UUID?
     @State private var scrollTargetID: UUID?

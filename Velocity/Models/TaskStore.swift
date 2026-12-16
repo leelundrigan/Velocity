@@ -55,7 +55,61 @@ struct TaskStore {
         guard let minSortIndex = tasks.map(\.sortIndex).min() else { return sortIndex + 1 }
         return minSortIndex
     }
-    
+
+    /// Renumbers every task `0, 1, 2, …` in its current order, so each gap
+    /// between neighbours is `1` again (FND-14). Doesn't save: the new indexes
+    /// are pending changes, written by the next save or autosave, like the
+    /// other changes `TaskStore` makes.
+    ///
+    /// Current order is `sortIndex`, then `createdAt` for tasks with the same
+    /// index (duplicates left by older builds), so ties keep a stable order.
+    /// Sorted in memory rather than in the fetch: the fetch includes unsaved
+    /// inserts (a new row being edited) and skips unsaved deletes, as in
+    /// ``nextSortIndex()``.
+    ///
+    /// Every task is renumbered, not one list: `sortIndex` is global until
+    /// lists exist (FND-05). Only tasks whose index changes are written.
+    private func rebalance() throws {
+        let tasks = try modelContext.fetch(FetchDescriptor<TaskItem>())
+            .sorted(using: [SortDescriptor(\TaskItem.sortIndex), SortDescriptor(\TaskItem.createdAt)])
+        for (index, task) in tasks.enumerated() {
+            let newIndex = Double(index)
+            if task.sortIndex != newIndex { task.sortIndex = newIndex }
+        }
+    }
+
+    /// Returns `count` keys strictly between the bounds that `bounds` returns,
+    /// rebalancing once if they don't fit. The only place that handles
+    /// ``SortKey/Error/noRoom``.
+    ///
+    /// 1. Read the bounds and ask ``SortKey/between(_:and:count:)`` for keys.
+    /// 2. On `noRoom`: ``rebalance()``, then read the bounds **again** (the
+    ///    renumbering changed them) and ask once more.
+    /// 3. A second `noRoom` isn't caught. After a rebalance neighbours are `1`
+    ///    apart, so it means a bug; it reaches the caller, which logs it.
+    ///
+    /// `bounds` is a closure so it can be read twice. Callers must not change
+    /// anything before this returns, so the retry starts from a clean state.
+    ///
+    /// - Parameters:
+    ///   - count: How many keys to return.
+    ///   - bounds: Reads the current `lower` and `upper` keys for the insertion point.
+    /// - Returns: `count` keys in increasing order.
+    /// - Throws: A fetch error, or `noRoom` if the keys still don't fit after rebalancing.
+    private func keys(
+        count: Int,
+        between bounds: () throws -> (lower: Double, upper: Double)
+    ) throws -> [Double] {
+        do {
+            let (lower, upper) = try bounds()
+            return try SortKey.between(lower, and: upper, count: count)
+        } catch SortKey.Error.noRoom {
+            try rebalance()
+            let (lower, upper) = try bounds()
+            return try SortKey.between(lower, and: upper, count: count)
+        }
+    }
+
     /// Creates a task and inserts it into the context, without saving.
     ///
     /// - Parameters:
@@ -122,12 +176,12 @@ struct TaskStore {
     ///   were needed. An empty array doesn't mean adding has ended: a paste
     ///   of a single line (`"Milk\n"`) also returns none, and the user keeps
     ///   editing `task`.
-    /// - Throws: An error if the neighbouring sort index can't be fetched, or
-    ///   ``SortKey/Error/noRoom`` if the new tasks don't fit below `task`. Until
-    ///   rebalancing exists (FND-14), `noRoom` reaches the caller, which logs it
-    ///   and adds nothing. A throw leaves `task` unchanged: its title is only
-    ///   replaced after the new tasks are created. Return on a blank row never
-    ///   throws `noRoom`: it ends adding before any key is calculated.
+    /// - Throws: An error if the neighbouring sort index can't be fetched. When
+    ///   the new tasks don't fit below `task`, every task is renumbered first
+    ///   (see ``keys(count:between:)``), so ``SortKey/Error/noRoom`` only
+    ///   reaches the caller if that fails, which would be a bug. A throw leaves
+    ///   `task` unchanged: its title is only replaced after the new tasks are
+    ///   created. Return on a blank row ends adding before any key is calculated.
     func applyLineBreaks(_ text: String, in task: TaskItem) throws -> [TaskItem] {
         if isReturn(text, in: task) {
             // A blank row ends adding. Check before calculating a key, so a full gap
@@ -140,8 +194,9 @@ struct TaskStore {
         guard let first = titles.first else { return [] }
         
         let newTitles = Array(titles.dropFirst())
-        // Change the title only once the new tasks exist, so a throw (noRoom)
-        // doesn't leave the first line applied and the rest lost.
+        // Change the title only once the new tasks exist, so a throw doesn't
+        // leave the first line applied and the rest lost. createTasks changes
+        // nothing before its keys exist, which also makes its rebalance retry safe.
         let tasks = try createTasks(with: newTitles, after: task)
         task.title = first
         return tasks
@@ -151,20 +206,24 @@ struct TaskStore {
     /// after `task` and before the task that followed it, or at the end of the
     /// list when `task` is the last row.
     ///
-    /// Keys are spread evenly across the gap by ``SortKey/between(_:and:count:)``,
-    /// with ``sortIndexUpperBound(after:)`` as the upper bound. The tasks are
-    /// inserted into the context but not saved (see ``addTask(title:sortIndex:)``).
+    /// Keys are spread evenly across the gap by ``keys(count:between:)``, from
+    /// `task.sortIndex` to ``sortIndexUpperBound(after:)``. If the gap is too
+    /// small, every task is renumbered first. The tasks are inserted into the
+    /// context but not saved (see ``addTask(title:sortIndex:)``).
     ///
     /// - Parameters:
     ///   - titles: The new tasks' titles, in order. Empty creates no tasks.
     ///   - task: The task to insert below. Only its `sortIndex` is read.
     /// - Returns: The new tasks, in the same order as `titles`.
     /// - Throws: An error if the neighbouring sort index can't be fetched, or
-    ///   ``SortKey/Error/noRoom`` if the titles don't fit in the gap below `task`.
+    ///   ``SortKey/Error/noRoom`` if the titles still don't fit after rebalancing.
     private func createTasks(with titles: [String], after task: TaskItem) throws -> [TaskItem] {
         guard !titles.isEmpty else { return [] }
-        let upper = try sortIndexUpperBound(after: task)
-        let keys = try SortKey.between(task.sortIndex, and: upper, count: titles.count)
+        // Both bounds are read inside the closure, so a retry after rebalancing
+        // sees the new indexes (task.sortIndex changes too).
+        let keys = try keys(count: titles.count) {
+            (lower: task.sortIndex, upper: try sortIndexUpperBound(after: task))
+        }
         return try zip(titles, keys).map { try addTask(title: $0, sortIndex: $1) }
     }
 

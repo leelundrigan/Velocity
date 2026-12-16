@@ -252,17 +252,84 @@ struct TaskStoreTests {
     }
 
     @Test
-    func pasteLeavesTitleUnchangedWhenNoRoomBelow() throws {
+    func pasteRebalancesWhenNoRoomBelow() throws {
         // Adjacent Doubles: no key fits between the edited row and the task below.
         let edited = try taskStore.addTask(sortIndex: 1.0)
-        _ = try taskStore.addTask(title: "Bread", sortIndex: 1.0.nextUp)
+        let next = try taskStore.addTask(title: "Bread", sortIndex: 1.0.nextUp)
 
-        #expect(throws: SortKey.Error.noRoom) {
-            try taskStore.applyLineBreaks("Milk\nEggs", in: edited)
-        }
+        let newTasks = try taskStore.applyLineBreaks("Milk\nEggs", in: edited)
 
-        // Nothing changes before the keys are known, so a failed paste loses nothing.
-        #expect(edited.title == "")
+        // The tasks are renumbered, then the paste goes in directly below.
+        #expect(edited.title == "Milk")
+        #expect(newTasks.map(\.title) == ["Eggs"])
+        let sortIndexes = ([edited] + newTasks + [next]).map(\.sortIndex)
+        #expect(sortIndexes == sortIndexes.sorted())
+        #expect(Set(sortIndexes).count == sortIndexes.count)
+    }
+
+    // MARK: Rebalance (FND-14)
+
+    /// Every task, in the order the list shows it (`sortIndex`, then `createdAt`).
+    func tasksInOrder() throws -> [TaskItem] {
+        try context.fetch(FetchDescriptor<TaskItem>())
+            .sorted(using: [SortDescriptor(\TaskItem.sortIndex), SortDescriptor(\TaskItem.createdAt)])
+    }
+
+    @Test
+    func insertingWithNoRoomRenumbersThenInsertsBetween() throws {
+        // Adjacent Doubles between `edited` and `next`: Return must rebalance first.
+        let first = try taskStore.addTask(title: "First", sortIndex: 0.5)
+        let edited = try taskStore.addTask(title: "Buy milk", sortIndex: 1.0)
+        let next = try taskStore.addTask(title: "Eggs", sortIndex: 1.0.nextUp)
+        let last = try taskStore.addTask(title: "Bread", sortIndex: 5.0)
+
+        let newTask = try #require(try taskStore.applyLineBreaks("Buy milk\n", in: edited).first)
+
+        // The new task lands between `edited` and `next`; the order is otherwise unchanged.
+        #expect(try tasksInOrder().map(\.id) == [first, edited, newTask, next, last].map(\.id))
+        // The renumbering leaves whole-number gaps (the new task sits in one of them).
+        #expect([first, edited, next, last].map(\.sortIndex) == [0, 1, 2, 3])
+    }
+
+    @Test
+    func insertingWithRoomDoesNotRenumber() throws {
+        let edited = try taskStore.addTask(title: "Buy milk", sortIndex: 1.0)
+        let next = try taskStore.addTask(title: "Eggs", sortIndex: 2.0)
+        let last = try taskStore.addTask(title: "Bread", sortIndex: 7.0)
+
+        _ = try taskStore.applyLineBreaks("Buy milk\n", in: edited)
+
+        #expect([edited, next, last].map(\.sortIndex) == [1.0, 2.0, 7.0])
+    }
+
+    @Test
+    func rebalanceKeepsTiedTasksInCreationOrder() throws {
+        // Duplicate indexes (left by older builds) are ordered by `createdAt`.
+        // `later` is inserted first, so insertion order alone would get this wrong.
+        let edited = try taskStore.addTask(title: "Buy milk", sortIndex: 1.0)
+        _ = try taskStore.addTask(title: "Eggs", sortIndex: 1.0.nextUp)
+        let later = try taskStore.addTask(title: "Later", sortIndex: 5.0)
+        let earlier = try taskStore.addTask(title: "Earlier", sortIndex: 5.0)
+        earlier.createdAt = later.createdAt.addingTimeInterval(-60)
+
+        _ = try taskStore.applyLineBreaks("Buy milk\n", in: edited)   // no room: rebalances
+
+        #expect(earlier.sortIndex < later.sortIndex)
+    }
+
+    @Test
+    func rebalanceIncludesUnsavedTasksAndSkipsDeletedOnes() throws {
+        let edited = try taskStore.addTask(title: "Buy milk", sortIndex: 1.0)
+        let next = try taskStore.addTask(title: "Eggs", sortIndex: 1.0.nextUp)
+        let discarded = try taskStore.addTask(sortIndex: 3.0)
+        try context.save()
+        context.delete(discarded)                                          // pending delete
+        let unsaved = try taskStore.addTask(title: "Bread", sortIndex: 4.0) // pending insert
+
+        let newTask = try #require(try taskStore.applyLineBreaks("Buy milk\n", in: edited).first)
+
+        #expect(try tasksInOrder().map(\.id) == [edited, newTask, next, unsaved].map(\.id))
+        #expect(unsaved.sortIndex == 2)   // renumbered after `next`, the deleted row took no slot
     }
 
     @Test
