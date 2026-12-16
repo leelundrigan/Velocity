@@ -6,7 +6,7 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 
 Some stories have a **Tests:** sub-list. These are test cases for model code that already exists, written and checked off together with the first feature that depends on it. A story isn't done until its tests pass.
 
-**Up next (planned 2026-12-14):** HOME-12's Done button and drag and drop on Home (NEXT-05, after FND-14) are done; one device check left for drag and drop. Next: starting a task (HOME-08). After that, in no fixed order: menu (MENU-01…), basic editor scaffolding (EDIT-01).
+**Up next (planned 2026-12-14):** HOME-12's Done button and drag and drop on Home (NEXT-05, after FND-14) are done. Next: starting a task (HOME-08). After that, in no fixed order: menu (MENU-01…), basic editor scaffolding (EDIT-01).
 
 ---
 
@@ -164,7 +164,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - **Saves**, unlike `TaskStore`'s other changes: without it `@Query` doesn't re-sort until autosave, and the dropped row sits on top of its target for about a second. The save writes every pending change, including renumbered keys and an unsaved blank row being edited (discarded right after, when editing ends).
     - Editing ends on drop (`doneEditing()` in the drop closure). iOS 27 doesn't report the start of a `.reorderable()` drag; a custom `dragContainer` + `onDragSessionUpdated` does, but loses the native gap animation between rows, even with `DragConfiguration(allowMove:)` (simulator, 2026-12-16). The design chat chose drop over drag start (rev. 33). Revisit only if the keyboard gets in the way of drags.
     - Tests: `moveReordersAndSaves` (down, up, to the top, to the end), `moveThatKeepsTheOrderChangesNothing` (the three no-ops: key unchanged, nothing saved), `moveWithNoRoomRenumbersThenMovesBetween`. Each guard, the save and the stale-lower-bound bug mutation-checked.
-    - [ ] Device check: drop while a blank row is being edited: a different row (the blank row disappears after the drop), and the blank row itself (no crash, list intact).
+    - [x] Device check (2026-12-16): drop while a blank row is being edited. Dragging a different row, and dragging the blank row itself: in both cases the blank task is deleted and leaves the list once the drop ends.
   - [ ] Next list: groups recompute live (NEXT-02), once the Next screen exists.
 - [ ] **NEXT-06 · Empty state** — "What's coming up?" / "Add tasks here and drag them into the order you'll tackle them." with a simple illustration and dotted arrow toward ⊕. (§9.9)
 
