@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 33)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 34)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -10,7 +10,7 @@ Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 33)
 
 **Confirm before building the Focus feature:** closing the Focus screen keeps the session running (proposed); breaks auto-start, focus doesn't (proposed).
 
-**Decide during the build (UI-level, cheap to change):** grouping Next by iteration on the home screen; Focus capsule discoverability aids; gamification beyond the velocity ring; final finish sound.
+**Decide during the build (UI-level, cheap to change):** Focus capsule discoverability aids; gamification beyond the velocity ring; final finish sound.
 
 **Specified but not yet mocked:** Later, Done, Stats, Settings; swipe actions; undo toast; empty Description page; light versions beyond Home and the empty state.
 
@@ -344,7 +344,10 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
 
 **Navigation bar.** Each list screen (Current/Home, Next, Later, Done) sits in a `NavigationStack` with a **standard navigation bar**, pinned at the top below the status bar: **☰ as the leading toolbar item**, and the **Done checkmark** as the trailing `.confirmationAction` item while a row is being edited (§9.4). Content scrolls under the bar with the system scroll-edge effect. *Whether the bar also shows a navigation title (large title collapsing to an inline one) is still open (§12)*; until then the screen title and week subtitle stay in the content as mocked. The existing boards still show the earlier custom ☰ row; they'll be updated once the title question is settled.
 
-**Home screen = Current with Next underneath.** One scrolling screen: velocity header → In progress → Finished (collapsible) → **Next**, starting with this week's group, then the following iterations. The user can start a prioritized task or add new ones without leaving home. "See all" (or Next in the side menu) opens the full Next list.
+**Home screen = Current with Next underneath.** One scrolling screen: velocity header → **In progress** (started) → **Finished** (collapsible; hidden when empty) → **Next** (unstarted). The user can start a prioritized task or add new ones without leaving home.
+- **Home's Next section shows two iterations**, grouped as in §5.3: **"This week · 6 / 10"** and **"Next week · 9 / 10"** group headers, then **"See all (N more)"**, which opens the full Next list (as does Next in the side menu). Its length scales with velocity, so Home shows about two weeks of planned work, enough to plan around without switching screens. If Current has already used this week's capacity, the This week group shows one gray line, **"This week is full"**, and Next week follows.
+- **Start is the only way into In progress, Unstart the only way back** (§3.4). Rows can't be dragged between sections (§9.3).
+- **Nothing leaves Home while a row is being edited.** Rows already shown stay shown and new rows are added; group header points update live, but group boundaries and the "See all" cut-off are recalculated only when editing ends (with the normal reorder animation). The same applies to group boundaries on the full Next screen.
 
 ### 9.2 Side menu
 - **Header:** app name + velocity (e.g. "Velocity 11 · this week 7 / 11")
@@ -389,7 +392,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - **Long-press context menu:** the same actions as the swipe for that row, in this order: **Edit Details…** · **Start Focus Session** / **Return to Focus Session** (Current focus tasks only) · **Move to Later** / **Move to Next** · **Delete** (red, in its own section at the bottom). Actions only, no task preview.
   - The inline quick-add row has no swipe or menu while it's being edited.
   - Every move and delete shows the undo toast (§3.4).
-- **Drag & drop** reordering in Next, Later and Current's "In progress".
+- **Drag & drop** reordering in Next, Later and Current's "In progress". **Only within a section:** rows can't be dragged between In progress and Next (either way), and Finished rows can't be dragged. Start and Unstart are the only ways to move between them, as in Pivotal Tracker.
 - **Next:** iteration group headers (§5.3).
 - **Done:** iteration group headers, with points finished and total time per group.
 - **Add button:** floating blue ⊕ bottom-right on Current, Next and Later: a 58 pt circle, inset **16 pt** from the window's trailing and bottom **safe-area** edges (`Tokens.Spacing.addButtonInset`; never the system default `.padding()`). Scrolling lists reserve bottom space for it (button size + inset + 8 pt) so the last row is never hidden behind it.
@@ -409,7 +412,10 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   5. *(Removed: splitting at the cursor. Reminders doesn't do it.)*
   6. **Focus:** after Return, the new empty row; after a paste, the last task created ("3" in the example). The list scrolls to it.
   7. **Placement:** in an unstarted row (Next, or a frozen task in Later), new tasks go **directly below that row**, in the same list.
-  8. **In a started or finished row in Current**, new tasks can't stay in Current (they're unstarted, and nothing is started automatically, §3.2). A Current row always has a title, so per item 4 **every pasted line** becomes a new task, and they go to the **bottom of Next**; the user **stays where they are** (no focus jump), and a toast confirms **"Added N to Next · Show"** (same pattern as ⊕ on Current). **Return in a Current row just ends editing**, since an empty row would have nowhere to go. *(Edge case: observe in testing.)*
+  8. **In a started or finished row on Home** (In progress or Finished), new tasks can't stay in Current (they're unstarted, and nothing is started automatically, §3.2). They go to the **top of Home's Next section**, right below, so the screen barely moves and no toast is needed:
+     - **Return** creates one empty row at the top of Next, with focus; further Returns add rows below it (item 7).
+     - **A multi-line paste** (a Current row always has a title, so every non-blank line becomes a task, item 4) adds the tasks at the top of Next, in order; focus goes to the last one (item 6).
+     - Why the top: something thought of mid-work is usually near-term, and it matches Unstart (top of Next). If it's lower priority, it's one drag down.
 - **Ending inline editing** (checked against Reminders, 2026-12-14). Ending editing keeps a titled task and discards an empty one (see below). It ends when the user:
   - taps the **Done checkmark** in the **navigation bar** (§9.1): a `ToolbarItem(placement: .confirmationAction)` with the `checkmark` symbol, which iOS 26 draws as the prominent blue glass button, as in Reminders. It appears **as soon as editing begins, including on an empty row**, and goes away when editing ends. Standard toolbar sizing and accessibility; VoiceOver label **"Done"**. Same on every list screen.
   - presses **Return on an empty row** (item 3).
@@ -421,10 +427,19 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - Build note: one shared paste function (pasted text → first title + extra titles, blank and whitespace-only lines dropped) serves task rows and to-do rows (§9.5 item 7).
 - **Empty rows are discarded:** if the row loses focus with an empty title, the task is deleted (no undo toast; nothing was entered). Checklist items in the editor follow the same rule (§9.5 item 7).
 - Defaults: estimate Quick, no due date, focus off, **unstarted**. New tasks are never started automatically.
-- **Where it goes:**
-  - On **Next:** bottom of Next
-  - On **Later:** bottom of Later
-  - On **Current:** the new task goes to the **bottom of Next**. A short toast confirms "Added to Next · Show". Current only holds tasks the user has started. *(default — see §12)*
+- **Where ⊕ adds:**
+  - On **Home:** the new row goes to the **top of Home's Next section** (top of This week), editing, scrolled into view if needed (only when In progress is long). No toast: the row is on screen. Current only holds tasks the user has started.
+  - On **Next:** bottom of Next (the backlog-planning screen), scrolled into view.
+  - On **Later:** bottom of Later.
+- **Home vs. the Next screen:**
+
+  | | Home | Next screen |
+  |---|---|---|
+  | ⊕ | New row at the **top** of Next | New row at the **bottom** of Next |
+  | Return in a Next row | New row directly below | Same |
+  | Return in an In progress / Finished row | New row at the top of Next | — |
+  | Return on an empty row | Ends adding | Same |
+  | Multi-line paste | Item 4; from In progress / Finished, to the top of Next | Item 4 |
 - The inline row has an ⓘ to jump into the full editor.
 
 ### 9.5 Task editor
@@ -504,6 +519,12 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
   - **The arrow never overlaps the text:** if its top would come within ~16 pt of the caption's bottom at a normal text size (e.g. the smallest iPhones), the arrow is hidden. The **arrow is anchored to the ⊕ button, not to the text**: its tip sits just outside the button's top-leading corner, so it always lands on ⊕ whatever the screen size. Build note: overlay the arrow **on the button, outside its label** (`.overlay(alignment: .topLeading)` on the `Button`, never inside the label), so it isn't part of the button's tap target, pressed state, shadow or accessibility content. Offset it by the artwork's tip point plus a small gap (`Tokens.EmptyState.arrowTip`, `arrowGap`), plus any padding between the overlay's frame and the circle, so only the artwork's own geometry is a fixed number. (Alignment guides were tried and didn't position it reliably; putting the overlay inside the label caused a bug.)
 - The arrow is decorative: hidden from VoiceOver, not tappable, and only shown when §9.11's arrow rule allows.
 - Empty states fade in and out (§8.5).
+
+**Home with sections** (the full-screen empty state is only for "no tasks at all"):
+- **In progress and Next both empty:** the full-screen empty state above (velocity card per the first-run variants).
+- **In progress empty, Next has tasks:** a dashed placeholder card in the In progress section, **"Nothing in progress · Tap Start on a task below"** (as in the "nothing started" Home mockup). No arrow.
+- **In progress has tasks, Next empty:** the Next header stays, with one gray line **"Nothing up next."**, so ⊕ and Return have a visible place to add into.
+- **Finished:** hidden when empty.
 
 Short copy per list:
 - Current: "Nothing in motion. Start something from Next or add a task."
@@ -588,7 +609,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 9. **Leading controls (UX review, 2026-11-27):** Current rows use a done checkbox (finish / un-finish); Next rows use a "Start" text pill at the row start with no circle. A three-state circle, a trailing Start pill and a ▶ circle were explored and rejected (▶ reads as media).
 10. ~~**Notifications:** none in Phase 1.~~ *Superseded by decision 26* (local notifications for focus sessions are in Phase 1; the broader strategy is still later).
 
-11. **⊕ on Current** adds to the bottom of Next with an "Added to Next · Show" toast, like Reminders. May become a setting later.
+11. ~~**⊕ on Current** adds to the bottom of Next with an "Added to Next · Show" toast.~~ *Superseded by decision 64* (⊕ on Home adds an inline row at the top of Home's Next section).
 12. **"Approaching"** = due today or tomorrow, based only on the due date (not the iteration).
 13. **Focus color = indigo; due soon = orange.** No color has two meanings.
     - *Why indigo:* research links blue with a calm, "approach" state that helps creative and harder thinking tasks, while red helps simple detail tasks but signals danger and raises stress (Mehta & Zhu, *Science* 2009; follow-up work in *Frontiers in Psychology* 2016). Blue is already the action color, so the next-best choice is its cool neighbor, indigo. It keeps blue's calm without being mistaken for a button, and iOS itself shows an active Focus in purple. A pomodoro-red tomato would clash with `danger`.
@@ -663,7 +684,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 55. **Return never splits a title** *(revised 2026-12-12 after testing Reminders; the earlier split-at-cursor rule is dropped)*. With the cursor anywhere in the title, Return keeps it unchanged and creates one empty task directly below; on an empty row, Return ends adding and discards the row.
 56. **Multi-line paste** creates one task per non-blank line; blank and whitespace-only lines are dropped (leading and trailing too), with no trailing empty row. Into an **empty row**, the first line fills the row and the rest go below. Into a **titled row**, the title is left unchanged and every line becomes a new task below it *(revised 2026-12-13: a device test showed text-editor splitting, "Foo 1" / "2" / "3 bar"; Reminders is inconsistent)*. A paste with at most one non-blank line is an ordinary paste: each run of line breaks becomes one space, a whitespace-only paste inserts nothing, and titles are trimmed on save *(2026-12-13)*. Focus goes to the last task created and the list scrolls to it.
 57. **Placement:** from an unstarted row (Next, or Later), new tasks go directly below that row in the same list.
-58. **From a started or finished row in Current**, extra pasted tasks go to the bottom of Next with an "Added N to Next · Show" toast, and the user stays put; Return just ends editing. Options considered: moving focus to Next (jarring) and creating them as started tasks in Current (rejected: breaks decision 4 and would track time the user never started). *(Observe in testing.)*
+58. **From a started or finished row on Home**, new tasks go to the **top of Home's Next section** *(revised 2026-12-16, decision 65; previously the bottom of Next with a toast, and Return ended editing)*. Creating them as started tasks in Current was rejected: it breaks decision 4 and would track time the user never started.
 59. **To-dos follow the same rules** in the editor's checklist, using the same paste function.
 60. **Editor Title card:** Return ends editing; a multi-line paste is joined into one title with spaces (blank lines skipped, whitespace trimmed and collapsed). No tasks are created from inside the editor's draft. Reminders keeps only the first line, which silently loses text, so we don't copy it. Shake to undo restores the title as it was before the paste. *(A little unusual for users; observe in testing.)*
 
@@ -671,6 +692,14 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 61. **A Done checkmark in the navigation bar ends inline editing** (`.confirmationAction`, as in Reminders; needed for VoiceOver and Switch Control). It shows from the moment editing begins, empty row included. List screens move to a `NavigationStack` with a standard bar (☰ leading). A floating corner button (no bar) and a "Done" bar above the keyboard were mocked and rejected: Apple uses the keyboard bar mainly where there's no Return key or no bar of its own. Escape on a hardware keyboard also ends editing.
 62. **No tap-away to end editing** (Reminders doesn't have it). Removed from §9.4.
 63. **A reorder drag ends editing when the row is dropped** *(revised 2026-12-16)*: native list reordering only reports the drop, and keeping its row-sliding animation matters more than freeing the screen during the drag. Ending at drag start (custom drag source) and blocking drags while editing were considered. Revisit if the keyboard gets in the way in testing. **Ordinary scrolling does not** end editing.
+
+### Decided (2026-12-16, Home sections)
+64. **⊕ on Home** creates the inline row at the **top of Home's Next section**, with no toast; **⊕ on the Next screen** still adds to the bottom. Home is for what's next now; the Next screen is for planning the backlog.
+65. **Return or a multi-line paste in an In progress / Finished row** creates tasks at the top of Home's Next section, right below, instead of ending editing. New tasks thus jump ahead of planned work by default, like Unstart; one drag fixes it. Making Return end editing there was rejected (inconsistent with every other row).
+66. **Home's Next section shows two iterations** (This week, Next week, §5.3 grouping) with "See all (N more)"; "This week is full" when there's no capacity left. A fixed count (5 tasks) was considered and rejected as too little for planning.
+67. **Nothing leaves Home while editing:** shown rows stay, groups and the "See all" cut-off are recalculated when editing ends.
+68. **Home empty states by section:** full-screen state only when there are no tasks at all; dashed "Nothing in progress" card; "Nothing up next." line; Finished hidden when empty.
+69. **No dragging between sections:** reorder only within In progress and within Next; Finished rows aren't draggable; Start / Unstart move between them.
 
 ### Still open
 - **Navigation title on list screens:** show "Current" etc. in the navigation bar (large title collapsing to inline, week as `.navigationSubtitle`), or keep the title in the content with an untitled bar? Standard large titles use bold rather than our heavy weight unless the bar appearance is customized.

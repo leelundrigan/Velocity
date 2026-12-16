@@ -6,7 +6,7 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 
 Some stories have a **Tests:** sub-list. These are test cases for model code that already exists, written and checked off together with the first feature that depends on it. A story isn't done until its tests pass.
 
-**Up next (planned 2026-12-14):** HOME-12's Done button and drag and drop on Home (NEXT-05, after FND-14) are done. Next: starting a task (HOME-08). After that, in no fixed order: menu (MENU-01…), basic editor scaffolding (EDIT-01).
+**Up next (planned 2026-12-14):** HOME-12's Done button and drag and drop on Home (NEXT-05, after FND-14) are done. Next (decided 2026-12-16): split Home into sections (In progress, Next; SPEC rev. 34) with Start as the only way into Current, in three steps: **1.** Start in the model (`transition` tests, then a `TaskStore` action that lands the task at the bottom of In progress; HOME-08); **2.** list membership and the sections, with tests that tasks land in the right list and position (FND-05, HOME-03, HOME-05, HOME-13); **3.** the row's look (Start pill, HOME-08). After that, in no fixed order: menu (MENU-01…), basic editor scaffolding (EDIT-01).
 
 ---
 
@@ -56,8 +56,11 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [x] **HOME-15 · Floating add button** — Blue ⊕ at the window's bottom-trailing corner (safe area, not the content column; §9.11). Fixed 58 pt circle with a fixed-size glyph at every text size (`Tokens.Size.addButton`, `Tokens.Icon`); touch target ≥ 44 pt; VoiceOver label "Add task"; supports the Large Content Viewer at accessibility text sizes. (§9.3) *Sharing it with Next and Later moves to NEXT-01; bottom padding for lists moves to HOME-12.*
 - [ ] **HOME-02 · Velocity header** — Card with a green ring (points finished / velocity), "Velocity 14", "N points to go", days left. The ring animates as tasks are finished. (§5.4)
 - [ ] **HOME-03 · In progress section** — Started tasks in manual order, with a header showing task count and points. Drag to reorder. (§3.3)
+  - Rev. 34 (2026-12-16): no dragging between sections. Reorder only within In progress and within Next; Finished rows can't be dragged. Start and Unstart are the only ways to move between sections (as in Pivotal Tracker, where unstarted stories can't go above started ones). One `.reorderable(collectionID:)` per section.
 - [ ] **HOME-04 · Finished group (collapsible)** — Single row "Finished · N tasks · N pts" that expands to list this week's finished tasks. (§9.3)
-- [ ] **HOME-05 · Next section on home** — "Next · this week" section under Current, showing upcoming tasks with "See all" opening the full Next list. *(Grouping by iteration on home is on hold.)* (§9.3)
+- [ ] **HOME-05 · Next section on home** — Next section under Current, showing upcoming tasks with "See all" opening the full Next list. (§9.3)
+  - Rev. 34 (2026-12-16, decisions 64–69): grouping on Home is **no longer on hold**. Two iterations using the §5.3 grouping: "This week · x / y" and "Next week · x / y" headers, then "See all (N more)". With no capacity left this week, that group shows one gray line, "This week is full". Needs velocity and capacity (§5.3).
+  - Nothing leaves Home while a row is being edited: rows already shown stay, new rows are added. Header points update live; group boundaries and the "See all" cut-off are recalculated only when editing ends, with the normal reorder animation. (Same on the full Next screen, NEXT-02.)
 
 ### Task row
 - [ ] **ROW-01 · Task row layout** — Card row: leading control, title (max 2 lines then "…"), meta line underneath, trailing ⓘ. Controls align with the first title line. (§9.3)
@@ -70,7 +73,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Tests:
     - [ ] Finish then un-finish records two `TaskStateChange` entries, and `state` still equals the latest entry's `to`
 - [ ] **HOME-07 · Finish animation, haptic & sound** — Check pops in green and draws, success haptic, short click sound. The row stays in place until the user leaves the screen. (§8.5, §8.6)
-- [ ] **HOME-08 · Start pill (Next rows)** — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3)
+- [ ] **HOME-08 · Start pill (Next rows)** — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3) A started task lands at the **bottom of In progress** (§3.4). Built in the order in "Up next": the model first, then the sections, then the pill.
   - Tests:
     - [ ] `transition(to:at:)` records one `TaskStateChange` with the right `from`, `to` and the injected `changedAt`
     - [ ] Transitioning to the current state does nothing (no new history entry)
@@ -127,11 +130,15 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [ ] Paste only blank lines at the end of a titled row ("Buy milk" + two blank lines), then type a letter: does a stray task appear? (The text view keeps line breaks the model rejected; the editing-row guard doesn't cover a row that's still being edited.) **Rule settled (SPEC rev. 30):** a paste of only line breaks or whitespace inserts nothing; the title is unchanged. Implemented with the titled-row paste item above; still check on a device that the field shows no stray line and the next letter creates no task (the `@State` reset from fix B should cover it).
     - [ ] Kill the app while editing a new empty row, then relaunch: does an empty task survive? (Autosave and `saveOrDiscard` can write unsaved empty rows.) Decide if it needs handling.
     - [ ] Bottom padding so ⊕ never covers the last row is in place; recheck once list insets match the mockup (ROW-01)
-- [ ] **HOME-13 · Quick add destination** — On Current, new tasks go to the bottom of Next with an "Added to Next · Show" toast. On Next/Later, to the bottom of that list. (§9.4)
-  - Line breaks in a started or finished Current row (moved from HOME-12, 2026-12-14): extra tasks from a multi-line paste go to the bottom of Next, with no focus jump and the toast "Added N to Next · Show" (as ⊕ on Current). Every pasted line goes there, since Current rows always have a title (SPEC rev. 30, item 8). Return anywhere in such a row just ends editing. *Observe in testing.* (§9.4 item 8, decision 58)
+- [ ] **HOME-13 · Quick add destination** — Where ⊕ and line breaks put new tasks once Home has sections. (§9.4; SPEC rev. 34, decision 11 superseded, decision 58 revised)
+  - ⊕ on **Home**: the inline row is created at the **top of Home's Next section**, editing, scrolled into view if needed. No toast. ⊕ on the **Next screen** adds to the bottom; **Later** is unchanged (bottom).
+  - Return or a multi-line paste in an **In progress or Finished** row: the new tasks go to the **top of Home's Next section**. Focus goes to the new row, or to the last pasted task. Replaces "Return ends editing" and the "Added N to Next · Show" toast (rev. 30). Every pasted line becomes a task, since Current rows always have a title.
+  - Unchanged: Return or paste in a **Next** row adds directly below it; Return on an empty row ends adding.
+  - `applyLineBreaks` needs to know the edited row's list: today it always inserts below.
 
 ### Empty states
 - [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). Brand new uses the **ring** illustration (`EmptyCurrent`); the cards illustration stays on Next (decided 2026-11-29, may be revisited). At normal text sizes the content is centered on the whole screen, as mocked (an overlay). The arrow is HOME-17; the accessibility-size layout is HOME-16. *Waiting on design:* whether there's an "all done" state (§12). (§9.9; mockups pp. 13–17 in `Design/Velocity-Design-Mockups.pdf`)
+  - Rev. 34 (2026-12-16), with sections: the full-screen empty state is only for **no tasks at all**. In progress empty but Next has tasks: a dashed card, "Nothing in progress · Tap Start on a task below". Next empty: keep the header plus a gray "Nothing up next." line. Finished is hidden when empty.
   - Tests:
     - [ ] A pure function picks the empty state from the task counts; one parameterized case per state
 - [ ] **HOME-16 · Empty state at accessibility sizes** — At accessibility text sizes, the home empty state sits directly below the title, top-aligned with normal section spacing, and scrolls if needed (the arrow is already hidden at these sizes). (§9.9, decision 53)
@@ -154,7 +161,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 ## 2. Next list (full backlog)
 
 - [ ] **NEXT-01 · Next screen** — Large "Next" title, subtitle with velocity ("Planned by your velocity of 14 pts / week"), ⊕ add button. The second screen to use ⊕: extract it from `HomeView` into a shared view here (also used by Later). (§9.3)
-- [ ] **NEXT-02 · Iteration groups** — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3)
+- [ ] **NEXT-02 · Iteration groups** — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3) Rev. 34: while a row is being edited, group boundaries stay put (header points update live); they're recalculated when editing ends, with the normal reorder animation.
 - [ ] **NEXT-03 · Group headers & capacity bar** — Each group shows its date range, "planned / capacity" points and a thin blue capacity bar. (§5.3)
 - [ ] **NEXT-04 · Next rows** — Start pill on the left, title, meta line (pips, Focus tag, due date), ⓘ. (§9.3)
 - [ ] **NEXT-05 · Drag to reorder** — Reprioritize by drag and drop; groups recompute live. (§3.3) A reorder drag ends inline editing **on drop** (SPEC rev. 33, decision 63 revised; was "on drag start" in rev. 31/32). New keys come from `SortKey.between` (HOME-12), with FND-14's rebalance.
