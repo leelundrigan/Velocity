@@ -19,6 +19,12 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **FND-03 · Task fields** — Title, description (property named `details`), estimate (1–4, default Quick), due date, optional due time, focus mode, frozen flag, sort index (`sortIndex`), created date. (§3.1)
 - [ ] **FND-04 · State changes & history** — Every lifecycle change (unstarted / started / finished) is recorded as an append-only `TaskStateChange` with a timestamp. Tasks can move freely between states. (§3.2)
 - [ ] **FND-05 · Derived list membership** — Compute which list a task is in (Current, Next, Later, Done) from its state, frozen flag and finish date, never from a stored field. (§3.3)
+  - Progress (`7a9e1e5`): `TaskList` (`inProgress`, `finished`, `next`, `later`) and `TaskItem.list`, computed from `state` and `isFrozen`. A `switch` on `state`, so a new state won't compile until it's mapped. Not `CaseIterable`: the case order means nothing, and each screen orders its own sections.
+  - Where a task **belongs** (`list`) is separate from where it's **shown**. The view keeps tasks in their previous section for a while (HOME-10 finished rows, HOME-05 editing).
+  - Not yet: **Done**. `.finished` covers every finished task for now. Splitting Done (finished in a past iteration) from Current's Finished needs the current iteration's start, which isn't a property of the task (FND-07).
+  - Tests:
+    - [x] All six `state` × `isFrozen` combinations (`TaskItemTests.taskBelongsToList`). For a frozen started or finished task (shouldn't happen: freezing unstarts, §3.4), the state wins. Mutation-checked: checking `isFrozen` first fails only those two rows.
+    - [ ] Done vs Finished by finish date and iteration start (with FND-07)
 - [ ] **FND-06 · Sort keys for ordering** — Use fractional / lexicographic sort keys so reordering works without renumbering and won't conflict across devices. (§11)
 - [ ] **FND-07 · Iterations** — Weekly iterations, Sunday 00:00 → Saturday 23:59 local time, computed from the calendar. Rollover runs on launch / foreground and catches up on missed weeks. (§4)
 - [ ] **FND-08 · Velocity calculation** — Average points finished over the last 3 completed iterations (default 10 until there's history; first partial week excluded). A task counts in the iteration it was *most recently* finished. (§5.1–5.2)
