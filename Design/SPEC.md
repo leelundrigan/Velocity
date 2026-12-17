@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-17 (rev. 43)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-17 (rev. 44)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -439,6 +439,8 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - The inline quick-add row has no swipe or menu while it's being edited.
   - Every move and delete shows the undo toast (§3.4).
 - **Drag & drop** reordering in Next, Later and Current's "In progress". **Only within a section:** rows can't be dragged between In progress and Next (either way), and Finished rows can't be dragged. Start and Unstart are the only ways to move between them, as in Pivotal Tracker.
+  - **Known limitation (iOS 27, device-tested 2026-12-17):** `List` reordering can't confine a drag to its section, so while dragging an In progress row the drop gap can also open between Next rows (and the reverse). Such a drop is **rejected**: both sections redraw and the row returns to its original place almost at once; nothing is saved. A **`.warning` haptic** (`.sensoryFeedback(.warning, …)`) plays on the rejected drop, so the bounce-back reads as "not allowed" (a soft impact was too subtle to notice on device).
+  - Possible later alternative, only if testing finds the bounce-back confusing: build Home as a `ScrollView` with one stack per section (real per-section drags, but list behavior such as insets, separators and swipe actions must be rebuilt).
 - **Next:** iteration group headers (§5.3).
 - **Done:** iteration group headers, with points finished and total time per group.
 - **Add button:** floating blue ⊕ bottom-right on Current, Next and Later: a 58 pt circle, inset **16 pt** from the window's trailing and bottom **safe-area** edges (`Tokens.Spacing.addButtonInset`; never the system default `.padding()`). Scrolling lists reserve bottom space for it (button size + inset + 8 pt) so the last row is never hidden behind it.
@@ -768,7 +770,11 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 ### Decided (2026-12-17, Unstart in the menu)
 76. **"Move Back to Next" in the long-press menu of In progress rows** (Unstart): a faster route than opening the editor; top of Next, undo toast "Moved to Next · Undo"; VoiceOver custom action. Swipes unchanged; Finished rows unchanged.
 
+### Decided (2026-12-17, cross-section drop)
+77. **A drop into the other Home section is rejected with a bounce-back and a `.warning` haptic** (iOS 27 `List` can't keep the drag gap inside one section). Accepted as shipped; a ScrollView-per-section rebuild is deferred unless testing shows confusion.
+
 ### Still open
+- **Cross-section drag bounce-back (decision 77):** check in testing whether the gap opening in the other section, then the row returning, confuses people.
 - **Start without scrolling (decision 74):** gather feedback in testing on whether tasks leaving the screen on Start is disorienting.
 - **Navigation title on list screens:** show "Current" etc. in the navigation bar (large title collapsing to inline, week as `.navigationSubtitle`), or keep the title in the content with an untitled bar? Standard large titles use bold rather than our heavy weight unless the bar appearance is customized.
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.
