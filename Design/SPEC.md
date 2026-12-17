@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-17 (rev. 44)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-17 (rev. 45)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -475,6 +475,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - Build note: one shared paste function (pasted text → first title + extra titles, blank and whitespace-only lines dropped) serves task rows and to-do rows (§9.5 item 7).
 - **Empty rows are discarded:** if the row loses focus with an empty title, the task is deleted (no undo toast; nothing was entered). Checklist items in the editor follow the same rule (§9.5 item 7).
 - Defaults: estimate Quick, no due date, focus off, **unstarted**. New tasks are never started automatically.
+- **The editing row shows its meta line from the start**, with the **estimate pips at the default (Quick, ●○○○)**, so a new row looks like every other row and the estimate is visible before it's saved. Other meta items (due date, Focus) appear once set (via ⓘ).
 - **Where ⊕ adds:**
   - On **Home:** the new row goes to the **top of Home's Next section** (top of This week), editing, scrolled into view if needed (only when In progress is long). No toast: the row is on screen. Current only holds tasks the user has started.
   - On **Next:** bottom of Next (the backlog-planning screen), scrolled into view.
@@ -569,8 +570,9 @@ Like Reminders: a clean empty list with a **simple, playful illustration and an 
 - Empty states fade in and out (§8.5).
 
 **Home with sections** (the full-screen empty state is only for "no tasks at all"):
-- **In progress and Next both empty:** the full-screen empty state above (velocity card per the first-run variants).
-- **In progress empty, Next has tasks:** a dashed placeholder card in the In progress section, **"Nothing in progress · Tap Start on a task below"** (as in the "nothing started" Home mockup). No arrow.
+- **No tasks at all** (In progress, Finished and Next all empty): the full-screen empty state above (velocity card per the first-run variants). Finished tasks count: if there are any, Home shows its sections.
+- **Only Finished has tasks** (everything this iteration is done, nothing planned) *(proposed)*: velocity card, **In progress** with one gray line **"Nothing in progress."** (no dashed card, since there's nothing below to start), **Finished expanded**, and **Next** with **"Nothing up next."** (§9.1). Mockup: "Home · only Finished has tasks (proposal)".
+- **In progress empty, Next has tasks** (Finished may or may not have tasks): a dashed placeholder card in the In progress section, **"Nothing in progress · Tap Start on a task below"** (as in the "nothing started" Home mockup). No arrow.
 - **In progress has tasks, Next empty:** a **"Next"** section title (the only time it's shown) with one gray line **"Nothing up next."**, so ⊕ and Return have a visible place to add into.
 - **Finished:** hidden when empty.
 
@@ -748,7 +750,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 65. **Return or a multi-line paste in an In progress / Finished row** creates tasks at the top of Home's Next section, right below, instead of ending editing. New tasks thus jump ahead of planned work by default, like Unstart; one drag fixes it. Making Return end editing there was rejected (inconsistent with every other row).
 66. **Home's Next section shows two iterations** (This week, Next week, §5.3 grouping) with "See all (N more)"; "This week is full" when there's no capacity left. A fixed count (5 tasks) was considered and rejected as too little for planning.
 67. **Nothing leaves Home while editing:** shown rows stay, groups and the "See all" cut-off are recalculated when editing ends.
-68. **Home empty states by section:** full-screen state only when there are no tasks at all; dashed "Nothing in progress" card; "Nothing up next." line; Finished hidden when empty.
+68. **Home empty states by section:** full-screen state only when there are no tasks at all (Finished tasks count; §9.9 fixed in rev. 45 to match); dashed "Nothing in progress" card; "Nothing up next." line; Finished hidden when empty.
 69. **No dragging between sections:** reorder only within In progress and within Next; Finished rows aren't draggable; Start / Unstart move between them.
 
 ### Decided (2026-12-16, Home headers)
@@ -773,7 +775,11 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 ### Decided (2026-12-17, cross-section drop)
 77. **A drop into the other Home section is rejected with a bounce-back and a `.warning` haptic** (iOS 27 `List` can't keep the drag gap inside one section). Accepted as shipped; a ScrollView-per-section rebuild is deferred unless testing shows confusion.
 
+### Decided (2026-12-17, new-task row)
+78. **The new-task editing row shows the estimate pips (default Quick) from the start**, like any other row.
+
 ### Still open
+- **Home when only Finished has tasks** (proposed in §9.9): "Nothing in progress." line, Finished expanded, "Nothing up next." Confirm, or decide whether this should become a celebratory "all done" state (see Home empty-state choices).
 - **Cross-section drag bounce-back (decision 77):** check in testing whether the gap opening in the other section, then the row returning, confuses people.
 - **Start without scrolling (decision 74):** gather feedback in testing on whether tasks leaving the screen on Start is disorienting.
 - **Navigation title on list screens:** show "Current" etc. in the navigation bar (large title collapsing to inline, week as `.navigationSubtitle`), or keep the title in the content with an untitled bar? Standard large titles use bold rather than our heavy weight unless the bar appearance is customized.

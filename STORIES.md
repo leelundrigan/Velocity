@@ -94,6 +94,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - **Rev. 44 (2026-12-17, §9.3, decision 77):** the bounce-back and the `.warning` haptic are in SPEC as a known iOS 27 limitation. **Not to build:** Home as a ScrollView with one stack per section (might allow real per-section drags). Deferred; revisit only if user testing finds the bounce-back confusing (SPEC "Still open").
   - Progress (`332eefc`, 2026-12-17): Home shows In progress, Finished and Next as `List` sections, split by `HomeSections` (`Views/`, no SwiftUI). One `@Query` sorted by `HomeSections.order` (key, then `createdAt`), shared with the tests so the order is defined once; `HomeSections` keeps that order for In progress and Next, and sorts Finished by `finishedAt`, newest first (§3.3). Built per render as a computed property, not stored. In progress and Next are reorder collections (`TaskList` as `collectionID`); cross-section drops are rejected as above.
     - Not yet: the header (task count and points), holds (HOME-10, "nothing leaves Home while editing"), section headers and empty states (HOME-05, HOME-14).
+  - Rev. 45 (2026-12-17, shown in the mockups): when In progress is empty, its header shows the title only, with no "x tasks · y pts".
   - Tests (`HomeSectionsTests`):
     - [x] Each task lands in one section, in key order; Later is left out. Inserted out of key order and fetched with `HomeSections.order`, like `@Query`.
     - [x] Tied keys are ordered by `createdAt`. Checked with an in-memory stable sort: without the `createdAt` descriptor, the store returns ties in an order that changes between runs, so a fetch-based check passed by chance in one mutation run. Mutation-checked.
@@ -106,6 +107,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 ### Task row
 - [ ] **ROW-01 · Task row layout** — Card row: leading control, title (max 2 lines then "…"), meta line underneath, trailing ⓘ. Controls align with the first title line. (§9.3)
 - [ ] **ROW-02 · Meta line** — Estimate pips (1–4), due date, live elapsed time when started, Focus capsule. No checklist count. (§9.3)
+  - Rev. 45 (2026-12-17, decision 78): the **new-task editing row** (HOME-12) shows the meta line from the start, with the estimate pips at the default (Quick ●○○○). The other meta items appear once they're set.
 - [ ] **ROW-03 · Due-date indicator** — Gray normally; orange + clock icon when due today/tomorrow; red + "!" icon when overdue. Formats: "Today", "Today 4 PM", "Dec 1, 4 PM", "Overdue · Nov 25". (§9.3) Applies to Next rows too, including the red overdue state, not only orange due-soon (rev. 36: the mockups were missing it). The week strip's segment colours follow the same three states (NEXT-03), so share one due-state function.
 - [ ] **ROW-04 · ⓘ details button** — Opens the task editor sheet. (§9.5)
 
@@ -193,6 +195,8 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 ### Empty states
 - [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). Brand new uses the **ring** illustration (`EmptyCurrent`); the cards illustration stays on Next (decided 2026-11-29, may be revisited). At normal text sizes the content is centered on the whole screen, as mocked (an overlay). The arrow is HOME-17; the accessibility-size layout is HOME-16. *Waiting on design:* whether there's an "all done" state (§12). (§9.9; mockups pp. 13–17 in `Design/Velocity-Design-Mockups.pdf`)
   - Rev. 34 (2026-12-16), with sections: the full-screen empty state is only for **no tasks at all**. In progress empty but Next has tasks: a dashed card, "Nothing in progress · Tap Start on a task below". Next empty: keep the header plus a gray "Nothing up next." line. Finished is hidden when empty.
+  - Rev. 45 (2026-12-17): §9.9 now matches decision 68. The full-screen state shows only when **In progress, Finished and Next are all empty**. Later tasks don't count, so a Home with only frozen tasks shows the full-screen state (today's `tasks.isEmpty` check gets this wrong).
+    - *Waiting on design (proposal, not final):* when only Finished has tasks, show In progress with a gray "Nothing in progress." line (no dashed card), Finished expanded, and Next with "Nothing up next." Mockup: "Home · only Finished has tasks (proposal)".
   - Tests:
     - [ ] A pure function picks the empty state from the task counts; one parameterized case per state
 - [ ] **HOME-16 · Empty state at accessibility sizes** — At accessibility text sizes, the home empty state sits directly below the title, top-aligned with normal section spacing, and scrolls if needed (the arrow is already hidden at these sizes). (§9.9, decision 53)
