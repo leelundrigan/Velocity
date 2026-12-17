@@ -19,6 +19,15 @@ enum TaskEstimate: Int, Codable, CaseIterable, Identifiable {
     var points: Int { rawValue }
 }
 
+/// The list or section a task belongs to, derived from its state (SPEC §3.3).
+///
+/// Never saved: it's computed from `state` and `isFrozen` by ``TaskItem/list``.
+/// The order of the cases means nothing; each screen decides how to order its
+/// sections.
+enum TaskList {
+    case finished, inProgress, next, later
+}
+
 @Model final class TaskItem {
     var id: UUID = UUID()
     var title: String = ""
@@ -59,6 +68,27 @@ enum TaskEstimate: Int, Codable, CaseIterable, Identifiable {
     
     var hasTitle: Bool {
         !title.isBlank
+    }
+    
+    /// The list this task belongs to, from its own properties only:
+    ///
+    /// - Started → In progress, finished → Finished (both in Current).
+    /// - Unstarted → Next, or Later when frozen.
+    ///
+    /// `isFrozen` only matters for unstarted tasks: freezing a started task
+    /// unstarts it (SPEC §3.4), so a frozen started or finished task shouldn't
+    /// exist. If one does, its state wins.
+    ///
+    /// - Note: This is where the task *belongs*, which isn't always where it's
+    ///   *shown*. A screen can keep a task in its previous section for a while:
+    ///   a finished row stays in place until the user leaves the screen
+    ///   (HOME-10), and nothing leaves Home while editing (HOME-05).
+    var list: TaskList {
+        switch state {
+        case .started:   .inProgress
+        case .finished:  .finished
+        case .unstarted: isFrozen ? .later : .next
+        }
     }
     
     init(sortIndex: Double) {

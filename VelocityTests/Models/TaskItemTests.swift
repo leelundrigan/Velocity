@@ -104,4 +104,19 @@ struct TaskItemTests {
         let latestStateChange = try #require(stateChanges.last)
         #expect(latestStateChange.to == task.state)
     }
+    
+    @Test(arguments: [
+        (.started,   false, .inProgress),
+        (.started,   true,  .inProgress), // shouldn't happen: state wins
+        (.finished,  false, .finished),
+        (.finished,  true,  .finished),   // shouldn't happen: state wins
+        (.unstarted, true,  .later),
+        (.unstarted, false, .next),
+    ] as [(TaskState, Bool, TaskList)])
+    func taskBelongsToList(state: TaskState, frozen: Bool, expected: TaskList) {
+        let task = TaskItemFactory.make(in: context)
+        task.transition(to: state, at: TestDates.reference)
+        task.isFrozen = frozen
+        #expect(task.list == expected)
+    }
 }
