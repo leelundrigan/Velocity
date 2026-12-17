@@ -327,4 +327,33 @@ struct TaskStore {
         }
         if modelContext.hasChanges { try modelContext.save() }
     }
+    
+    /// Starts `task`: it moves to the bottom of In progress (HOME-08, SPEC §3.4).
+    ///
+    /// `task` gets a key after every task (``nextSortIndex()``), not just after the
+    /// started ones. Sections are filters over one global key order, so a key above
+    /// everything is also above every started task, and it can't collide with
+    /// another task's key. The state change is recorded through
+    /// ``TaskItem/transition(to:at:)``.
+    ///
+    /// A task that's already started is left where it is: no new key, no history
+    /// entry, no save.
+    ///
+    /// - Important: Like ``move(_:before:)``, this saves right away, so `@Query`
+    ///   moves the row into In progress as soon as Start is tapped. `save()` writes
+    ///   every pending change in the context, not just `task`.
+    ///
+    /// - Parameters:
+    ///   - task: The task to start.
+    ///   - date: When it was started, recorded as the history entry's `changedAt`.
+    /// - Throws: A fetch or save error.
+    func start(_ task: TaskItem, at date: Date = .now) throws {
+        guard task.state != .started else { return }
+
+        task.sortIndex = try nextSortIndex()
+        task.transition(to: .started, at: date)
+        
+        // No hasChanges check: past the guard, transition always changes state.
+        try modelContext.save()
+    }
 }

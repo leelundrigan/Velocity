@@ -405,4 +405,55 @@ struct TaskStoreTests {
         #expect([above, target].map(\.sortIndex) == [0, 1])
         #expect(!context.hasChanges)   // the renumbering is saved with the move
     }
+    
+    // Tasks A, B, C are added in that order (keys 0, 1, 2). `started` are started
+    // before the test calls `start`; `expected` is In progress (started tasks by key) afterwards.
+    @Test(arguments: [
+        (["A", "C"], "B", ["A", "C", "B"]),   // between started tasks → moves to the bottom
+        (["B", "C"], "A", ["B", "C", "A"]),   // above every started task → moves to the bottom
+        (["A", "B"], "C", ["A", "B", "C"]),   // already below every started task → stays last
+        ([],         "A", ["A"]),             // nothing started yet → the only one
+        (["A"],      "C", ["A", "C"]),        // an unstarted task (B) sits between → C mustn't take B's key
+    ] as [([String], String, [String])])
+    func startPutsTaskAtBottomOfInProgress(started: [String], start: String, expected: [String]) throws {
+        let tasks = try addTasksABC()
+        // Set up with `transition` directly, so the setup doesn't depend on `start`.
+        for (index, title) in started.enumerated() {
+            try #require(tasks[title]).transition(to: .started, at: TestDates.minutes(Double(index)))
+        }
+
+        try taskStore.start(try #require(tasks[start]))
+
+        // In progress: the started tasks in list order. Compare titles, not states:
+        // every started task has the same state, so states can't show the order.
+        let inProgress = try tasksInOrder().filter { $0.state == .started }.map(\.title)
+        #expect(inProgress == expected)
+
+        // Keys are global (sections are filters), so they must stay unique across
+        // every task, not just within In progress. A duplicate would surface later,
+        // e.g. when Unstart puts two tasks with the same key back into Next.
+        let keys = try tasksInOrder().map(\.sortIndex)
+        #expect(Set(keys).count == keys.count)
+
+        #expect(!context.hasChanges)   // saved, so the sections update as the task starts
+    }
+    
+    @Test
+    func startOnAStartedTaskDoesNothing() throws {
+        let task = try taskStore.addTask()
+        let sortIndex = task.sortIndex
+        
+        task.transition(to: .started, at: TestDates.minutes(0.0))
+        try context.save()
+        
+        let pending = try taskStore.addTask()
+        
+        try taskStore.start(task)
+        
+        #expect(context.hasChanges) // the pending task wasn't saved
+
+        #expect(task.state == .started)
+        #expect(task.sortIndex == sortIndex)
+        #expect(try #require(task.stateChanges).count == 1)
+    }
 }
