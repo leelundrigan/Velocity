@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-17 (rev. 42)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-17 (rev. 43)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -135,7 +135,7 @@ Which list a task lives in is **derived from its state**, so a task can never be
 | Thaw | Later → Next | **Bottom** of Next |
 | Iteration ends | Current "Finished" → Done | Grouped under the iteration just ended |
 
-Every move shows an **undo toast** ("Moved to Later · Undo") for about 4 seconds. No confirmation dialogs. **Exception, Start** (the most frequent move): the toast **"Started · Undo"** appears only when the user can't see where the task landed: on Home when In progress is scrolled off screen, and always on the Next screen (§8.5). When the landing spot is visible, the glide is the confirmation and Unstart is on the row.
+Every move shows an **undo toast** ("Moved to Later · Undo") for about 4 seconds. No confirmation dialogs. **Exception, Start** (the most frequent move): the toast **"Started · Undo"** appears only when the user can't see where the task landed: on Home when In progress is scrolled off screen, and always on the Next screen (§8.5). When the landing spot is visible, the glide is the confirmation; a mistaken Start is reversed with Unstart in the editor's Status control (§9.5).
 
 ---
 
@@ -418,7 +418,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
     - **Formats:** "Today" / "Tomorrow" / "Dec 1" (date only) · "Today 4 PM" / "Tomorrow 9 AM" / "Dec 1, 4 PM" (with time) · "Overdue · Nov 25" once late.
     - **When it's overdue:** date only → after the end of that day (midnight); with a time → at that exact time.
   - **Trailing ⓘ button** → opens the task editor
-- **Row actions (Reminders-style).** Start, Finish and Reopen live only on the row's leading control. Swipes and the long-press menu cover four actions: **Edit, Delete, Focus, Move to Later / Next**. Everything else (Unstart, status, estimate, reordering by position) is in the editor or by drag.
+- **Row actions (Reminders-style).** Start, Finish and Reopen live only on the row's leading control. Swipes and the long-press menu cover four actions: **Edit, Delete, Focus, Move to Later / Next**, plus **Move Back to Next** (Unstart) in the long-press menu of In progress rows only. Everything else (status, estimate, reordering by position) is in the editor or by drag.
   - **Swipe left (trailing)** reveals buttons, outermost edge first:
 
     | List / section | Delete | Move | Focus | Edit |
@@ -434,7 +434,8 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
     - Finished rows have no move action (freezing applies only to unstarted and started tasks, §3.4).
     - Focus opens the Focus screen, or returns to the running session (§7.1).
   - **Swipe right (leading):** no actions.
-  - **Long-press context menu:** the same actions as the swipe for that row, in this order: **Edit Details…** · **Start Focus Session** / **Return to Focus Session** (Current focus tasks only) · **Move to Later** / **Move to Next** · **Delete** (red, in its own section at the bottom). Actions only, no task preview.
+  - **Long-press context menu:** the same actions as the swipe for that row, in this order: **Edit Details…** · **Start Focus Session** / **Return to Focus Session** (Current focus tasks only) · **Move Back to Next** (In progress rows only) · **Move to Later** / **Move to Next** · **Delete** (red, in its own section at the bottom). Actions only, no task preview.
+    - **Move Back to Next** is Unstart, a quicker route than the editor's Status control: symbol `arrow.uturn.backward`; the task goes to the **top** of Next (decision 2) with the usual glide (reverse of Start, §8.5); undo toast **"Moved to Next · Undo"**, which retracts the history entry (decision 75). Also offered as a VoiceOver custom action on the row. Not added to swipes. Plain wording rather than "Unstart" (§1 principles).
   - The inline quick-add row has no swipe or menu while it's being edited.
   - Every move and delete shows the undo toast (§3.4).
 - **Drag & drop** reordering in Next, Later and Current's "In progress". **Only within a section:** rows can't be dragged between In progress and Next (either way), and Finished rows can't be dragged. Start and Unstart are the only ways to move between them, as in Pivotal Tracker.
@@ -763,6 +764,9 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 
 ### Decided (2026-12-17, undo and state history)
 75. **Undo from a toast retracts the action:** the state-history entry it created is deleted and the task's position restored, so history and time totals stay clean (no seconds of fake work per mis-tap, no brief velocity bump from a mistaken Finish). Real changes (Unstart later, editor status) are always appended. Deletes only if the entry is still the task's latest, otherwise appends a reversing entry. Applies to Start, Finish, Unstart, Reopen, Freeze, Thaw. Rejected: appending a reversing entry for every undo (strict append-only but records mis-taps as work).
+
+### Decided (2026-12-17, Unstart in the menu)
+76. **"Move Back to Next" in the long-press menu of In progress rows** (Unstart): a faster route than opening the editor; top of Next, undo toast "Moved to Next · Undo"; VoiceOver custom action. Swipes unchanged; Finished rows unchanged.
 
 ### Still open
 - **Start without scrolling (decision 74):** gather feedback in testing on whether tasks leaving the screen on Start is disorienting.

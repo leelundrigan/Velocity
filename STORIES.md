@@ -334,6 +334,11 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **X-03 · Dynamic Type** — All text scales; titles allow ~4 lines at accessibility sizes. (§10)
 - [ ] **X-04 · Reduce Motion** — Glides and pulses replaced by cross-fades or static states. (§8.5, §10)
 - [ ] **X-05 · Long-press menu** — Mirrors the row's swipe actions: Edit Details… · Start / Return to Focus Session (Current focus tasks) · Move to Later (Move to Next in Later) · Delete (red, own section). Actions only, no preview. (§9.3)
+  - Rev. 43 (2026-12-17, decision 76): **In progress rows only** get **"Move Back to Next"** (`arrow.uturn.backward`). Order there: Edit Details… · Start / Return to Focus Session (focus tasks) · Move Back to Next · Move to Later · Delete (red, own section).
+    - Behaviour = Unstart: the task goes to the **top of Next** with the reverse of the Start glide (HOME-09). Toast "Moved to Next · Undo"; Undo retracts the history entry and restores the key (FND-11, decision 75).
+    - Also a VoiceOver custom action on In progress rows (X-02).
+    - Unchanged: swipes, Finished rows, and the editor's Status control (still the other way to Unstart).
+    - Needs a `TaskStore.unstart` that lands the task at the top of Next, shared with Unstart from the editor.
 - [ ] **X-06 · Swipe actions** — Swipe left reveals, outermost first: Delete (red) · Move to Later / Move to Next (gray; not on finished rows) · Focus (indigo; Current focus tasks only) · Edit (blue ⓘ). No swipe-right actions; full swipe off; moves and deletes show the undo toast. (§9.3)
 - [ ] **X-07 · Adaptive layout (landscape & iPhone Duo)** — Every screen adapts to its window size, never to a device or orientation check, including windows that change size while the app runs (folding, unfolding). (§9.11, decisions 47–50)
   - Wide windows: content sits in a centered column, max ~640 pt; narrower windows use full width with 16 pt margins. ⊕ stays in the window's bottom-trailing corner (safe area), not the column's. Side menu stays slide-over in Phase 1. (Mock: "Home · iPhone Duo unfolded, landscape")
