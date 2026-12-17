@@ -31,6 +31,8 @@ enum Tokens {
         static let pillVertical: CGFloat = 5
         /// Gap between segments of the week strip under group headers (SPEC §5.3 item 6).
         static let weekStripGap: CGFloat = 3
+        /// Smallest gap the week strip shrinks to when a week has many tasks.
+        static let weekStripGapMin: CGFloat = 1
     }
 
     enum Size {
@@ -45,6 +47,8 @@ enum Tokens {
         static let focusRingStroke: CGFloat = 12
         /// Week strip under group headers: one segment per task, width ∝ points (SPEC §5.3 item 6).
         static let weekStripHeight: CGFloat = 4
+        /// Narrowest a week-strip segment may get; below this, adjacent gray segments merge (red/orange never do).
+        static let weekStripMinSegment: CGFloat = 3
         static let titleLineLimit = 2          // ~4 at accessibility sizes
     }
 

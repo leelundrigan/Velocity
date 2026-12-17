@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 38)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 40)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -183,6 +183,16 @@ Like Pivotal Tracker, **Next** is divided into upcoming iterations using velocit
    - **No blue:** blue means "tappable" (§8.2), and the strip is not interactive.
    - **Decorative for VoiceOver:** the strip is hidden; its information goes in the group header's label (§10).
    - **Motion (§8.5):** segments are keyed by task, so the strip changes with the list. See "Week strip" in §8.5.
+   - **Segment widths** (build note):
+     - The full strip width always stands for the group's **capacity**, so a point has the same width within a strip. Segments: the group's tasks in list order, plus one **spare** segment of `capacity − planned` points if that's above 0.
+     - `available = stripWidth − gap × (n − 1)` (n = number of segments); `width = available × points / max(capacity, planned)`.
+     - Example: strip ≈ 350 pt, 13 tasks + spare, 30 / 32 pts → available 311 pt, ≈ 9.7 pt per point; a 4-pt task ≈ 39 pt.
+     - **Crowded weeks**, applied in order and only when needed: (1) **shrink the gap**: `gap = clamp(available / n × 0.3, 1…3)` (`Tokens.Spacing.weekStripGap` is the maximum, `weekStripGapMin` the minimum); (2) **minimum segment width** `Tokens.Size.weekStripMinSegment` (3 pt); (3) if segments would still fall below it, **merge runs of adjacent gray segments** into one; red and orange segments are never merged, so warnings always survive.
+       - **How a merged run is drawn:** every task keeps its own view (keyed by `task.id`). The **first** segment of the run gets the run's combined width; the others get **width 0 and no gap**, placed at the run's start, so they take no space. Merging and unmerging then animate as ordinary width changes. (Gaps are counted only between visible segments: n in the formula = visible segments.)
+       - **The spare segment** is a segment like the others: it counts in n, gets a gap before it, gets the 3 pt minimum when it's above 0 points, and is keyed by a fixed ID (e.g. `"spare"`). It **never merges** with gray task segments: different meaning (unplanned room, not tasks) and different color (`ControlTrack`).
+       - **Last resort** (red/orange segments alone don't fit at 3 pt with 1 pt gaps, roughly 85+ overdue or due-soon tasks in one week, so practically unreachable): don't clip. Drop the minimum and shrink all segments equally, then the gaps to 0 if needed. Every warning stays visible, just thinner.
+     - **Pixel snapping:** round widths to `1 / displayScale` and give leftover pixels to the largest segments first, so gaps stay even (also during animations).
+     - **SwiftUI:** a small custom `Layout` (`WeekStripLayout`) that reads each segment's points as a layout value and does the math above in `placeSubviews` with the proposed width; each segment a `Capsule()` with `.id(task.id)` so the §8.5 animations come for free. (`HStack` can't distribute by weight; a `GeometryReader` with precomputed widths also works but animates less cleanly.)
    - *Why:* a plain planned/capacity bar was mocked first and dropped; grouping fills each week by definition, so it was nearly always full and looked like progress (which the Current ring already shows).
 
 Current is **not** split into groups.
