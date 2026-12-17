@@ -5,6 +5,7 @@
 //  Created by Lee Lundrigan on 12/1/26.
 //
 
+import Foundation
 import SwiftData
 import Testing
 @testable import Velocity
@@ -42,5 +43,65 @@ struct TaskItemTests {
     func hasTitle(_ title: String) {
         let task = TaskItemFactory.make(in: context, title: title)
         #expect(task.hasTitle)
+    }
+    
+    @Test
+    func transitionRecordsOneStateChange() throws {
+        let task = TaskItemFactory.make(in: context)
+        let now = TestDates.reference
+
+        task.transition(to: .started, at: now)
+
+        #expect(task.state == .started)
+        #expect(task.stateChanges?.count == 1)
+
+        let taskStateChanges = try context.fetch(FetchDescriptor<TaskStateChange>())
+        #expect(taskStateChanges.count == 1)
+
+        let stateChange = try #require(task.stateChanges?.first)
+        #expect(stateChange.task?.id == task.id)
+        #expect(stateChange.from == .unstarted)
+        #expect(stateChange.to == .started)
+        #expect(stateChange.changedAt == now)
+    }
+    
+    @Test
+    func transitionToCurrentStateDoesNothing() throws {
+        let task = TaskItemFactory.make(in: context)
+        let now = TestDates.reference
+
+        task.transition(to: .unstarted, at: now)
+        #expect(task.state == .unstarted)
+        #expect(task.stateChanges?.count == 0)
+
+        let taskStateChanges = try context.fetch(FetchDescriptor<TaskStateChange>())
+        #expect(taskStateChanges.count == 0)
+    }
+
+    /// After any sequence of transitions, `state` equals the `to` of the latest
+    /// history entry, and repeated states add no entry.
+    @Test(arguments: [
+        // Each step is one `transition(to:)` call, applied in order to a new (unstarted) task.
+        // The expected history is the `to` of each recorded entry, oldest first.
+        ([.started],                                   [.started]),                          // Start
+        ([.started, .finished],                        [.started, .finished]),               // Start, then Finish
+        ([.started, .finished, .started],              [.started, .finished, .started]),     // Reopen
+        ([.started, .unstarted],                       [.started, .unstarted]),              // Unstart
+        ([.started, .started],                         [.started]),                          // Repeated state: skipped by the guard
+        ([.started, .finished, .finished, .unstarted], [.started, .finished, .unstarted]),   // Repeated state mid-sequence
+    ] as [([TaskState], [TaskState])])
+    func stateMatchesLatestHistoryEntry(steps: [TaskState], expectedHistory: [TaskState]) throws {
+        let task = TaskItemFactory.make(in: context)
+
+        for (index,step) in steps.enumerated() {
+            task.transition(to: step, at: TestDates.minutes(Double(index)))
+        }
+        #expect(task.state == steps.last)
+
+        let stateChanges = task.orderedStateChanges
+        #expect(stateChanges.map { $0.to } == expectedHistory)
+
+        let latestStateChange = try #require(stateChanges.last)
+        #expect(latestStateChange.to == task.state)
     }
 }

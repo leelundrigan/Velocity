@@ -87,9 +87,9 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **HOME-07 · Finish animation, haptic & sound** — Check pops in green and draws, success haptic, short click sound. The row stays in place until the user leaves the screen. (§8.5, §8.6)
 - [ ] **HOME-08 · Start pill (Next rows)** — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3) A started task lands at the **bottom of In progress** (§3.4). Built in the order in "Up next": the model first, then the sections, then the pill.
   - Tests:
-    - [ ] `transition(to:at:)` records one `TaskStateChange` with the right `from`, `to` and the injected `changedAt`
-    - [ ] Transitioning to the current state does nothing (no new history entry)
-    - [ ] Invariant: after a sequence of transitions, `state` equals the latest history entry's `to`
+    - [x] `transition(to:at:)` records one `TaskStateChange` with the right `from`, `to` and the injected `changedAt` (`TaskItemTests.transitionRecordsOneStateChange`; also checks the change is in the context, though `transition` never calls `insert`). Mutation-checked (2026-12-16): swapping `from` and `to` fails it.
+    - [x] Transitioning to the current state does nothing (no new history entry) (`TaskItemTests.transitionToCurrentStateDoesNothing`). Mutation-checked: removing the `guard` fails it.
+    - [x] Invariant: after a sequence of transitions, `state` equals the latest history entry's `to` (`TaskItemTests.stateMatchesLatestHistoryEntry`, 6 sequences incl. Reopen, Unstart and repeated states; checks the whole history through `orderedStateChanges`, not times). Mutation-checked: setting `state` before creating the entry (wrong `from`) is caught by `transitionRecordsOneStateChange`, not by this test.
 - [ ] **HOME-09 · Start animation** — The started row lifts, glides from Next to the bottom of In progress (~0.5 s), and neighbors slide to fill the gap. Respects Reduce Motion. (§8.5)
 - [ ] **HOME-10 · Settle finished tasks** — Finished rows move into the Finished group when the user leaves the screen (switching lists, backgrounding, opening Finished). (§8.5)
 - [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
