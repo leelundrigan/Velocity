@@ -18,6 +18,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] Schema smoke test: an in-memory `ModelContainer` with all six models builds, and a `TaskItem` can be inserted and fetched
 - [ ] **FND-03 · Task fields** — Title, description (property named `details`), estimate (1–4, default Quick), due date, optional due time, focus mode, frozen flag, sort index (`sortIndex`), created date. (§3.1)
 - [ ] **FND-04 · State changes & history** — Every lifecycle change (unstarted / started / finished) is recorded as an append-only `TaskStateChange` with a timestamp. Tasks can move freely between states. (§3.2)
+  - **One exception to append-only** (rev. 42, 2026-12-17, decision 75): **Undo from a toast retracts the action.** It deletes the `TaskStateChange` the action created and restores the previous `sortIndex`, so history and time totals look as if the action never happened. Only if that entry is still the task's latest; otherwise Undo appends a reversing entry. Every other change, including Unstart from the row and status changes in the editor, stays append-only. See FND-11.
 - [ ] **FND-05 · Derived list membership** — Compute which list a task is in (Current, Next, Later, Done) from its state, frozen flag and finish date, never from a stored field. (§3.3)
   - Progress (`7a9e1e5`): `TaskList` (`inProgress`, `finished`, `next`, `later`) and `TaskItem.list`, computed from `state` and `isFrozen`. A `switch` on `state`, so a new state won't compile until it's mapped. Not `CaseIterable`: the case order means nothing, and each screen orders its own sections.
   - Where a task **belongs** (`list`) is separate from where it's **shown**. The view keeps tasks in their previous section for a while (HOME-10 finished rows, HOME-05 editing).
@@ -35,6 +36,12 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] Semantic color sets checked against §8.2: Action, Success, Focus, DueSoon and Danger reference system colors; only the Component sets use fixed values (§8.2, rev. 17)
     - [x] §8.3 weights reconciled with the mockups: screen and section titles heavy, row titles semibold, body and meta regular, editor headers semibold; matches `DesignTokens.swift` (§8.3, rev. 17)
 - [ ] **FND-11 · Undo** — A shared undo mechanism plus a toast ("Moved to Later · Undo", 4 s) for every move, state change and delete. No confirmation dialogs. (§1, §3.4)
+  - Rev. 42 (2026-12-17, §3.2, §6, §11, decision 75): **Undo of a state change retracts it.** Applies to every state-changing toast: Start, Finish, Unstart, Reopen, Freeze, Thaw.
+    - The toast's undo closure keeps the **ID of the `TaskStateChange` the action created** and the **previous `sortIndex`**, and restores exactly those: delete that entry, put the key back. Syncs as an ordinary CloudKit delete.
+    - Safety condition: delete only if that entry is still the task's latest history entry. Otherwise append a reversing entry.
+    - Undoing a Finish takes the points back off the velocity ring; the one-time celebration doesn't replay for the same crossing. Undoing an Unstart restores one continuous started period.
+    - Each new toast replaces the previous one; Undo reverses only the latest (HOME-09).
+    - Tests: retracting removes exactly the created entry and restores state and key; the reversing entry is appended when the entry is no longer the latest; time totals unchanged after a retracted Start.
 - [x] **FND-12 · Asset catalog & app icon** — Colors, illustrations, the app icon (light, dark and tinted, from `Design/icon-source-svg`), the side-menu mark and the sounds, all imported into `Assets.xcassets`. (§8.1, `Design/README.md`)
 - [x] **FND-13 · Launch screen** — `UILaunchScreen` in `Info.plist` using the `LaunchBackground` color and `LaunchMark` image, verified in light and dark mode. (§9.10, `Design/README.md`)
 - [x] **FND-14 · Rebalance sort keys** — When there's no room left between two `sortIndex` values, renumber the tasks 0…n in their current order, then insert. On demand only, never at launch (FND-06). Midpoint inserts halve the gap each time, so about 50 inserts in the same spot (Return or paste mid-list, HOME-12; drag and drop, NEXT-05) leave no room: `SortKey.between` throws `noRoom`. Rebalancing restores the gaps, unlike falling back to the end of the list, which would send every later insert in that spot to the bottom. Deferred from HOME-12 (2026-12-12); done 2026-12-16, before NEXT-05.
@@ -100,6 +107,16 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] Starting an already-started task does nothing: same key, no history entry, no save (`TaskStoreTests.startOnAStartedTaskDoesNothing`). Mutation-checked: removing the guard changes the key and saves a pending change.
   - Progress: step 1 (the model) done (`1bb3679`). Next: step 2, the sections. Note for step 2: Unstart, ⊕ on Home, and line breaks in In progress/Finished rows all land at the **top of Next** (SPEC §3.4, decisions 2, 64, 65).
 - [ ] **HOME-09 · Start animation** — The started row lifts, glides from Next to the bottom of In progress (~0.5 s), and neighbors slide to fill the gap. Respects Reduce Motion. (§8.5)
+  - Rev. 41 (2026-12-17, §3.4, §8.5, decision 74): **Start never scrolls the view.**
+    - Home, In progress visible: the row glides to the bottom of In progress; no toast.
+    - Home, In progress off screen: the row lifts and glides up past the top edge; the view stays put. Toast "Started · Undo" (~4 s, `Tokens.Motion.undoToastSeconds`).
+    - Next screen: the same lift, then the row slides up a short way and fades out (~0.4 s) while the rows below close the gap. The week strip and group headers update. Toast every time.
+    - Toast: each Start replaces the previous toast; Undo reverses only the latest. Undo returns the task to its **old position** in Next (Home: glides back down into view; Next screen: fades back in), so Undo isn't Unstart (which goes to the top of Next): the old key has to be kept. Undo also deletes the `started` history entry (rev. 42, FND-11).
+    - Mis-tap guard: taps on Start pills are ignored while rows move after a Start (~0.4 s).
+    - Reduce Motion: fade out of Next instead of the glide or slide; same toast rules.
+    - VoiceOver: always post "Started. Moved to In progress." (`AccessibilityNotification.Announcement`).
+    - To check in user testing: whether tasks leaving the screen on Start feel disorienting.
+  - Device check (2026-12-17, the pill wired early, before step 3): the row animates into In progress and the view stays put, so a low row glides out of view. Matches rev. 41; the toast isn't built yet.
 - [ ] **HOME-10 · Settle finished tasks** — Finished rows move into the Finished group when the user leaves the screen (switching lists, backgrounding, opening Finished). (§8.5)
 - [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 

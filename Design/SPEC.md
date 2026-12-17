@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 40)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-17 (rev. 42)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -103,6 +103,10 @@ unstarted ──Start──▶ started ──Finish──▶ finished
 ```
 
 - A task can move freely between any states. Every change is recorded in **state history** with a timestamp. Users can change their minds (un-start something they're not ready for, reopen something that wasn't really done) without friction; the app deals with the consequences when computing velocity (§5).
+- **State change vs. undo.** A state change is something the user meant to do, so it's always **appended** to history (Unstart twenty minutes after Start records both, and the time between is real). **Undo from a toast is a correction** ("I didn't mean that"): it **retracts** the action. It deletes the state-history entry that action created and restores the task's previous position, as if the action never happened. This is the one exception to append-only history.
+  - Applies to every undo toast that changes state: **Start, Finish, Unstart, Reopen, Freeze, Thaw**. Undoing a Finish takes the points back off the velocity ring (no second celebration later in the iteration for the same crossing; the one-time rule in §8.7 still holds). Undoing an Unstart restores one continuous started period, as if the clock never stopped.
+  - **Safety condition:** undo deletes the entry only if it's still the task's **latest** state-history entry. If anything else changed the task's state in between, undo appends a reversing entry instead.
+  - Editor status changes are drafts (decision 32): Cancel means they're never recorded, so they need no retraction.
 - There are exactly **three lifecycle states**. There is no "paused" task state. **Paused** exists only as a state of the pomodoro timer (§7).
 - **Starting is always an explicit user action.** Nothing is started automatically, not even a task just added. Users plan and prioritize first, then start tasks in the order that suits their workflow.
 - Multiple tasks can be started at the same time.
@@ -131,7 +135,7 @@ Which list a task lives in is **derived from its state**, so a task can never be
 | Thaw | Later → Next | **Bottom** of Next |
 | Iteration ends | Current "Finished" → Done | Grouped under the iteration just ended |
 
-Every move shows an **undo toast** ("Moved to Later · Undo") for about 4 seconds. No confirmation dialogs.
+Every move shows an **undo toast** ("Moved to Later · Undo") for about 4 seconds. No confirmation dialogs. **Exception, Start** (the most frequent move): the toast **"Started · Undo"** appears only when the user can't see where the task landed: on Home when In progress is scrolled off screen, and always on the Next screen (§8.5). When the landing spot is visible, the glide is the confirmation and Unstart is on the row.
 
 ---
 
@@ -215,7 +219,7 @@ Current is **not** split into groups.
 ## 6. Time tracking
 
 - **Every task** records time with timestamps. No mode switch is needed; quick chores and long study sessions work the same way.
-- **Total task time = the sum of every period the task spent in the *started* state**, derived from its state history. A period runs from a Start or Reopen to the next Finish, Unstart or Freeze.
+- **Total task time = the sum of every period the task spent in the *started* state**, derived from its state history. A period runs from a Start or Reopen to the next Finish, Unstart or Freeze. Actions undone from a toast leave no entries (§3.2), so a mis-tapped Start adds no time.
 - Shown live in the row while started, and in the editor.
 - **Pomodoro sessions and breaks have no effect on total task time or velocity.** Dismissing or pausing the pomodoro timer doesn't stop the task's clock; the task stays started until the user finishes, un-starts or freezes it.
 - **Not in Phase 1:** editing timestamps after the fact (Phase 2), alerts for forgotten running timers (part of the future notifications strategy).
@@ -342,6 +346,14 @@ Rules:
 - **Quick and subtle:** 0.2–0.35 s springs; nothing loops except running indicators.
 - **Finish:** the checkbox pops in green, the checkmark draws in, a success haptic plays and the title dims. **The row stays where it is** (like Reminders) until the user leaves the screen: switching lists, backgrounding/reopening the app, or opening the Finished group. Then finished rows move into "Finished". Un-finishing before then reverts the row in place.
 - **Start:** the row lifts slightly (small scale-up, shadow, thin blue outline), **glides from Next to the bottom of In progress** (~0.5 s), and the outline fades when it lands. Neighbouring rows slide to close and open the gap; nothing disappears and reappears. Undo plays the same motion in reverse.
+  - **The view never scrolls for a Start.** People often start several tasks in a row from Next; following each one would pull them away from where they're working.
+  - **Home, In progress off screen:** the row glides up past the top edge (the direction says where it went) and the view stays put. Toast **"Started · Undo"** (~4 s).
+  - **Next screen:** In progress isn't there, so the row gives the same lift cue, then **slides up a short way and fades out** (~0.4 s) while the rows below close the gap. Toast **"Started · Undo"** every time. The week strip and group headers update as it leaves (§5.3 item 6).
+  - **Toast rules:** each new Start replaces the previous toast; Undo reverses only the latest. Undo returns the task to its old position in Next: on Home it glides back down into view; on the Next screen it fades back in as the rows make room.
+  - **Mis-tap guard:** while rows are moving after a Start (~0.4 s), taps on Start pills are ignored, so a quick second tap can't land on the row that just slid under the finger.
+  - **Reduce Motion:** the row fades out of Next instead of gliding or sliding; same toast rules.
+  - **VoiceOver:** always announce "Started. Moved to In progress." (it can't see the glide).
+  - *Watch in testing:* whether starting tasks from off-screen positions or the Next screen feels disorienting.
 - **Running pomodoro:** a slow, gentle pulsing indigo dot inside the row's Focus capsule.
 - **Empty states:** the empty-state illustration, text and arrow **fade in and out** (opacity, ~0.25 s) rather than appearing or vanishing instantly: they fade out as the first task arrives (adding a task on an empty list), and fade back in when a list becomes empty. The arrow also fades in/out on its own when its visibility rule changes (§9.11), e.g. on rotation or a text-size change. An opacity fade is acceptable under Reduce Motion (no movement).
 - **Pomodoro ring:** animates continuously and smoothly; a soft transition between focus and break.
@@ -608,7 +620,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 - **iCloud sync is a planned, required feature before App Store release.** Build the SwiftData model **CloudKit-compatible from day one** so enabling sync needs no migration:
   - every stored property optional or with a default value; no `@Attribute(.unique)` constraints
   - all relationships optional, with explicit inverses
-  - prefer append-only records where possible (state history, pomodoro sessions, comments) — they merge cleanly
+  - prefer append-only records where possible (state history, pomodoro sessions, comments) — they merge cleanly. **Exception:** undo from a toast deletes the `TaskStateChange` its action created (§3.2). The toast's undo closure keeps that entry's ID and the task's previous `sortIndex` and restores exactly those; it syncs as an ordinary CloudKit delete.
   - **ordering:** use fractional/lexicographic sort keys (e.g. LexoRank-style) for list position rather than contiguous integers, so reorders on two devices don't fight
   - derived data (velocity, iterations, list membership, Done groups) stays computed, never stored, so it can't diverge across devices
   - conflict policy: CloudKit's last-writer-wins per record is acceptable for Phase 1 fields
@@ -746,7 +758,14 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 ### Decided (2026-12-16, velocity ring)
 73. **The velocity ring keeps winding past 100%, with no cap**: one flat `Success` green ring, current lap drawn over a full circle, round leading end with a forward shadow from 100% on; center keeps counting; "N points over" plus a subtle "· 121%" after the days left. Rejected: a separate brighter ring drawn over the first (read as a second ring); a gradient along the stroke (too close to Apple's Activity rings, which the HIG says not to replicate); a two-lap cap (unnecessary with a flat color); "121% of your velocity" (the card already says velocity). Stopping at full was the other alternative. One-time celebration at 100%.
 
+### Decided (2026-12-17, Start off screen)
+74. **Starting a task never scrolls the view.** When the landing spot is off screen (Home with In progress scrolled away, or the Next screen), the row leaves upward and a **"Started · Undo"** toast confirms it; when it's visible, no toast. Rejected: scrolling to the task after it lands, and scrolling with it during the glide (both pull the user away when starting several tasks; the latter also moves screen and row at once). Taps on Start are ignored briefly while rows move. **To be checked with users:** whether this is disorienting.
+
+### Decided (2026-12-17, undo and state history)
+75. **Undo from a toast retracts the action:** the state-history entry it created is deleted and the task's position restored, so history and time totals stay clean (no seconds of fake work per mis-tap, no brief velocity bump from a mistaken Finish). Real changes (Unstart later, editor status) are always appended. Deletes only if the entry is still the task's latest, otherwise appends a reversing entry. Applies to Start, Finish, Unstart, Reopen, Freeze, Thaw. Rejected: appending a reversing entry for every undo (strict append-only but records mis-taps as work).
+
 ### Still open
+- **Start without scrolling (decision 74):** gather feedback in testing on whether tasks leaving the screen on Start is disorienting.
 - **Navigation title on list screens:** show "Current" etc. in the navigation bar (large title collapsing to inline, week as `.navigationSubtitle`), or keep the title in the content with an untitled bar? Standard large titles use bold rather than our heavy weight unless the bar appearance is customized.
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.
 - **Phase auto-advance** (proposed): breaks start automatically after a focus block; the next focus block waits for the user. Confirm.
