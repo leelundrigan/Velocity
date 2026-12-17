@@ -14,20 +14,22 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
 
-    @Query(sort: [
-        SortDescriptor(\TaskItem.sortIndex),
-        SortDescriptor(\TaskItem.createdAt)
-    ]) private var tasks: [TaskItem]
+    @Query(sort: HomeSections.order) private var tasks: [TaskItem]
     
     @FocusState private var focusedTaskID: UUID?
     @State private var scrollTargetID: UUID?
     @State private var editingTaskID: UUID?
-    
+    /// Bumped when a drop into another section is rejected (see the reorder container). The reorderable
+    /// sections include it in their identity, so a change makes SwiftUI rebuild them from `@Query`, which puts
+    /// back the row the list had already moved on screen.
+    @State private var rejectedDropCount = 0
+
     private var showsEmptyStateArrow: Bool {
         tasks.isEmpty && !dynamicTypeSize.isAccessibilitySize
     }
     
     private var taskStore: TaskStore { TaskStore(modelContext: modelContext) }
+    private var sections: HomeSections { HomeSections(tasks: tasks) }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -41,18 +43,33 @@ struct HomeView: View {
                 
                 ScrollViewReader { proxy in
                     List {
-                        ForEach(tasks) { task in
-                            TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID) { text in
-                                handleLineBreak(text, in: task)
-                            }
-                        }
-                        .reorderable()
+                        let sections = self.sections
+                        Section { ForEach(sections.inProgress) { task in row(for: task) }.reorderable(collectionID: TaskList.inProgress) }
+                            .id("inProgress-\(rejectedDropCount)")
+
+                        Section { ForEach(sections.finished) { task in row(for: task) }}
+
+                        Section { ForEach(sections.next) { task in row(for: task) }.reorderable(collectionID: TaskList.next) }
+                            .id("next-\(rejectedDropCount)")
+
                     }
-                    .reorderContainer(for: TaskItem.self) { difference in
+                    .reorderContainer(for: TaskItem.self, in: TaskList.self) { difference in
                         doneEditing()
                         guard difference.sources.count == 1,
                               let sourceID = difference.sources.first,
                               let sourceTask = tasks.first(where: { $0.id == sourceID }) else { return }
+
+                        // Rows can't be dragged between sections (SPEC §9.3; Start and Unstart are the only ways
+                        // across). iOS 27 can't keep a drag inside its section, so reject the drop here. Moving
+                        // it anyway would be wrong: keys are global, so the row would land at a new position in
+                        // its own section. Nothing changes in @Query, so SwiftUI wouldn't move back the row the
+                        // list has already moved on screen; rebuild the sections instead (rejectedDropCount).
+                        // Deferred to the next main-actor turn, so the list finishes its drop first. HOME-03 has
+                        // the device findings.
+                        guard sourceTask.list == difference.destination.collectionID else {
+                            Task { @MainActor in rejectedDropCount += 1 }
+                            return
+                        }
 
                         switch difference.destination.position {
                         case .before(let targetID):
@@ -63,6 +80,7 @@ struct HomeView: View {
                             moveTask(sourceTask, before: nil)
                         }
                     }
+                    .sensoryFeedback(.warning, trigger: rejectedDropCount)
                     .onChange(of: focusedTaskID) { oldValue, newValue in
                         // Focus left the row being edited (keyboard dismissed, the user moved to another row, or
                         // Return on an empty row): stop editing it. Only react when focus leaves *the editing row*,
@@ -160,6 +178,14 @@ struct HomeView: View {
         focusedTaskID = nil
     }
     
+    private func row(for task: TaskItem) -> some View {
+        TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID) { text in
+            handleLineBreak(text, in: task)
+        } onStart: {
+            startTask(task)
+        }
+    }
+    
     private func saveOrDiscard(_ task: TaskItem) {
         withAnimation {
             do {
@@ -222,6 +248,20 @@ struct HomeView: View {
                 let nsError = error as NSError
                 Logger.persistence.error(
                     "Couldn't add new tasks [\(task.id, privacy: .public)]: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
+                )
+            }
+        }
+    }
+    
+    private func startTask(_ task: TaskItem) {
+        withAnimation {
+            do {
+                doneEditing()
+                try taskStore.start(task)
+            } catch {
+                let nsError = error as NSError
+                Logger.persistence.error(
+                    "Couldn't start task [\(task.id, privacy: .public)]: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
                 )
             }
         }

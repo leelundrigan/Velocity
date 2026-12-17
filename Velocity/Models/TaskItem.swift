@@ -24,7 +24,7 @@ enum TaskEstimate: Int, Codable, CaseIterable, Identifiable {
 /// Never saved: it's computed from `state` and `isFrozen` by ``TaskItem/list``.
 /// The order of the cases means nothing; each screen decides how to order its
 /// sections.
-enum TaskList {
+nonisolated enum TaskList {
     case finished, inProgress, next, later
 }
 
@@ -89,6 +89,11 @@ enum TaskList {
         case .finished:  .finished
         case .unstarted: isFrozen ? .later : .next
         }
+    }
+    
+    var finishedAt: Date? {
+        guard state == .finished else { return nil }
+        return orderedStateChanges.map(\.changedAt).max()
     }
     
     init(sortIndex: Double) {

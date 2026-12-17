@@ -446,7 +446,7 @@ struct TaskStoreTests {
         task.transition(to: .started, at: TestDates.minutes(0.0))
         try context.save()
         
-        let pending = try taskStore.addTask()
+        let _pending = try taskStore.addTask()
         
         try taskStore.start(task)
         

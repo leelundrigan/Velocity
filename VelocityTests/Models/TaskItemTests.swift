@@ -119,4 +119,25 @@ struct TaskItemTests {
         task.isFrozen = frozen
         #expect(task.list == expected)
     }
+
+    /// `finishedAt` is the time of the latest finish, and only while the task is finished.
+    @Test(arguments: [
+        // Each step is one `transition(to:)` call at minute = its index, applied to a new (unstarted) task.
+        // `expectedMinute` is the minute `finishedAt` should return, or nil.
+        ([],                                         nil),   // never started
+        ([.started],                                 nil),   // in progress
+        ([.started, .finished],                      1),     // finished
+        ([.started, .finished, .started],            nil),   // reopened: no longer finished
+        ([.started, .finished, .started, .finished], 3),     // finished again: the latest finish, not the first
+        ([.started, .finished, .unstarted],          nil),   // finished, then sent back to Next
+    ] as [([TaskState], Double?)])
+    func finishedAtIsTheLatestFinish(steps: [TaskState], expectedMinute: Double?) {
+        let task = TaskItemFactory.make(in: context)
+
+        for (index, step) in steps.enumerated() {
+            task.transition(to: step, at: TestDates.minutes(Double(index)))
+        }
+
+        #expect(task.finishedAt == expectedMinute.map { TestDates.minutes($0) })
+    }
 }

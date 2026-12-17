@@ -29,24 +29,29 @@ struct TaskTitleRow: View {
     /// Afterwards the row resets the field to `task.title`, which the parent may have changed (a paste).
     let onLineBreak: (String) -> Void
 
+    /// Called when the Start pill is tapped. The row only reports it; the parent starts the task
+    /// (and decides what happens to editing and scrolling).
+    let onStart: () -> Void
+
     var body: some View {
         HStack {
-            
-            Button {
-                // start the task
-            } label: {
-                Text("Start")
-                    .font(Tokens.Typography.pillLabel)
-                    .padding(.horizontal, Tokens.Spacing.pillHorizontal)
-                    .padding(.vertical, Tokens.Spacing.pillVertical)
-                    .foregroundStyle(task.hasTitle ? AnyShapeStyle(Color(.startPillText)) : AnyShapeStyle(.tertiary))
-                    .background(task.hasTitle ? Color(.startPillFill) : Color(.tertiarySystemFill), in: .capsule)
-                    .frame(minHeight: Tokens.Size.touchTarget)
-                    .contentShape(.rect)
+            if task.state == .unstarted {
+                Button {
+                    onStart()
+                } label: {
+                    Text("Start")
+                        .font(Tokens.Typography.pillLabel)
+                        .padding(.horizontal, Tokens.Spacing.pillHorizontal)
+                        .padding(.vertical, Tokens.Spacing.pillVertical)
+                        .foregroundStyle(task.hasTitle ? AnyShapeStyle(Color(.startPillText)) : AnyShapeStyle(.tertiary))
+                        .background(task.hasTitle ? Color(.startPillFill) : Color(.tertiarySystemFill), in: .capsule)
+                        .frame(minHeight: Tokens.Size.touchTarget)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(!task.hasTitle)
+                .animation(Tokens.Motion.quick, value: !task.hasTitle)
             }
-            .buttonStyle(.plain)
-            .disabled(!task.hasTitle)
-            .animation(Tokens.Motion.quick, value: !task.hasTitle)
 
             // Keep the field while this row still has focus, even after editing moved to another row.
             // Focus then goes straight from this field to the new one, so the keyboard stays up instead of
@@ -106,7 +111,9 @@ struct TaskTitleRow: View {
     let container = try! VelocitySchema.makeContainer(inMemory: true)
     let task = TaskItem(sortIndex: 0)
     List {
-        TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID) { _ in }
+        TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID) { _ in
+        } onStart: {
+        }
     }
     .modelContainer(container)
 }
