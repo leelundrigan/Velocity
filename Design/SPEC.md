@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 36)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-16 (rev. 38)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -189,6 +189,14 @@ Current is **not** split into groups.
 
 ### 5.4 Where velocity shows up
 - **Current header:** a progress ring showing points finished this iteration against velocity (e.g. `7 / 10`).
+  - **One continuous ring that keeps winding past 100%, with no cap:** it starts at 12 o'clock and runs clockwise; past velocity it carries on round, lap after lap. The number in the middle keeps counting (`30 / 14`).
+  - **Flat `Success` green**, no gradient. (A gradient along the stroke was mocked and dropped: together with the winding it looked too much like Apple's Activity rings, which Apple's HIG says not to replicate for other purposes.)
+  - **Drawing:** below 100%, one arc `0…p`. From 100% on, a full green circle plus the **current lap** `0…(p mod 1)` drawn on top. Laps beyond that look identical in a flat color, so only the current one is drawn. At exact multiples (200%, 300%) the tip sits at 12 o'clock as at 100%; the center number tells them apart.
+  - **Leading end:** a round cap with a small soft shadow cast forward onto the lap underneath, **from 100% on**: at exactly 100% the tip sits on the start at 12 o'clock and its shadow shows where the ring closed, so a reached ring doesn't look like a plain full circle; past 100% it's the only cue that the ring is winding over itself. Below 100% there's nothing beneath, so no shadow. Shadow strength about half in light mode.
+  - **Track:** `ControlTrack`. Size `Tokens.Size.velocityRing` (64) / `velocityRingStroke` (7).
+  - **Center:** finished points (~17 pt heavy) + "/velocity" (caption, secondary); sized so two-digit numbers clear the ring.
+  - **Text beside it:** main line "N points to go" → **"Velocity reached!"** at exactly 100% → **"N points over"** past it. Secondary line: days left ("2 days left", "Last day"); **past 100% only**, the percentage follows it: **"2 days left · 121%"**. Kept subtle on purpose: velocity is a planning tool, not a target to beat.
+  - Build note: lap one `Circle().trim(from: 0, to: min(p, 1))`; from 100%, a second `Circle().trim(from: 0, to: p.truncatingRemainder(dividingBy: 1))` on top; the tip cap is a separate `Circle` at the end angle with `.shadow`, shown when `p >= 1`. All `.stroke(Color(.success), lineWidth: 7)` with round caps, rotated −90°.
 - **Side menu header:** velocity number.
 - **Stats screen:** velocity history (§9.6).
 
@@ -334,7 +342,8 @@ Rules:
   - **Task added / started / deleted / frozen:** its segment grows from or shrinks to zero; the spare-capacity segment grows or shrinks to match.
   - **Due status changes** (e.g. a task becomes overdue at midnight, or its date is cleared): the color cross-fades (~0.25 s).
   - **Timing:** the strip updates when the list's data changes. Native list reordering reports only the drop (decision 63), so the strip doesn't move during a drag; it animates on drop, together with the rows settling. While a row is being edited, group boundaries wait until editing ends (§9.1), and so do segments moving between strips.
-- Respects **Reduce Motion**: cross-fades replace movement (the week strip cross-fades to its new layout instead of sliding), and the breathing dot becomes static.
+- **Velocity ring:** the stroke animates to its new length when points change (finish, un-finish, estimate change), ~0.5 s ease-out, the tip cap and shadow riding along; it can wind back below 100% (un-finish). The one-time celebration at 100% is in §8.7.
+- Respects **Reduce Motion**: cross-fades replace movement (the velocity ring jumps to its new length with a short fade; the week strip cross-fades to its new layout instead of sliding), and the breathing dot becomes static.
 
 ### 8.6 Sound
 - **Finishing a task plays a short, satisfying click** (≈100 ms) together with the success haptic and the check animation. It's a reward cue, not an alert: soft, high and quick, never a chime that lingers.
@@ -345,7 +354,7 @@ Rules:
 - No other in-app sounds in Phase 1. Sounds at the end of a focus block or break come from the local notifications (§7.4).
 
 ### 8.7 Gamification (Phase 1 = polish only)
-- Velocity progress ring in the Current header; a small celebration when you pass your velocity.
+- Velocity progress ring in the Current header, winding past 100% into a second lap (§5.4). **Reaching velocity** plays a one-time celebration: the ring pops slightly (`Tokens.Motion.checkPop`), a success haptic and the finish sound (§8.6). It plays once per iteration, not again for each point over.
 - A satisfying finish animation + haptic.
 - *Later:* iteration streaks (iterations in a row meeting velocity), a daily focus tally, more.
 
@@ -575,6 +584,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 
 ## 10. Accessibility
 - **VoiceOver:** every row reads title, state, estimate, due date (including "due soon" / "overdue") and elapsed time. The row's swipe and context-menu actions are also exposed as **custom actions** (Edit, Focus, Move to Later / Next, Delete, per §9.3). Start, Finish and Reopen are reachable as the row's leading button. The timer ring announces time remaining and phase.
+- **Velocity ring:** one element, read as "7 of 14 points finished" / "17 of 14 points finished, 3 over, 121 percent of velocity".
 - **Week strip:** hidden from VoiceOver; the **group header's label summarizes it**: "This week, 12 of 12 points, 1 overdue, 3 due soon" (omit the counts that are zero: "Next week, 13 of 14 points").
 - **Dynamic Type** up to accessibility sizes; rows wrap rather than truncate at large sizes.
 - **Reduce Motion** honored (§8.5).
@@ -722,6 +732,9 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 ### Decided (2026-12-16, week strip)
 71. **Week strip under every group header** (Home and Next screen): one segment per task in list order, width by points, red overdue / orange due soon / gray otherwise, spare capacity in the track color. Replaces the planned/capacity bar (nearly always full, read as progress, and used blue on a non-interactive element). A pip-per-point strip and a plain segmented strip were mocked; the colored one was chosen because it flags what's coming up at a glance. Animates with the list (keyed by task; shrink/grow between strips); VoiceOver reads a summary in the header.
 72. **"See all (N more)" sits at the bottom right** of Home's Next sections. A top-right "See all" next to "This week" was rejected as confusing (it isn't about this week only). May be revisited.
+
+### Decided (2026-12-16, velocity ring)
+73. **The velocity ring keeps winding past 100%, with no cap**: one flat `Success` green ring, current lap drawn over a full circle, round leading end with a forward shadow from 100% on; center keeps counting; "N points over" plus a subtle "· 121%" after the days left. Rejected: a separate brighter ring drawn over the first (read as a second ring); a gradient along the stroke (too close to Apple's Activity rings, which the HIG says not to replicate); a two-lap cap (unnecessary with a flat color); "121% of your velocity" (the card already says velocity). Stopping at full was the other alternative. One-time celebration at 100%.
 
 ### Still open
 - **Navigation title on list screens:** show "Current" etc. in the navigation bar (large title collapsing to inline, week as `.navigationSubtitle`), or keep the title in the content with an untitled bar? Standard large titles use bold rather than our heavy weight unless the bar appearance is customized.
