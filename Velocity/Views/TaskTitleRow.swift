@@ -37,6 +37,8 @@ struct TaskTitleRow: View {
     @ScaledMetric(relativeTo: .body) private var checkboxSize = Tokens.Size.checkbox
     /// Half the title's cap height: how far above the title's baseline the circle's center sits.
     @ScaledMetric(relativeTo: .body) private var titleMidline: CGFloat = 6
+    /// Distance from the top of the title to its first baseline (body text's ascent, ~16 pt at the default size).
+    @ScaledMetric(relativeTo: .body) private var titleFirstBaseline: CGFloat = 16
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -86,6 +88,9 @@ struct TaskTitleRow: View {
                 if editingTaskID == task.id || focusedTaskID.wrappedValue == task.id {
                     TextField("New task", text: $text, axis: .vertical)
                         .font(Tokens.Typography.rowTitle)
+                        // An empty multi-line TextField doesn't report a real first baseline (it acts like its top edge), so the
+                        // pill and ⓘ would sit a line above "New task". Give it the title's baseline explicitly.
+                        .alignmentGuide(.firstTextBaseline) { d in d[.top] + titleFirstBaseline }
                         .focused(focusedTaskID, equals: task.id)
                         // The field exists now: load the current title (it may have changed since the last edit,
                         // e.g. trimmed on save), and attach focus so the keyboard appears.
