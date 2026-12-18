@@ -34,8 +34,9 @@ struct TaskTitleRow: View {
     let onStart: () -> Void
 
     var body: some View {
-        HStack {
-            if task.state == .unstarted {
+        HStack(alignment: .firstTextBaseline) {
+            switch task.list {
+            case .next:
                 Button {
                     onStart()
                 } label: {
@@ -51,6 +52,19 @@ struct TaskTitleRow: View {
                 .buttonStyle(.plain)
                 .disabled(!task.hasTitle)
                 .animation(Tokens.Motion.quick, value: !task.hasTitle)
+            case .inProgress:
+                Image(systemName: "circle")
+                    .font(.title2)
+                    .foregroundStyle(Color(.checkboxBorder))
+                    .accessibilityHidden(true)
+                    
+            case .finished:
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(Color(.success))
+                    .accessibilityHidden(true)
+            case .later:
+                EmptyView()
             }
 
             // Keep the field while this row still has focus, even after editing moved to another row.
@@ -58,6 +72,7 @@ struct TaskTitleRow: View {
             // dropping and reappearing (which made the list jump).
             if editingTaskID == task.id || focusedTaskID.wrappedValue == task.id {
                 TextField("New task", text: $text, axis: .vertical)
+                    .font(Tokens.Typography.rowTitle)
                     .focused(focusedTaskID, equals: task.id)
                     // The field exists now: load the current title (it may have changed since the last edit,
                     // e.g. trimmed on save), and attach focus so the keyboard appears.
@@ -84,6 +99,7 @@ struct TaskTitleRow: View {
                     .accessibilityIdentifier("taskTitleField")
             } else {
                 Text(task.title)
+                    .font(Tokens.Typography.rowTitle)
                     .lineLimit(Tokens.Size.titleLineLimit)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .frame(minHeight: Tokens.Size.touchTarget)
@@ -105,15 +121,66 @@ struct TaskTitleRow: View {
 }
 
 
-#Preview {
+/// Inserts preview tasks into a new in-memory container. `setup` returns the tasks to show, in order.
+/// Setup runs here, not in the `#Preview` body, because plain statements in a preview body break the build.
+private func previewTasks(_ setup: (ModelContext) -> [TaskItem]) -> (ModelContainer, [TaskItem]) {
+    let container = try! VelocitySchema.makeContainer(inMemory: true)
+    return (container, setup(container.mainContext))
+}
+
+/// A row in a preview, with callbacks that do nothing.
+private func previewRow(
+    _ task: TaskItem,
+    editingTaskID: Binding<UUID?>,
+    focusedTaskID: FocusState<UUID?>.Binding
+) -> some View {
+    TaskTitleRow(task: task, editingTaskID: editingTaskID, focusedTaskID: focusedTaskID) { _ in
+    } onStart: {
+    }
+}
+
+/// One row per leading control (SPEC §9.1), plus the cases that change the layout: a title that wraps
+/// to two lines and gets cut off, and a new task without a title (disabled Start pill).
+#Preview("States") {
     @Previewable @FocusState var focusedTaskID: UUID?
     @Previewable @State var editingTaskID: UUID?
-    let container = try! VelocitySchema.makeContainer(inMemory: true)
-    let task = TaskItem(sortIndex: 0)
+    let (container, tasks) = previewTasks { context in
+        [
+            context.addPreviewTask("Renew car registration", key: 0),
+            context.addPreviewTask("", key: 1),
+            context.addPreviewTask("Write chapter 3 summary", key: 2, state: .started),
+            context.addPreviewTask("Ship the onboarding flow", key: 3, state: .finished),
+            context.addPreviewTask("Plan the holiday grocery run and pick up the turkey order", key: 4),
+            context.addPreviewTask(
+                "Book a dentist appointment, ask about the night guard and move the cleaning to next month",
+                key: 5,
+                state: .started
+            ),
+        ]
+    }
     List {
-        TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID) { _ in
-        } onStart: {
+        ForEach(tasks) { task in
+            previewRow(task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID)
         }
     }
     .modelContainer(container)
+}
+
+/// A row being edited: the TextField with the same font as the title, so editing doesn't shift the row.
+#Preview("Editing") {
+    @Previewable @FocusState var focusedTaskID: UUID?
+    @Previewable @State var editingTaskID: UUID?
+    let (container, tasks) = previewTasks { context in
+        [
+            context.addPreviewTask("Renew car registration", key: 0),
+            context.addPreviewTask("Write chapter 3 summary", key: 1, state: .started),
+        ]
+    }
+    List {
+        ForEach(tasks) { task in
+            previewRow(task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID)
+        }
+    }
+    .modelContainer(container)
+    .onAppear { editingTaskID = tasks.first?.id }
 }

@@ -48,7 +48,20 @@ struct HomeView: View {
                     List {
                         let sections = self.sections
                         Section {
-                            ForEach(sections.inProgress) { task in row(for: task) }.reorderable(collectionID: TaskList.inProgress)
+                            ForEach(sections.inProgress) { task in
+                                // Each In progress task is its own card (SPEC §9.1): the card is drawn inside
+                                // the row, and the list's own row background is cleared so the gaps between
+                                // cards show the screen background. The list-row modifiers go on the ForEach,
+                                // after .reorderable: on the row inside the closure the list ignores them.
+                                row(for: task)
+                                    .padding(.vertical, Tokens.Spacing.rowPaddingVertical)
+                                    .padding(.horizontal, Tokens.Spacing.cardPaddingHorizontal)
+                                    .background(Color(.cardBackground), in: .rect(cornerRadius: Tokens.Radius.card))
+                            }
+                            .reorderable(collectionID: TaskList.inProgress)
+                            .listRowInsets(EdgeInsets(top: Tokens.Spacing.rowGap / 2, leading: 0, bottom: Tokens.Spacing.rowGap / 2, trailing: 0))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
                         } header: {
                             // No header behind the full-screen empty state. Otherwise always titled; the totals
                             // are hidden while In progress is empty (SPEC rev. 45).
@@ -339,7 +352,8 @@ private func previewHome(_ container: ModelContainer) -> some View {
     }
 }
 
-private extension ModelContext {
+// Not private: TaskTitleRow's previews use it too.
+extension ModelContext {
     /// Inserts a task for a preview and moves it to `state` (started first if finished, as in the app).
     @discardableResult
     func addPreviewTask(

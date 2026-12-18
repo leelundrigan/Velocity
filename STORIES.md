@@ -353,6 +353,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **X-01 · Light & dark mode** — Every screen in both appearances using semantic tokens. (§8.2)
 - [ ] **X-02 · VoiceOver** — Labels for every row and control, including due status and elapsed time; swipe and menu actions exposed as custom actions. (§10)
 - [ ] **X-03 · Dynamic Type** — All text scales; titles allow ~4 lines at accessibility sizes. (§10)
+  - 2026-12-17: Home doesn't look right at AX 3 (seen after the In progress cards and circles were added). Decided to fix it in a dedicated Dynamic Type pass, not slice by slice. Check with the "Busy" (`HomeView`) and "States" (`TaskTitleRow`) previews.
 - [ ] **X-04 · Reduce Motion** — Glides and pulses replaced by cross-fades or static states. (§8.5, §10)
 - [ ] **X-05 · Long-press menu** — Mirrors the row's swipe actions: Edit Details… · Start / Return to Focus Session (Current focus tasks) · Move to Later (Move to Next in Later) · Delete (red, own section). Actions only, no preview. (§9.3)
   - Rev. 43 (2026-12-17, decision 76): **In progress rows only** get **"Move Back to Next"** (`arrow.uturn.backward`). Order there: Edit Details… · Start / Return to Focus Session (focus tasks) · Move Back to Next · Move to Later · Delete (red, own section).

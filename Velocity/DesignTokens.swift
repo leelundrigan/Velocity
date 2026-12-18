@@ -36,6 +36,9 @@ enum Tokens {
         /// Inset of a section header's text from the card edge (mockup: about 4 pt), so headers line up with
         /// the cards rather than with the text inside the rows (where `List` puts them by default).
         static let sectionHeaderInset: CGFloat = 4
+        /// Inset of a row's content from its card edge. Matches the inset `List` gives grouped rows, so the
+        /// separate In progress cards line up with the Finished and Next rows.
+        static let cardPaddingHorizontal: CGFloat = 20
     }
 
     enum Size {
