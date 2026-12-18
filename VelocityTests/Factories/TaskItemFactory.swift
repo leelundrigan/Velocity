@@ -19,12 +19,16 @@ enum TaskItemFactory {
         in context: ModelContext,
         title: String = "Test task",
         sortIndex: Double = 0,
+        estimate: TaskEstimate = .quick,
         dueDate: Date? = nil,
+        isFrozen: Bool = false,
         createdAt: Date = TestDates.reference
     ) -> TaskItem {
         let task = TaskItem(sortIndex: sortIndex)
         task.title = title
         task.dueDate = dueDate
+        task.estimate = estimate
+        task.isFrozen = isFrozen
         task.createdAt = createdAt
         context.insert(task)
         return task

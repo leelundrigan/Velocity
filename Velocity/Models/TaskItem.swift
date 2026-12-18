@@ -65,7 +65,7 @@ nonisolated enum TaskList {
     var isFrozen: Bool = false
     var sortIndex: Double = 0
     var createdAt: Date = Date.now
-    
+
     var hasTitle: Bool {
         !title.isBlank
     }
@@ -94,6 +94,12 @@ nonisolated enum TaskList {
     var finishedAt: Date? {
         guard state == .finished else { return nil }
         return orderedStateChanges.map(\.changedAt).max()
+    }
+    
+    /// The task's size in points, from its estimate (``TaskEstimate/points``). What velocity and every
+    /// points total add up.
+    var points: Int {
+        self.estimate.points
     }
     
     init(sortIndex: Double) {

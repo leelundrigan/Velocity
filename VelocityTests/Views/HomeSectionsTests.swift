@@ -29,11 +29,12 @@ struct HomeSectionsTests {
         _ title: String,
         key: Double,
         state: TaskState = .unstarted,
+        estimate: TaskEstimate = .quick,
         isFrozen: Bool = false,
         createdAt: Date = TestDates.reference,
         finishedAt: Date = TestDates.reference
     ) -> TaskItem {
-        let task = TaskItemFactory.make(in: context, title: title, sortIndex: key, createdAt: createdAt)
+        let task = TaskItemFactory.make(in: context, title: title, sortIndex: key, estimate: estimate, createdAt: createdAt)
         if state != .unstarted {
             task.transition(to: .started, at: TestDates.reference)
         }
@@ -89,5 +90,61 @@ struct HomeSectionsTests {
         let sections = HomeSections(tasks: try fetchInOrder())
 
         #expect(sections.finished.map(\.title) == ["Y", "Z", "X"])
+    }
+    
+    /// Which empty states show, from how many tasks are in each list (SPEC §9.9, rev. 45). Every row checks
+    /// all three flags, so a flag that's wrongly on (or off) fails. The full-screen state shows only when
+    /// In progress, Finished and Next are all empty (Later tasks aren't on Home), and it replaces the
+    /// section messages.
+    @Test(arguments: [
+        // inProgress, finished, next, later → emptyScreen, nothingInProgress, nothingUpNext
+        (0, 0, 0, 0,   true,  false, false),   // no tasks
+        (0, 0, 0, 2,   true,  false, false),   // only Later: not on Home
+        (0, 0, 2, 0,   false, true,  false),   // planned, nothing started: dashed card
+        (2, 0, 0, 0,   false, false, true),    // nothing up next
+        (2, 1, 2, 1,   false, false, false),   // every section has tasks
+        (0, 1, 0, 0,   false, true,  true),    // only Finished. Revisit: rev. 45 proposal (gray line, no dashed card)
+    ] as [(Int, Int, Int, Int, Bool, Bool, Bool)])
+    func emptyStatesFollowSectionCounts(
+        inProgress: Int, finished: Int, next: Int, later: Int,
+        emptyScreen: Bool, nothingInProgress: Bool, nothingUpNext: Bool
+    ) throws {
+        // Only the states matter here, so titles and keys are just a running count.
+        var key = 0.0
+        func add(_ count: Int, state: TaskState = .unstarted, isFrozen: Bool = false) {
+            for _ in 0..<count {
+                addTask("\(key)", key: key, state: state, isFrozen: isFrozen)
+                key += 1
+            }
+        }
+        add(inProgress, state: .started)
+        add(finished, state: .finished)
+        add(next)
+        add(later, isFrozen: true)
+
+        let sections = HomeSections(tasks: try fetchInOrder())
+
+        #expect(sections.showsEmptyScreen == emptyScreen)
+        #expect(sections.showsNothingInProgress == nothingInProgress)
+        #expect(sections.showsNothingUpNext == nothingUpNext)
+    }
+    
+    /// Each section's summary counts only that section's tasks. Next and Later have estimates that would
+    /// change the totals if they were counted, and the two summaries differ, so one section's summary
+    /// built from the other's tasks fails (mutation-checked).
+    @Test func summariesCountOnlyTheirOwnSection() throws {
+        addTask("A", key: 1, state: .started, estimate: .quick)
+        addTask("B", key: 2, state: .started, estimate: .long)
+        addTask("C", key: 3, state: .finished, estimate: .medium)
+        addTask("D", key: 4, estimate: .short)
+        addTask("E", key: 5, estimate: .long, isFrozen: true)
+        
+        let sections = HomeSections(tasks: try fetchInOrder())
+        
+        #expect(sections.inProgressSummary.count == 2)
+        #expect(sections.inProgressSummary.points == 5)
+        
+        #expect(sections.finishedSummary.count == 1)
+        #expect(sections.finishedSummary.points == 3)
     }
 }
