@@ -25,7 +25,7 @@ struct HomeView: View {
     @State private var rejectedDropCount = 0
 
     private var showsEmptyStateArrow: Bool {
-        tasks.isEmpty && !dynamicTypeSize.isAccessibilitySize
+        sections.showsEmptyScreen && !dynamicTypeSize.isAccessibilitySize
     }
     
     private var taskStore: TaskStore { TaskStore(modelContext: modelContext) }
@@ -115,7 +115,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding()
             .overlay {
-                if tasks.isEmpty {
+                if sections.showsEmptyScreen {
                     HomeEmptyStateView()
                 }
             }
@@ -275,8 +275,27 @@ struct HomeView: View {
     }
 }
 
-#Preview {
+/// An in-memory container for previews, filled by `setup`.
+private func previewContainer(_ setup: (ModelContext) -> Void = { _ in }) -> ModelContainer {
     let container = try! VelocitySchema.makeContainer(inMemory: true)
+    setup(container.mainContext)
+    return container
+}
+
+#Preview("Empty") {
+    let container = previewContainer()
+    NavigationStack {
+        HomeView()
+            .modelContainer(container)
+    }
+}
+
+#Preview("Only frozen") {
+    let container = previewContainer { context in
+        let task = TaskItem(sortIndex: 0)
+        task.isFrozen = true
+        context.insert(task)
+    }
     NavigationStack {
         HomeView()
             .modelContainer(container)
