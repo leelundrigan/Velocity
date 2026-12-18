@@ -282,22 +282,87 @@ private func previewContainer(_ setup: (ModelContext) -> Void = { _ in }) -> Mod
     return container
 }
 
-#Preview("Empty") {
-    let container = previewContainer()
+private func previewHome(_ container: ModelContainer) -> some View {
     NavigationStack {
         HomeView()
             .modelContainer(container)
     }
 }
 
+private extension ModelContext {
+    /// Inserts a task for a preview and moves it to `state` (started first if finished, as in the app).
+    @discardableResult
+    func addPreviewTask(
+        _ title: String,
+        key: Double,
+        state: TaskState = .unstarted,
+        estimate: TaskEstimate = .quick,
+        isFrozen: Bool = false
+    ) -> TaskItem {
+        let task = TaskItem(sortIndex: key)
+        task.title = title
+        task.estimate = estimate
+        task.isFrozen = isFrozen
+        insert(task)                      // first: transition needs the task in the context
+
+        if state != .unstarted {
+            task.transition(to: .started)
+        }
+        if state == .finished {
+            task.transition(to: .finished)
+        }
+        return task
+    }
+}
+
+#Preview("Empty") {
+    let container = previewContainer()
+    previewHome(container)
+}
+
 #Preview("Only frozen") {
     let container = previewContainer { context in
-        let task = TaskItem(sortIndex: 0)
-        task.isFrozen = true
-        context.insert(task)
+        context.addPreviewTask("Write chapter 3 summary", key: 0, estimate: .medium, isFrozen: true)
     }
-    NavigationStack {
-        HomeView()
-            .modelContainer(container)
+    previewHome(container)
+}
+
+#Preview("Busy") {
+    let container = previewContainer { context in
+        context.addPreviewTask("Write chapter 3 summary", key: 0, state: .started, estimate: .medium)
+        context.addPreviewTask("Renew car registration", key: 1, state: .started)
+        context.addPreviewTask("Ship the onboarding flow", key: 2, state: .finished, estimate: .medium)
+        context.addPreviewTask("Interview prep: system design", key: 3, estimate: .short)
+        context.addPreviewTask("Plan the holiday grocery run", key: 4, estimate: .short)
+        context.addPreviewTask("Reply to the recruiter", key: 5, estimate: .short)
+        context.addPreviewTask("Call Mom", key: 6)
     }
+    previewHome(container)
+}
+
+#Preview("Nothing in progress") {
+    let container = previewContainer { context in
+        context.addPreviewTask("Write chapter 3 summary", key: 0, estimate: .long)
+        context.addPreviewTask("Renew car registration", key: 1)
+        context.addPreviewTask("Call Mom", key: 2)
+    }
+    previewHome(container)
+}
+
+#Preview("Next empty") {
+    let container = previewContainer { context in
+        context.addPreviewTask("Write chapter 3 summary", key: 0, state: .started, estimate: .long)
+        context.addPreviewTask("Renew car registration", key: 1, state: .started, estimate: .medium)
+        context.addPreviewTask("Call Mom", key: 2, state: .started, estimate: .short)
+    }
+    previewHome(container)
+}
+
+#Preview("Only finished") {
+    let container = previewContainer { context in
+        context.addPreviewTask("Write chapter 3 summary", key: 0, state: .finished, estimate: .long)
+        context.addPreviewTask("Renew car registration", key: 1, state: .finished, estimate: .medium)
+        context.addPreviewTask("Call Mom", key: 2, state: .finished, estimate: .short)
+    }
+    previewHome(container)
 }
