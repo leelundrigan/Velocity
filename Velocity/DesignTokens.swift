@@ -33,6 +33,9 @@ enum Tokens {
         static let weekStripGap: CGFloat = 3
         /// Smallest gap the week strip shrinks to when a week has many tasks.
         static let weekStripGapMin: CGFloat = 1
+        /// Inset of a section header's text from the card edge (mockup: about 4 pt), so headers line up with
+        /// the cards rather than with the text inside the rows (where `List` puts them by default).
+        static let sectionHeaderInset: CGFloat = 4
     }
 
     enum Size {

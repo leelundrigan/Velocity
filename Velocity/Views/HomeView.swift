@@ -34,25 +34,56 @@ struct HomeView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading) {
-                Text("Current")
-                    .font(Tokens.Typography.screenTitle)
-                    .foregroundStyle(.primary)
-                Text("Week of Nov 22 – 28")
-                    .font(Tokens.Typography.screenSubtitle)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading) {
+                    Text("Current")
+                        .font(Tokens.Typography.screenTitle)
+                        .foregroundStyle(.primary)
+                    Text("Week of Nov 22 – 28")
+                        .font(Tokens.Typography.screenSubtitle)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, Tokens.Spacing.screenHorizontal)
                 
                 ScrollViewReader { proxy in
                     List {
                         let sections = self.sections
-                        Section { ForEach(sections.inProgress) { task in row(for: task) }.reorderable(collectionID: TaskList.inProgress) }
-                            .id("inProgress-\(rejectedDropCount)")
+                        Section {
+                            ForEach(sections.inProgress) { task in row(for: task) }.reorderable(collectionID: TaskList.inProgress)
+                        } header: {
+                            // No header behind the full-screen empty state. Otherwise always titled; the totals
+                            // are hidden while In progress is empty (SPEC rev. 45).
+                            if !sections.showsEmptyScreen {
+                                let summary = sections.inProgressSummary
+                                SectionHeader(
+                                    title: "In progress",
+                                    detail: sections.showsNothingInProgress ? nil : Text("^[\(summary.count) task](inflect: true) · \(summary.points) pts")
+                                )
+                            }
+                        }
+                        .id("inProgress-\(rejectedDropCount)")
 
-                        Section { ForEach(sections.finished) { task in row(for: task) }}
+                        Section {
+                            ForEach(sections.finished) { task in row(for: task) }
+                        }
 
-                        Section { ForEach(sections.next) { task in row(for: task) }.reorderable(collectionID: TaskList.next) }
-                            .id("next-\(rejectedDropCount)")
+                        Section {
+                            ForEach(sections.next) { task in row(for: task) }.reorderable(collectionID: TaskList.next)
+                        } header: {
+                            if sections.next.isEmpty {
+                                // Next is empty: no week groups. When the rest of Home has tasks (showsNothingUpNext),
+                                // SPEC §9.9 shows a "Next" title and a gray "Nothing up next." line instead. Not built
+                                // yet (Home empty states, HOME-14). On an empty Home, the full-screen state covers it.
+                            } else {
+                                SectionHeader(
+                                    title: "This week",
+                                    detail: Text("8 / 14 pts")   // PLACEHOLDER (HOME-05): planned / capacity once Next is grouped
+                                )
+                            }
+                        }
+                        .id("next-\(rejectedDropCount)")
 
                     }
+                    .contentMargins(.horizontal, Tokens.Spacing.screenHorizontal, for: .scrollContent)
                     .reorderContainer(for: TaskItem.self, in: TaskList.self) { difference in
                         doneEditing()
                         guard difference.sources.count == 1,
@@ -113,7 +144,6 @@ struct HomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding()
             .overlay {
                 if sections.showsEmptyScreen {
                     HomeEmptyStateView()
@@ -172,6 +202,26 @@ struct HomeView: View {
             .hidden(focusedTaskID == nil)
         }
         .background(Color(.appBackground))
+    }
+    
+    /// A Home section title with an optional detail on the right ("2 tasks · 4 pts"), lined up with the cards.
+    private struct SectionHeader: View {
+        let title: LocalizedStringKey
+        var detail: Text? = nil
+        var body: some View {
+            HStack {
+                Text(title)
+                    .font(Tokens.Typography.sectionTitle)
+                    .foregroundStyle(Color.primary)
+                Spacer()
+                if let detail {
+                    detail
+                        .font(.footnote)
+                        .foregroundStyle(Color.secondary)
+                }
+            }
+            .listRowInsets(EdgeInsets(top: 0, leading: Tokens.Spacing.sectionHeaderInset, bottom: Tokens.Spacing.headerToContent, trailing: Tokens.Spacing.sectionHeaderInset))
+        }
     }
     
     private func doneEditing() {
@@ -333,9 +383,10 @@ private extension ModelContext {
         context.addPreviewTask("Renew car registration", key: 1, state: .started)
         context.addPreviewTask("Ship the onboarding flow", key: 2, state: .finished, estimate: .medium)
         context.addPreviewTask("Interview prep: system design", key: 3, estimate: .short)
-        context.addPreviewTask("Plan the holiday grocery run", key: 4, estimate: .short)
+        context.addPreviewTask("Plan the holiday grocery run and pick up the turkey order", key: 4, estimate: .short)
         context.addPreviewTask("Reply to the recruiter", key: 5, estimate: .short)
         context.addPreviewTask("Call Mom", key: 6)
+        context.addPreviewTask("Book a dentist appointment and ask about the night guard", key: 7)
     }
     previewHome(container)
 }
