@@ -56,7 +56,7 @@ struct HomeView: View {
                                 row(for: task)
                                     .padding(.vertical, Tokens.Spacing.rowPaddingVertical)
                                     .padding(.horizontal, Tokens.Spacing.cardPaddingHorizontal)
-                                    .background(Color(.cardBackground), in: .rect(cornerRadius: Tokens.Radius.card))
+                                    .background(Color(.cardBackground), in: .rect(cornerRadius: Tokens.Radius.card, style: .continuous))
                             }
                             .reorderable(collectionID: TaskList.inProgress)
                             .listRowInsets(EdgeInsets(top: Tokens.Spacing.rowGap / 2, leading: 0, bottom: Tokens.Spacing.rowGap / 2, trailing: 0))

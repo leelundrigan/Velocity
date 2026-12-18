@@ -5,7 +5,12 @@ import SwiftUI
 enum Tokens {
 
     enum Radius {
-        static let card: CGFloat = 16          // task rows, list cards
+        /// Task rows and list cards. Matches the corners `List` gives inset-grouped sections on iOS 26+
+        /// (measured against the Finished card), not the mockup's 16 pt: Home mixes list sections with
+        /// hand-drawn In progress cards, and the list also clips those cards' outer corners to its own
+        /// radius, so any other value gives cards with two corner sizes. Use `style: .continuous`, like the
+        /// system. Re-measure if a new iOS changes the list's corners.
+        static let card: CGFloat = 26
         static let headerCard: CGFloat = 20    // velocity header card
         static let editorCard: CGFloat = 12    // editor section cards
         static let segmentTrack: CGFloat = 10  // segmented control track
@@ -39,6 +44,12 @@ enum Tokens {
         /// Inset of a row's content from its card edge. Matches the inset `List` gives grouped rows, so the
         /// separate In progress cards line up with the Finished and Next rows.
         static let cardPaddingHorizontal: CGFloat = 20
+        /// Gap between the estimate pips in a row's meta line (mockup: 6 pt pips, 3 pt apart).
+        static let estimatePipGap: CGFloat = 3
+        /// How far a row control's 44 pt tap area (Start pill, ⓘ) may reach above and below it without making the
+        /// row taller. Applied as negative vertical padding on the `Button`, outside its label, so the label keeps
+        /// its full tap area. Fixed for now; revisit in the Dynamic Type pass (X-03).
+        static let tapAreaOverhang: CGFloat = 10
     }
 
     enum Size {

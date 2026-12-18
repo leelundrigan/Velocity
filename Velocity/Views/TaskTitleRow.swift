@@ -32,6 +32,11 @@ struct TaskTitleRow: View {
     /// Called when the Start pill is tapped. The row only reports it; the parent starts the task
     /// (and decides what happens to editing and scrolling).
     let onStart: () -> Void
+    
+    @ScaledMetric(relativeTo: .footnote) private var pipSize = Tokens.Size.estimatePip
+    @ScaledMetric(relativeTo: .body) private var checkboxSize = Tokens.Size.checkbox
+    /// Half the title's cap height: how far above the title's baseline the circle's center sits.
+    @ScaledMetric(relativeTo: .body) private var titleMidline: CGFloat = 6
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -50,72 +55,90 @@ struct TaskTitleRow: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, -Tokens.Spacing.tapAreaOverhang)
                 .disabled(!task.hasTitle)
                 .animation(Tokens.Motion.quick, value: !task.hasTitle)
             case .inProgress:
                 Image(systemName: "circle")
-                    .font(.title2)
+                    .resizable()
+                    .fontWeight(.semibold)          // outline weight; resizable keeps it
+                    .frame(width: checkboxSize, height: checkboxSize)
                     .foregroundStyle(Color(.checkboxBorder))
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + titleMidline }
                     .accessibilityHidden(true)
                     
             case .finished:
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.title2)
+                    .resizable()
+                    .fontWeight(.semibold)          // outline weight; resizable keeps it
+                    .frame(width: checkboxSize, height: checkboxSize)
                     .foregroundStyle(Color(.success))
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + titleMidline }
                     .accessibilityHidden(true)
             case .later:
                 EmptyView()
             }
-
-            // Keep the field while this row still has focus, even after editing moved to another row.
-            // Focus then goes straight from this field to the new one, so the keyboard stays up instead of
-            // dropping and reappearing (which made the list jump).
-            if editingTaskID == task.id || focusedTaskID.wrappedValue == task.id {
-                TextField("New task", text: $text, axis: .vertical)
-                    .font(Tokens.Typography.rowTitle)
-                    .focused(focusedTaskID, equals: task.id)
-                    // The field exists now: load the current title (it may have changed since the last edit,
-                    // e.g. trimmed on save), and attach focus so the keyboard appears.
-                    .onAppear {
-                        text = task.title
-                        focusedTaskID.wrappedValue = task.id
-                    }
-                    .onChange(of: text) { _, newValue in
-                        // Titles never contain line breaks. An edit with one goes to `onLineBreak` instead of
-                        // the model. Then the field is reset to the title (unchanged for Return, the first line
-                        // for a paste). Writing @State is a real change, so SwiftUI pushes it into the text view
-                        // and the line break doesn't stay in the field. Do this even if the parent ignores the
-                        // report, so the field never keeps a line break.
-                        if newValue.contains(where: \.isNewline) {
-                            onLineBreak(newValue)
+            
+            VStack(alignment: .leading) {
+                // Keep the field while this row still has focus, even after editing moved to another row.
+                // Focus then goes straight from this field to the new one, so the keyboard stays up instead of
+                // dropping and reappearing (which made the list jump).
+                if editingTaskID == task.id || focusedTaskID.wrappedValue == task.id {
+                    TextField("New task", text: $text, axis: .vertical)
+                        .font(Tokens.Typography.rowTitle)
+                        .focused(focusedTaskID, equals: task.id)
+                        // The field exists now: load the current title (it may have changed since the last edit,
+                        // e.g. trimmed on save), and attach focus so the keyboard appears.
+                        .onAppear {
                             text = task.title
-                        } else {
-                            // Loading the title in onAppear and the reset above both land here with the same
-                            // value. Skip the assignment so they don't mark the task as changed.
-                            guard task.title != newValue else { return }
-                            task.title = newValue
+                            focusedTaskID.wrappedValue = task.id
                         }
+                        .onChange(of: text) { _, newValue in
+                            // Titles never contain line breaks. An edit with one goes to `onLineBreak` instead of
+                            // the model. Then the field is reset to the title (unchanged for Return, the first line
+                            // for a paste). Writing @State is a real change, so SwiftUI pushes it into the text view
+                            // and the line break doesn't stay in the field. Do this even if the parent ignores the
+                            // report, so the field never keeps a line break.
+                            if newValue.contains(where: \.isNewline) {
+                                onLineBreak(newValue)
+                                text = task.title
+                            } else {
+                                // Loading the title in onAppear and the reset above both land here with the same
+                                // value. Skip the assignment so they don't mark the task as changed.
+                                guard task.title != newValue else { return }
+                                task.title = newValue
+                            }
+                        }
+                        .accessibilityIdentifier("taskTitleField")
+                } else {
+                    Text(task.title)
+                        .font(Tokens.Typography.rowTitle)
+                        .lineLimit(Tokens.Size.titleLineLimit)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                
+                HStack(spacing: Tokens.Spacing.estimatePipGap) {
+                    ForEach(TaskEstimate.allCases) { level in
+                        Circle()
+                            .fill(level.points <= task.points ? Color(.estimatePipOn) : Color(.estimatePipOff))
+                            .frame(width: pipSize, height: pipSize)
                     }
-                    .accessibilityIdentifier("taskTitleField")
-            } else {
-                Text(task.title)
-                    .font(Tokens.Typography.rowTitle)
-                    .lineLimit(Tokens.Size.titleLineLimit)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(minHeight: Tokens.Size.touchTarget)
-                    .contentShape(.rect)
-                    .onTapGesture { editingTaskID = task.id }
+                }
             }
+            .contentShape(.rect)
+            .onTapGesture { editingTaskID = task.id }
             
             Button {
                 print("Show details view...")
             } label: {
                 Image(systemName: "info.circle")
                     .frame(minHeight: Tokens.Size.touchTarget)
+                    .contentShape(.rect)
                     .foregroundStyle(Color(.action))
                     .accessibilityLabel("Task details")
             }
             .buttonStyle(.borderless)
+            .padding(.vertical, -Tokens.Spacing.tapAreaOverhang)
         }
     }
 }
@@ -146,15 +169,16 @@ private func previewRow(
     @Previewable @State var editingTaskID: UUID?
     let (container, tasks) = previewTasks { context in
         [
-            context.addPreviewTask("Renew car registration", key: 0),
-            context.addPreviewTask("", key: 1),
-            context.addPreviewTask("Write chapter 3 summary", key: 2, state: .started),
-            context.addPreviewTask("Ship the onboarding flow", key: 3, state: .finished),
-            context.addPreviewTask("Plan the holiday grocery run and pick up the turkey order", key: 4),
+            context.addPreviewTask("Renew car registration", key: 0, estimate: .short),
+            context.addPreviewTask("", key: 1, estimate: .quick),
+            context.addPreviewTask("Write chapter 3 summary", key: 2, state: .started, estimate: .medium),
+            context.addPreviewTask("Ship the onboarding flow", key: 3, state: .finished, estimate: .long),
+            context.addPreviewTask("Plan the holiday grocery run and pick up the turkey order", key: 4, estimate: .short),
             context.addPreviewTask(
                 "Book a dentist appointment, ask about the night guard and move the cleaning to next month",
                 key: 5,
-                state: .started
+                state: .started,
+                estimate: .quick
             ),
         ]
     }
