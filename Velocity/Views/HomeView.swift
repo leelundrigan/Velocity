@@ -130,7 +130,6 @@ struct HomeView: View {
                                 .foregroundStyle(Color.secondary)
                                 .accessibilityValue(isFinishedExpanded ? "Expanded" : "Collapsed")
                             }
-                            .listSectionSpacing(Tokens.Spacing.rowGap)
 
                             if isFinishedExpanded {
                                 Section {
@@ -140,22 +139,37 @@ struct HomeView: View {
                         }
 
                         Section {
+                            if sections.showsNothingUpNext {
+                                Text("Nothing up next.")
+                                    .font(.body)
+                                    .foregroundStyle(Color.secondary)
+                                    .listRowInsets(EdgeInsets(top: 0, leading: Tokens.Spacing.sectionHeaderInset, bottom: 0, trailing: Tokens.Spacing.sectionHeaderInset))
+                                    .listRowBackground(Color.clear)
+                                    .listRowSeparator(.hidden)
+                            }
                             ForEach(sections.next) { task in row(for: task) }.reorderable(collectionID: TaskList.next)
                         } header: {
                             if sections.next.isEmpty {
-                                // Next is empty: no week groups. When the rest of Home has tasks (showsNothingUpNext),
-                                // SPEC §9.9 shows a "Next" title and a gray "Nothing up next." line instead. Not built
-                                // yet (Home empty states, HOME-14). On an empty Home, the full-screen state covers it.
+                                if sections.showsNothingUpNext {
+                                    SectionHeader(title: "Next", topInset: Tokens.Spacing.homeSectionGap)
+                                }
                             } else {
                                 SectionHeader(
                                     title: "This week",
-                                    detail: Text("8 / 14 pts")   // PLACEHOLDER (HOME-05): planned / capacity once Next is grouped
+                                    detail: Text("8 / 14 pts"),   // PLACEHOLDER (HOME-05): planned / capacity once Next is grouped
+                                    topInset: Tokens.Spacing.homeSectionGap
                                 )
                             }
                         }
                         .id("next-\(rejectedDropCount)")
 
                     }
+                    .environment(\.defaultMinListRowHeight, 0)
+                    // One small gap between all sections, so the Finished card sits as close to the In progress
+                    // cards as they sit to each other. Titled sections add their own space above the title
+                    // (SectionHeader's topInset): a section's spacing applies on both sides of it, so per-section
+                    // values can't give Finished a small gap above and a large one below.
+                    .listSectionSpacing(Tokens.Spacing.rowGap)
                     .contentMargins(.horizontal, Tokens.Spacing.screenHorizontal, for: .scrollContent)
                     .reorderContainer(for: TaskItem.self, in: TaskList.self) { difference in
                         doneEditing()
@@ -281,6 +295,9 @@ struct HomeView: View {
     private struct SectionHeader: View {
         let title: LocalizedStringKey
         var detail: Text? = nil
+        /// Extra space above the title. 0 for the first section; `Tokens.Spacing.homeSectionGap` for titled
+        /// sections further down, so each group reads as separate from the cards above it.
+        var topInset: CGFloat = 0
         var body: some View {
             HStack {
                 Text(title)
@@ -293,7 +310,7 @@ struct HomeView: View {
                         .foregroundStyle(Color.secondary)
                 }
             }
-            .listRowInsets(EdgeInsets(top: 0, leading: Tokens.Spacing.sectionHeaderInset, bottom: Tokens.Spacing.headerToContent, trailing: Tokens.Spacing.sectionHeaderInset))
+            .listRowInsets(EdgeInsets(top: topInset, leading: Tokens.Spacing.sectionHeaderInset, bottom: Tokens.Spacing.headerToContent, trailing: Tokens.Spacing.sectionHeaderInset))
         }
     }
     
