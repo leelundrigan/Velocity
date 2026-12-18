@@ -23,6 +23,8 @@ struct HomeView: View {
     /// sections include it in their identity, so a change makes SwiftUI rebuild them from `@Query`, which puts
     /// back the row the list had already moved on screen.
     @State private var rejectedDropCount = 0
+    
+    @State private var isFinishedExpanded = false
 
     private var showsEmptyStateArrow: Bool {
         sections.showsEmptyScreen && !dynamicTypeSize.isAccessibilitySize
@@ -74,9 +76,39 @@ struct HomeView: View {
                             }
                         }
                         .id("inProgress-\(rejectedDropCount)")
+                        
+                        let summary = sections.finishedSummary
+                        if !sections.finished.isEmpty {
+                            Section {
+                                Button {
+                                    withAnimation(Tokens.Motion.quick) {
+                                        isFinishedExpanded.toggle()
+                                    }
+                                } label: {
+                                    HStack {
+                                        Text("Finished")
+                                            .font(Tokens.Typography.rowTitle)
+                                            .foregroundStyle(Color.primary)
+                                        Spacer()
+                                        Text("^[\(summary.count) task](inflect: true) · \(summary.points) pts")
+                                            .font(.footnote)
+                                            .foregroundStyle(Color.secondary)
+                                        Image(systemName: "chevron.down")
+                                            .rotationEffect(.degrees(isFinishedExpanded ? 180 : 0))
+                                            .font(.footnote.weight(.semibold))
+                                    }
+                                    .contentShape(.rect)
+                                }
+                                .foregroundStyle(Color.secondary)
+                                .accessibilityValue(isFinishedExpanded ? "Expanded" : "Collapsed")
+                            }
+                            .listSectionSpacing(Tokens.Spacing.rowGap)
 
-                        Section {
-                            ForEach(sections.finished) { task in row(for: task) }
+                            if isFinishedExpanded {
+                                Section {
+                                    ForEach(sections.finished) { task in row(for: task) }
+                                }
+                            }
                         }
 
                         Section {
