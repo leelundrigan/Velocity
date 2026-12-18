@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-18 (rev. 46)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-18 (rev. 47)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -338,7 +338,7 @@ Rules:
 - Supports **Dynamic Type** throughout.
 
 ### 8.4 Shape & layout
-- Task rows are rounded cards with comfortable spacing, as in the reference. **Card corner radius: 26 pt, continuous** (`Tokens.Radius.card`), on Home and the Next screen: In progress cards, the Finished header and card, Next group cards, and the dashed "Nothing in progress" card. **Platform-driven:** on iOS 26+, `List` clips inset-grouped sections to ~26 pt continuous corners (and clips the outer corners of hand-drawn cards placed in it), so any other value gives cards with two corner sizes. **Re-measure if a future iOS changes List's corners.** An element inset inside a card uses a concentric radius (26 − inset; e.g. the editing row's blue outline, inset 4 → 22). Mockups approximate continuous corners with plain rounded ones.
+- Task rows are rounded cards with comfortable spacing, as in the reference. **Card corner radius: 26 pt, continuous** (`Tokens.Radius.card`), on Home and the Next screen: the **velocity card** (`Radius.headerCard`, same value), In progress cards, the Finished header and card, Next group cards, and the dashed "Nothing in progress" card. **Platform-driven:** on iOS 26+, `List` clips inset-grouped sections to ~26 pt continuous corners (and clips the outer corners of hand-drawn cards placed in it), so any other value gives cards with two corner sizes. **Re-measure if a future iOS changes List's corners.** An element inset inside a card uses a concentric radius (26 − inset; e.g. the editing row's blue outline, inset 4 → 22). Mockups approximate continuous corners with plain rounded ones.
 - Estimate shown as **1–4 small pips** (●●○○) in the row's meta line.
 - Thin progress bars for checklist progress and group capacity.
 
@@ -779,10 +779,9 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 78. **The new-task editing row shows the estimate pips (default Quick) from the start**, like any other row.
 
 ### Decided (2026-12-18, card radius)
-79. **Card corner radius 26 pt, continuous** (was ~16 pt), to match iOS 26+ `List`'s inset-grouped clipping so Home's List sections and hand-drawn cards share one corner size. Platform-driven; re-measure on future iOS. `ConcentricRectangle` was tried and didn't help (square inner corners).
+79. **Card corner radius 26 pt, continuous** (was ~16 pt), to match iOS 26+ `List`'s inset-grouped clipping so Home's List sections and hand-drawn cards share one corner size. Platform-driven; re-measure on future iOS. `ConcentricRectangle` was tried and didn't help (square inner corners). The velocity card moves to 26 too (rev. 47): it's a row in the same `List`; to be confirmed by measuring when HOME-02 is built.
 
 ### Still open
-- **Velocity card radius:** still 20 pt (`Radius.headerCard`). If it sits in the same `List` and gets clipped to ~26 pt too, move it to 26 for one corner size on Home.
 - **Home when only Finished has tasks** (proposed in §9.9): "Nothing in progress." line, Finished expanded, "Nothing up next." Confirm, or decide whether this should become a celebratory "all done" state (see Home empty-state choices).
 - **Cross-section drag bounce-back (decision 77):** check in testing whether the gap opening in the other section, then the row returning, confuses people.
 - **Start without scrolling (decision 74):** gather feedback in testing on whether tasks leaving the screen on Start is disorienting.

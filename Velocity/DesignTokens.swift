@@ -11,7 +11,7 @@ enum Tokens {
         /// radius, so any other value gives cards with two corner sizes. Use `style: .continuous`, like the
         /// system. Re-measure if a new iOS changes the list's corners.
         static let card: CGFloat = 26
-        static let headerCard: CGFloat = 20    // velocity header card
+        static let headerCard: CGFloat = 26    // velocity header card; same as `card`, it's a List row too (decision 79)
         static let editorCard: CGFloat = 12    // editor section cards
         static let segmentTrack: CGFloat = 10  // segmented control track
         static let chip: CGFloat = 8           // date / time chips
