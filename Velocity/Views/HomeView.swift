@@ -50,6 +50,34 @@ struct HomeView: View {
                     List {
                         let sections = self.sections
                         Section {
+                            if sections.showsNothingInProgress {
+                                HStack(spacing: 14) {
+                                    Image(systemName: "arrow.down")
+                                        .font(.body)
+                                        .foregroundStyle(.secondary)
+                                        .accessibilityHidden(true)
+
+                                    VStack(alignment: .leading) {
+                                        Text("Nothing in progress")
+                                            .font(Tokens.Typography.rowTitle)
+                                            .foregroundStyle(.primary)
+                                        Text("Tap Start on a task below.")
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, Tokens.Spacing.rowPaddingVertical)
+                                .padding(.horizontal, Tokens.Spacing.cardPaddingHorizontal)
+                                .background {
+                                    RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous)
+                                        .strokeBorder(Color(.checkboxBorder), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                                }
+                                .listRowInsets(EdgeInsets(top: Tokens.Spacing.rowGap / 2, leading: 0, bottom: Tokens.Spacing.rowGap / 2, trailing: 0))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .accessibilityElement(children: .combine)
+                            }
                             ForEach(sections.inProgress) { task in
                                 // Each In progress task is its own card (SPEC §9.1): the card is drawn inside
                                 // the row, and the list's own row background is cleared so the gaps between
