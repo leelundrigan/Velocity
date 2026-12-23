@@ -161,6 +161,17 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
       - **Images:** a system menu item shows text plus one image, so each estimate gets a **custom symbol** (4 in the asset catalog): filled dots for the estimate, hollow for the rest, so they work in one color. iOS places the image; pips on the right as mocked aren't required.
       - **Spike first:** try it with placeholder images and send the design chat screenshots, at the default and at a large text size. If four dots are too small or iOS shrinks them, fall back to **text only**: "Quick · 1 pt", "Short · 2 pts", "Medium · 3 pts", "Long · 4 pts".
       - **VoiceOver** reads the name and points ("Quick, 1 point"), not the symbol's name.
+      - **Spike result (2026-12-23, iPhone 18 Pro simulator, iOS 27.2; placeholder bitmap dots, spike code deleted):**
+        - Default size: the dots show on the **leading** side, before the name (●○○○ Quick), with the checkmark further left. About 37 × 7 pt: readable, but small.
+        - AX3: iOS **hides the images**; the items show only the names.
+        - VoiceOver: dot items read only the name ("Quick"). `.accessibilityLabel` on the `Label` had no effect. The text-only items ("Quick · 1 pt") read "Quick, 1 point" at both sizes, with no truncation.
+        - Screenshots sent to the design chat for the decision.
+      - **Rev. 52 (2026-12-23, §9.3, decision 90): text plus dots.**
+        - Labels: "Quick · 1 pt", "Short · 2 pts", "Medium · 3 pts", "Long · 4 pts".
+        - Images: `EstimateMenuQuick`, `…Short`, `…Medium`, `…Long` (asset catalog, Images / Estimates; single-color template SVGs, 37 × 7, filled and hollow dots). Only the menu uses them; task rows keep their two-gray pips.
+        - iOS hides the images at accessibility sizes: no custom handling.
+        - No custom accessibility labels: VoiceOver reads "Quick, 1 point" from the text.
+        - Check text and dots together: default size, the largest standard size (xxxLarge, where the dots may still show), AX3, and VoiceOver. If "Medium · 3 pts" wraps or is cut off while the dots show, tell the design chat: they'd drop the dots before shortening the text.
 - [ ] **ROW-03 · Due-date indicator** — Gray normally; orange + clock icon when due today/tomorrow; red + "!" icon when overdue. Formats: "Today", "Today 4 PM", "Dec 1, 4 PM", "Overdue · Nov 25". (§9.3) Applies to Next rows too, including the red overdue state, not only orange due-soon (rev. 36: the mockups were missing it). The week strip's segment colours follow the same three states (NEXT-03), so share one due-state function.
 - [ ] **ROW-04 · ⓘ details button** — Opens the task editor sheet. (§9.5)
 

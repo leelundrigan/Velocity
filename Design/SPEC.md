@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-23 (rev. 51)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-23 (rev. 52)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -438,7 +438,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - **Due-date indicator:** neutral gray date normally · **orange** with a clock icon when **approaching** (due today or tomorrow) · **red** with an exclamation icon when **past due**. Finished tasks show no warning. Icons keep it readable without color.
     - **Formats:** "Today" / "Tomorrow" / "Dec 1" (date only) · "Today 4 PM" / "Tomorrow 9 AM" / "Dec 1, 4 PM" (with time) · "Overdue · Nov 25" once late.
     - **When it's overdue:** date only → after the end of that day (midnight); with a time → at that exact time.
-  - **Estimate menu:** tapping the pips opens a small system menu, **Quick · Short · Medium · Long**, each with its pips and a checkmark on the current one. Picking one saves at once (no editor, no toast). Works on In progress, Next and Later rows and on the new-task row while typing; finished rows have no menu. Tap area at least 44 pt tall, extending around the pips without covering the title or the Focus capsule. If a row is being edited, points update at once and regrouping waits until editing ends (§9.1). VoiceOver: custom action "Change Estimate". Mockup: "Estimate menu".
+  - **Estimate menu:** tapping the pips opens a small system menu (`Menu` with an inline `Picker`): **"Quick · 1 pt"**, **"Short · 2 pts"**, **"Medium · 3 pts"**, **"Long · 4 pts"**, each with its dots in front and a checkmark on the current one. **The text carries the meaning; the dots are decoration.** iOS places the image, and hides menu images at accessibility text sizes, which is fine because the points are in the text (decision 90). Dots are filled for the estimate and hollow for the rest, since a menu draws images in one color (`EstimateMenuQuick` etc. in the asset catalog). VoiceOver reads the text ("Quick, 1 point"). Picking one saves at once (no editor, no toast). Works on In progress, Next and Later rows and on the new-task row while typing; finished rows have no menu. Tap area at least 44 pt tall, extending around the pips without covering the title or the Focus capsule. If a row is being edited, points update at once and regrouping waits until editing ends (§9.1). VoiceOver: custom action "Change Estimate". Mockup: "Estimate menu".
   - **Trailing ⓘ button** → opens the task editor
 - **Row actions (Reminders-style).** Start, Finish and Reopen live only on the row's leading control. Swipes and the long-press menu cover four actions: **Edit, Delete, Focus, Move to Later / Next**, plus **Move Back to Next** (Unstart) in the long-press menu of In progress rows only. Everything else (status, estimate, reordering by position) is in the editor or by drag.
   - **Swipe left (trailing)** reveals buttons, outermost edge first:
@@ -827,6 +827,9 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 
 ### Decided (2026-12-23, reopening)
 89. **Finished stays below In progress, and reopened tasks go to the bottom of In progress.** Reviewed before building and confirmed. *Why:* Current is about active work, and the velocity ring already shows progress at the top; the user sets the order, so the app doesn't claim a reopened task is the most important; it matches Start (anything entering In progress joins at the bottom); and the landing spot is right above Finished, so the move is easy to see. Considered: Finished above In progress; the top of In progress; the task's old position (the list has usually changed since).
+
+### Decided (2026-12-23, estimate menu)
+90. **Estimate menu items are text with points ("Quick · 1 pt") plus a dots image.** *Why:* tested on iOS 27.2 (ROW-02 spike): iOS hides menu images at large accessibility sizes and VoiceOver ignores a custom label on an item, so the points must be in the text. Dots may drop at large sizes. Rejected: dots with names only (no points at large sizes or in VoiceOver); text only (loses the visual link to the row's pips).
 
 ### Still open
 - **Where started and reopened tasks land (decision 89):** watch in user testing whether people drag a task up right after starting or reopening it. If most do, switch both to the top of In progress.
