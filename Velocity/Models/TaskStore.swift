@@ -356,4 +356,31 @@ struct TaskStore {
         // No hasChanges check: past the guard, transition always changes state.
         try modelContext.save()
     }
+    
+    /// Finishes `task` (HOME-06, SPEC §3.4).
+    ///
+    /// The key doesn't change. Finished sorts by ``TaskItem/finishedAt``, not by key, and
+    /// keeping it means ``unfinish(_:at:)`` puts the task back exactly where it was.
+    /// Holding the row in place until the user leaves the screen is the view's job
+    /// (HOME-10), not the store's. The state change is recorded through
+    /// ``TaskItem/transition(to:at:)``.
+    ///
+    /// Works from any state that isn't finished: the checkbox finishes started tasks,
+    /// and the editor's Status control can finish an unstarted one (EDIT-04). A task
+    /// that's already finished is left alone: no history entry, no save.
+    ///
+    /// - Important: This saves right away. `save()` writes every pending change in the
+    ///   context, not just `task`.
+    ///
+    /// - Parameters:
+    ///   - task: The task to finish.
+    ///   - date: When it was finished, recorded as the history entry's `changedAt`.
+    /// - Throws: A save error.
+    func finish(_ task: TaskItem, at date: Date = .now) throws {
+        guard task.state != .finished else { return }
+
+        task.transition(to: .finished, at: date)
+        // No hasChanges check: past the guard, transition always changes state.
+        try modelContext.save()
+    }
 }

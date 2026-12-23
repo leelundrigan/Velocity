@@ -36,16 +36,6 @@ struct HomeView: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading) {
-                VStack(alignment: .leading) {
-                    Text("Current")
-                        .font(Tokens.Typography.screenTitle)
-                        .foregroundStyle(.primary)
-                    Text("Week of Nov 22 – 28")
-                        .font(Tokens.Typography.screenSubtitle)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, Tokens.Spacing.screenHorizontal)
-                
                 ScrollViewReader { proxy in
                     List {
                         let sections = self.sections
@@ -234,6 +224,11 @@ struct HomeView: View {
             .overlay {
                 if sections.showsEmptyScreen {
                     HomeEmptyStateView()
+                        // Centered on the whole screen, as mocked (HOME-14), not on the space below the bar.
+                        // The large title makes the bar much taller, which pushed the caption down onto the
+                        // ⊕ arrow.
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .ignoresSafeArea(.container)
                 }
             }
             ZStack {
@@ -288,6 +283,9 @@ struct HomeView: View {
             }
             .hidden(focusedTaskID == nil)
         }
+        .navigationTitle("Current")
+        .navigationSubtitle("Week of Nov 22 – 28") // PLACEHOLDER (FND-07)
+        .toolbarTitleDisplayMode(.large)
         .background(Color(.appBackground))
     }
     

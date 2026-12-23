@@ -446,7 +446,7 @@ struct TaskStoreTests {
         task.transition(to: .started, at: TestDates.minutes(0.0))
         try context.save()
         
-        let _pending = try taskStore.addTask()
+        _ = try taskStore.addTask()
         
         try taskStore.start(task)
         
@@ -454,6 +454,40 @@ struct TaskStoreTests {
 
         #expect(task.state == .started)
         #expect(task.sortIndex == sortIndex)
+        #expect(try #require(task.stateChanges).count == 1)
+    }
+    
+    @Test
+    func finishKeepsKeyAndRecordsTheFinish() throws {
+        let task = try taskStore.addTask()
+        let sortIndex = task.sortIndex
+        
+        task.transition(to: .started, at: TestDates.minutes(0))
+        
+        try taskStore.finish(task, at: TestDates.minutes(1))
+        
+        #expect(!context.hasChanges)
+        #expect(task.state == .finished)
+        #expect(task.sortIndex == sortIndex)
+        #expect(try #require(task.stateChanges).count == 2)
+        #expect(task.finishedAt == TestDates.minutes(1))
+    }
+    
+    @Test
+    func finishOnAFinishedTaskDoesNothing() throws {
+        let task = try taskStore.addTask()
+        let sortIndex = task.sortIndex
+        
+        task.transition(to: .finished, at: TestDates.minutes(0.0))
+        try context.save()
+        
+        _ = try taskStore.addTask()
+        
+        try taskStore.finish(task)
+        
+        #expect(context.hasChanges) // the pending task wasn't saved
+        #expect(task.sortIndex == sortIndex)
+        #expect(task.state == .finished)
         #expect(try #require(task.stateChanges).count == 1)
     }
 }
