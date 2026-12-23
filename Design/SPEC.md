@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-18 (rev. 47)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-23 (rev. 50)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -10,9 +10,9 @@ Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-18 (rev. 47)
 
 **Confirm before building the Focus feature:** closing the Focus screen keeps the session running (proposed); breaks auto-start, focus doesn't (proposed).
 
-**Decide during the build (UI-level, cheap to change):** Focus capsule discoverability aids; gamification beyond the velocity ring; final finish sound.
+**Decide during the build (UI-level, cheap to change):** Focus capsule discoverability aids; gamification beyond the velocity ring; final finish sound; which settings ship in Phase 1 (§9.8).
 
-**Specified but not yet mocked:** Later, Done, Stats, Settings; swipe actions; undo toast; empty Description page; light versions beyond Home and the empty state.
+**Specified but not yet mocked:** Later, Done, Stats; swipe actions; undo toast; empty Description page; light versions beyond Home and the empty state.
 
 ---
 
@@ -135,7 +135,7 @@ Which list a task lives in is **derived from its state**, so a task can never be
 | Thaw | Later → Next | **Bottom** of Next |
 | Iteration ends | Current "Finished" → Done | Grouped under the iteration just ended |
 
-Every move shows an **undo toast** ("Moved to Later · Undo") for about 4 seconds. No confirmation dialogs. **Exception, Start** (the most frequent move): the toast **"Started · Undo"** appears only when the user can't see where the task landed: on Home when In progress is scrolled off screen, and always on the Next screen (§8.5). When the landing spot is visible, the glide is the confirmation; a mistaken Start is reversed with Unstart in the editor's Status control (§9.5).
+Every move shows an **undo toast** ("Moved to Later · Undo") for about 4 seconds. No confirmation dialogs. **Exception, Start** (the most frequent move): the toast **"Started · Undo"** appears only when the user can't see where the task landed: on Home when In progress is scrolled off screen, and always on the Next screen (§8.5). When the landing spot is visible, the glide is the confirmation; a mistaken Start is reversed with Move Back to Next in the long-press menu (§9.3) or the editor's Status control (§9.5).
 
 ---
 
@@ -160,6 +160,8 @@ Every move shows an **undo toast** ("Moved to Later · Undo") for about 4 second
 - With 1–2 completed iterations, average those.
 - The user's **first, partial iteration** (they installed the app mid-week) is excluded from the average.
 - Iterations with zero points finished **do** count (a week off is real data), except the first partial one.
+- **Reset after inactivity:** after **3 completed iterations in a row with zero points**, velocity goes back to the initial default (10). It stays there until an iteration with finished points completes; averaging then starts again from that iteration, and the idle ones no longer count. The number 3 is a named constant next to the initial default (e.g. `idleIterationsBeforeReset`), so it can become a setting later (§9.8).
+- **Rounding** *(proposed)*: to the nearest whole point, never below 1.
 
 ### 5.2 Which iteration gets the points (handling state flips)
 Because tasks can move freely between states, velocity is **computed from state history, not stored as running totals**:
@@ -178,7 +180,9 @@ Like Pivotal Tracker, **Next** is divided into upcoming iterations using velocit
 1. **"This week"** — capacity = velocity − points already in Current this iteration (started + finished), minimum 0.
 2. **"Next week"**, **"Week of Dec 6"**, … — capacity = velocity each.
 3. Tasks fill groups in priority order. When the next task doesn't fit the remaining capacity, a new group starts. Order is never changed automatically.
-4. Each group header shows the date range and "points planned / capacity", e.g. `Next week · 8 / 10`, with the **week strip** underneath (item 6).
+   - **A task bigger than velocity** (e.g. Long, 4 points, at velocity 3) **takes a whole iteration by itself**: it goes into the next iteration that has its full capacity free, and the tasks after it continue in the following iteration. It can be in This week only if Current has no points yet. Without this rule it would never fit and grouping would never finish; add unit tests for velocity 1–3.
+   - **This week has room but the next task is too big for it:** the group is empty and shows one gray line, **"The next task doesn't fit this week"** *(copy proposed)*. "This week is full" is only for zero capacity left.
+4. Each group header shows the date range and the **points planned**, e.g. `Next week · Nov 29 – Dec 5` with `8 pts` on the right, and the **week strip** underneath (item 6), which shows the spare capacity. No "planned / capacity" fraction: next to the ring's "finished / velocity" it read as progress. An empty group shows no points.
 5. *Later:* a "may be late" flag when a task's due date falls before the end of the iteration group it's planned in.
 
 6. **Week strip** (under every group header, on the Next screen and on Home). A thin bar split into **one segment per task, in list order**, so it reads as a mini-map of the group:
@@ -190,7 +194,7 @@ Like Pivotal Tracker, **Next** is divided into upcoming iterations using velocit
    - **Segment widths** (build note):
      - The full strip width always stands for the group's **capacity**, so a point has the same width within a strip. Segments: the group's tasks in list order, plus one **spare** segment of `capacity − planned` points if that's above 0.
      - `available = stripWidth − gap × (n − 1)` (n = number of segments); `width = available × points / max(capacity, planned)`.
-     - Example: strip ≈ 350 pt, 13 tasks + spare, 30 / 32 pts → available 311 pt, ≈ 9.7 pt per point; a 4-pt task ≈ 39 pt.
+     - Example: strip ≈ 350 pt, 13 tasks + spare, 30 of 32 points planned → available 311 pt, ≈ 9.7 pt per point; a 4-pt task ≈ 39 pt.
      - **Crowded weeks**, applied in order and only when needed: (1) **shrink the gap**: `gap = clamp(available / n × 0.3, 1…3)` (`Tokens.Spacing.weekStripGap` is the maximum, `weekStripGapMin` the minimum); (2) **minimum segment width** `Tokens.Size.weekStripMinSegment` (3 pt); (3) if segments would still fall below it, **merge runs of adjacent gray segments** into one; red and orange segments are never merged, so warnings always survive.
        - **How a merged run is drawn:** every task keeps its own view (keyed by `task.id`). The **first** segment of the run gets the run's combined width; the others get **width 0 and no gap**, placed at the run's start, so they take no space. Merging and unmerging then animate as ordinary width changes. (Gaps are counted only between visible segments: n in the formula = visible segments.)
        - **The spare segment** is a segment like the others: it counts in n, gets a gap before it, gets the 3 pt minimum when it's above 0 points, and is keyed by a fixed ID (e.g. `"spare"`). It **never merges** with gray task segments: different meaning (unplanned room, not tasks) and different color (`ControlTrack`).
@@ -220,7 +224,9 @@ Current is **not** split into groups.
 
 - **Every task** records time with timestamps. No mode switch is needed; quick chores and long study sessions work the same way.
 - **Total task time = the sum of every period the task spent in the *started* state**, derived from its state history. A period runs from a Start or Reopen to the next Finish, Unstart or Freeze. Actions undone from a toast leave no entries (§3.2), so a mis-tapped Start adds no time.
-- Shown live in the row while started, and in the editor.
+- Shown live in the row while started, and in the editor. **This is elapsed time from start to finish, including nights and breaks, not hours of work.** There is no pause: a user who can't continue un-starts the task, which stops the clock. Several started tasks each count their own time.
+- **Format** *(proposed)*: "42m" · "3h 05m" · "2d 1h" from 24 hours.
+- **Setting "Show time spent"** (§9.8, on by default). Off hides task time everywhere in the UI: rows, the editor's Status header, History totals, Done group totals and the time parts of Stats, plus their VoiceOver text. Time is still recorded, so turning it back on shows everything. The Focus timer isn't affected.
 - **Pomodoro sessions and breaks have no effect on total task time or velocity.** Dismissing or pausing the pomodoro timer doesn't stop the task's clock; the task stays started until the user finishes, un-starts or freezes it.
 - **Not in Phase 1:** editing timestamps after the fact (Phase 2), alerts for forgotten running timers (part of the future notifications strategy).
 
@@ -298,7 +304,7 @@ Two models, both append-only:
 - **Permission is requested the first time the user starts a focus session**, with a one-line explanation, never at first launch. If declined, sessions still work in-app; Settings shows that notifications are off with a link to iOS Settings.
 - **Interruption level:** `.active` by default. *Later:* an opt-in "Break through iOS Focus" (`.timeSensitive`, requires the Time Sensitive Notifications capability).
 - **Multiple devices (once sync ships):** only the device where the session was started schedules its notifications, to avoid duplicate alerts on iPhone and iPad.
-- No other notifications in Phase 1.
+- No other notifications in Phase 1. **Due date and time reminders are planned for later** (§2): people coming from Reminders will expect an alert at the time they set.
 ## 8. Visual design
 
 ### 8.1 References
@@ -313,7 +319,7 @@ Use iOS system colors so light and dark mode adapt automatically. **The semantic
 
 | Token | Color | Used for — and only for |
 |---|---|---|
-| `accent` / action | Blue (`systemBlue`) | Actions: Add button, Start pill, primary buttons, links, selection |
+| `accent` / action | Blue (`systemBlue`) | Actions: Add button, Start pill, primary buttons, links, selection, Settings switches |
 | `success` | Green (`systemGreen`) | Finished state: check, finish swipe, finish animation |
 | `focus` | Indigo (`systemIndigo`) | Focus mode: the Focus screen, pomodoro ring, focus icon, running-pomodoro indicator |
 | `dueSoon` | Orange (`systemOrange`) | A due date that's approaching (today or tomorrow) |
@@ -328,7 +334,7 @@ Rules:
 ### 8.3 Typography
 - **Typeface:** SF Pro (system font).
 - **Weights (match the mockups and `DesignTokens.swift`):**
-  - Screen titles ("Current", "Next"): `.largeTitle` (34 pt default) **heavy**. Large titles may use the compressed width (`.fontWidth(.compressed)`) for a modern, dense look.
+  - Screen titles ("Current", "Next") and their subtitles: the **system navigation title and subtitle, unstyled** (§9.1). iOS sets the size and weight: bold large title, semibold inline title. No custom font, weight or width.
   - Section titles ("In progress", "Next"): `.title3` (20 pt default) **heavy**.
   - Task-row titles: `.body` (17 pt default) **semibold**, standard width. (The mockups show 16 pt; `.body` is used so rows scale correctly.)
   - Meta line: `.footnote` (13 pt) regular. Editor section headers: `.caption` (12 pt) semibold, uppercase. Body and descriptions: `.body` regular.
@@ -340,7 +346,7 @@ Rules:
 ### 8.4 Shape & layout
 - Task rows are rounded cards with comfortable spacing, as in the reference. **Card corner radius: 26 pt, continuous** (`Tokens.Radius.card`), on Home and the Next screen: the **velocity card** (`Radius.headerCard`, same value), In progress cards, the Finished header and card, Next group cards, and the dashed "Nothing in progress" card. **Platform-driven:** on iOS 26+, `List` clips inset-grouped sections to ~26 pt continuous corners (and clips the outer corners of hand-drawn cards placed in it), so any other value gives cards with two corner sizes. **Re-measure if a future iOS changes List's corners.** An element inset inside a card uses a concentric radius (26 − inset; e.g. the editing row's blue outline, inset 4 → 22). Mockups approximate continuous corners with plain rounded ones.
 - Estimate shown as **1–4 small pips** (●●○○) in the row's meta line.
-- Thin progress bars for checklist progress and group capacity.
+- Week strips under iteration group headers (§5.3 item 6).
 
 ### 8.5 Motion
 - **Quick and subtle:** 0.2–0.35 s springs; nothing loops except running indicators.
@@ -387,10 +393,19 @@ Rules:
 ### 9.1 App structure
 No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ button or an edge swipe. **Current** is the home screen.
 
-**Navigation bar.** Each list screen (Current/Home, Next, Later, Done) sits in a `NavigationStack` with a **standard navigation bar**, pinned at the top below the status bar: **☰ as the leading toolbar item**, and the **Done checkmark** as the trailing `.confirmationAction` item while a row is being edited (§9.4). Content scrolls under the bar with the system scroll-edge effect. *Whether the bar also shows a navigation title (large title collapsing to an inline one) is still open (§12)*; until then the screen title and week subtitle stay in the content as mocked. The mockups show ☰ as a glass toolbar button in the pinned bar, with the title still in the content.
+**Navigation bar.** Each list screen (Current/Home, Next, Later, Done) sits in a `NavigationStack` with a **standard navigation bar**, pinned at the top below the status bar: **☰ as the leading toolbar item**, and the **Done checkmark** as the trailing `.confirmationAction` item while a row is being edited (§9.4). Content scrolls under the bar with the system scroll-edge effect.
+
+**Screen title and subtitle.** Both belong to the navigation bar and use the **iOS defaults** (decision 86):
+- `.navigationTitle` + `.navigationSubtitle` with `.toolbarTitleDisplayMode(.large)`. At the top of the list the large title sits below ☰ with the subtitle under it. As the user scrolls, both move into the bar, centered between ☰ and the Done checkmark.
+- **Keep the system styling:** no `UINavigationBarAppearance`, no `.largeTitle` or `.principal` toolbar item, no custom scroll animation.
+- **Nothing in the list repeats the title:** the first row is the velocity card on Current and the first group on Next.
+- **Same on every page opened from the side menu.** Titles and subtitles: Current, "Week of Nov 22 – 28"; Next, "Planned by your velocity of 14 pts / week"; Later, Done, Stats and Settings, no subtitle.
+- **Pages pushed inside a stack** (e.g. Settings › Focus Sessions) use an inline title with the system back button.
+- When the new-task row or keyboard scrolls the list, the bar shows the collapsed title, with the Done checkmark beside it.
+- Mock: "Home · scrolled (title in the navigation bar)"; the Home and Next mockups also scroll. The fade in the mockups is approximate; the system behavior wins.
 
 **Home screen = Current with Next underneath.** One scrolling screen: velocity header → **In progress** (started) → **Finished** (collapsible; hidden when empty) → **Next** (unstarted). The user can start a prioritized task or add new ones without leaving home.
-- **Home's Next section shows two iterations**, grouped as in §5.3, **as Home sections in their own right** (no separate "Next" title): **"This week"** and **"Next week · Nov 29 – Dec 5"** are section titles in the same style as "In progress" (title3 heavy), each with **"x / y pts"** (planned / capacity) right-aligned and the **week strip** underneath (§5.3 item 6), then **"See all (N more)"**, right-aligned at the bottom of the section, which opens the full Next list (as does Next in the side menu). Its length scales with velocity, so Home shows about two weeks of planned work, enough to plan around without switching screens. If Current has already used this week's capacity, the This week section shows one gray line, **"This week is full"** (the strip shows a single empty track), and Next week follows. The **"Next"** title appears only when Next is empty (§9.9, "Nothing up next.").
+- **Home's Next section shows two iterations**, grouped as in §5.3, **as Home sections in their own right** (no separate "Next" title): **"Up next this week"** and **"Next week · Nov 29 – Dec 5"** are section titles in the same style as "In progress" (title3 heavy), each with the **points planned** ("2 pts") right-aligned and the **week strip** underneath (§5.3 item 6), then **"See all (N more)"**, right-aligned at the bottom of the section, which opens the full Next list (as does Next in the side menu). Its length scales with velocity, so Home shows about two weeks of planned work, enough to plan around without switching screens. If Current has already used this week's capacity, the "Up next this week" section shows one gray line, **"This week is full"** (the strip shows a single empty track), and Next week follows. (On the Next screen the same group is titled "This week", since the screen title already says Next.) The **"Next"** title appears only when Next is empty (§9.9, "Nothing up next.").
 - **Start is the only way into In progress, Unstart the only way back** (§3.4). Rows can't be dragged between sections (§9.3).
 - **Nothing leaves Home while a row is being edited.** Rows already shown stay shown and new rows are added; group header points update live, but group boundaries and the "See all" cut-off are recalculated only when editing ends (with the normal reorder animation). The same applies to group boundaries on the full Next screen.
 
@@ -402,7 +417,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
 - **Settings**
 
 ### 9.3 List screen (shared by Current, Next, Later, Done)
-- **Navigation bar:** ☰ menu, large bold title, iteration subtitle on Current ("Week of Nov 22 – 28")
+- **Navigation bar:** ☰ menu, system large title and subtitle that collapse into the bar on scroll (§9.1)
 - **Current header:** velocity ring (points finished / velocity)
 - **Task row (Reminders-style):**
   - **Leading control — one meaning per list:**
@@ -417,6 +432,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - **Due-date indicator:** neutral gray date normally · **orange** with a clock icon when **approaching** (due today or tomorrow) · **red** with an exclamation icon when **past due**. Finished tasks show no warning. Icons keep it readable without color.
     - **Formats:** "Today" / "Tomorrow" / "Dec 1" (date only) · "Today 4 PM" / "Tomorrow 9 AM" / "Dec 1, 4 PM" (with time) · "Overdue · Nov 25" once late.
     - **When it's overdue:** date only → after the end of that day (midnight); with a time → at that exact time.
+  - **Estimate menu:** tapping the pips opens a small system menu, **Quick · Short · Medium · Long**, each with its pips and a checkmark on the current one. Picking one saves at once (no editor, no toast). Works on In progress, Next and Later rows and on the new-task row while typing; finished rows have no menu. Tap area at least 44 pt tall, extending around the pips without covering the title or the Focus capsule. If a row is being edited, points update at once and regrouping waits until editing ends (§9.1). VoiceOver: custom action "Change Estimate". Mockup: "Estimate menu".
   - **Trailing ⓘ button** → opens the task editor
 - **Row actions (Reminders-style).** Start, Finish and Reopen live only on the row's leading control. Swipes and the long-press menu cover four actions: **Edit, Delete, Focus, Move to Later / Next**, plus **Move Back to Next** (Unstart) in the long-press menu of In progress rows only. Everything else (status, estimate, reordering by position) is in the editor or by drag.
   - **Swipe left (trailing)** reveals buttons, outermost edge first:
@@ -521,7 +537,7 @@ Sections, top to bottom (Pivotal Tracker's order: controls → description → s
    - **ⓧ on the date clears both date and time**; adding a date again starts with no time. ⓧ on the time clears only the time. Both show an undo toast; undoing a date clear restores the date *and* time together.
    - Build note: `DatePicker` can't bind an optional date, so the row owns the optional (`Date?`) and only shows the picker when a value exists.
 5. **Focus** — its own card, no header.
-   - **Focus mode** switch (the only switch in the editor; it's a true on/off setting).
+   - **Focus mode** switch (the only switch in the editor; it's a true on/off setting), indigo (`focus`) when on.
    - **Focus history** row (pomodoro sessions and breaks; pushes a detail page) **appears under the switch only when Focus mode is on**; "No sessions yet" before the first session. For reference only; not counted in total time.
 6. **Description** — the task's details, which can run long.
    - **In the editor: read-only preview**, up to ~4 lines, fading out at the bottom, with a › in the card. Empty: "Add a description" placeholder.
@@ -538,7 +554,7 @@ Sections, top to bottom (Pivotal Tracker's order: controls → description → s
    - **Posting saves immediately**, independent of the editor's Done/Cancel. Comments can be deleted later (swipe on the comment).
    - **Every comment shows a timestamp** above its text, small and secondary: "Today · 9:40 AM", "Yesterday · 4:10 PM", "Wed, Nov 25 · 4:10 PM" within the current year, "Nov 25, 2025 · 4:10 PM" for older years. Times follow the device's 12/24-hour setting.
    - **A comment is created only when posted.** The user types the full message in the field, and Send creates the comment with that text. Comments are an append-only log, so there are no empty comments and no inline editing of a posted comment.
-   - The checklist "+ Add item" row and the comment field share the same text and placeholder styling, but behave differently: checklist items are created empty and filled in (rapid entry, Return adds another); a comment is composed first and created by the send button.
+   - The checklist's "Add to-do" button and the comment field behave differently: checklist items are created empty and filled in (rapid entry, Return adds another); a comment is composed first and created by the send button.
 9. **History** — a row that pushes a detail page: state changes with timestamps, the started periods, and total time (read-only in Phase 1). A new task shows "Created just now".
 10. **Actions** (one card, no header): **Move to Later** (or Move to Next when frozen) · **Delete** (red, with undo toast). The focus timer opens from the row's Focus capsule (§7.1). State changes live in the Status control (item 2).
 
@@ -553,11 +569,18 @@ Sections, top to bottom (Pivotal Tracker's order: controls → description → s
 See §7.2.
 
 ### 9.8 Settings (Phase 1)
+> **To decide:** which settings ship in Phase 1 (§12). The list below is the starting point, not a commitment.
+> - **Build the behavior first, with its default value.** Most settings only expose a value the app already uses, so keep each default in one place (as `PomodoroSettings` does, §11), where a setting can take it over later.
+> - **A setting that isn't straightforward moves out of Phase 1.** The app then uses the default.
+
+- **Switches are blue** (`action`), not the iOS default green, because green means finished (§8.2).
 - Appearance: System / Light / Dark
 - Sounds: on / off (finish click, §8.6)
 - **Notifications → Focus sessions** (§7.4): Focus block complete · Break over · Long break over (each on/off, default on) · Notification sound (on/off)
+- **Show time spent:** on / off, default on (§6)
 - Iteration: shows "Weekly, Sunday – Saturday" (not editable in Phase 1)
 - About / version
+- *Later:* **Velocity reset** — how many idle iterations before velocity goes back to the default (§5.1; default 3).
 - *Later:* **Focus timer** — focus length, short break length, long break length, and focus blocks before a long break, as in standard pomodoro apps. Defaults 25 min / 5 min / 15 min / 4. Users choose what suits their workflow (e.g. fewer, longer focus blocks). Suggested ranges *(proposed)*: focus 5–90 min, short break 1–30 min, long break 5–60 min, focus blocks 1–10.
 
 ### 9.9 Empty states
@@ -612,7 +635,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 ## 10. Accessibility
 - **VoiceOver:** every row reads title, state, estimate, due date (including "due soon" / "overdue") and elapsed time. The row's swipe and context-menu actions are also exposed as **custom actions** (Edit, Focus, Move to Later / Next, Delete, per §9.3). Start, Finish and Reopen are reachable as the row's leading button. The timer ring announces time remaining and phase.
 - **Velocity ring:** one element, read as "7 of 14 points finished" / "17 of 14 points finished, 3 over, 121 percent of velocity".
-- **Week strip:** hidden from VoiceOver; the **group header's label summarizes it**: "This week, 12 of 12 points, 1 overdue, 3 due soon" (omit the counts that are zero: "Next week, 13 of 14 points").
+- **Week strip:** hidden from VoiceOver; the **group header's label summarizes it**: "Up next this week, 12 points planned, 1 overdue, 3 due soon" (omit the counts that are zero: "Next week, 13 points planned, room for 1 more").
 - **Dynamic Type** up to accessibility sizes; rows wrap rather than truncate at large sizes.
 - **Reduce Motion** honored (§8.5).
 - **Contrast:** system colors on system backgrounds; state never depends on color alone.
@@ -781,11 +804,30 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 ### Decided (2026-12-18, card radius)
 79. **Card corner radius 26 pt, continuous** (was ~16 pt), to match iOS 26+ `List`'s inset-grouped clipping so Home's List sections and hand-drawn cards share one corner size. Platform-driven; re-measure on future iOS. `ConcentricRectangle` was tried and didn't help (square inner corners). The velocity card moves to 26 too (rev. 47): it's a row in the same `List`; to be confirmed by measuring when HOME-02 is built.
 
+### Decided (2026-12-23, design review)
+80. **Task time stays elapsed time, with no pause.** Un-start stops the clock. A **"Show time spent"** setting (default on) hides time in the UI; it's still recorded. A tap-to-pause clock was proposed and rejected. *(Gather feedback in testing.)*
+81. **Velocity goes back to the initial default after 3 idle iterations in a row** (zero points each); configurable later.
+82. **A task bigger than velocity takes a whole iteration by itself;** later tasks move on to the next one.
+83. **Group headers show planned points only** ("2 pts"), and Home's first group is **"Up next this week"**. Replaces "x / y pts" (updates decision 70).
+84. **Tapping the estimate pips opens a menu** to change the estimate without the editor.
+85. **Due reminders come after Phase 1.**
+
+### Decided (2026-12-23, screen titles)
+86. **Screen titles and subtitles use the iOS defaults:** a system large title (bold) with a subtitle, both collapsing into the navigation bar on scroll, on every page opened from the side menu. *Why:* the user always sees which list they're in, and Dynamic Type, VoiceOver and the scroll animation come for free. Section titles and the velocity card keep the heavy weight. Rejected: a heavy large title (needs custom bar styling, which has been unreliable on iOS 26); a title that stays in the content (nothing names the screen once scrolled); a small inline title only (loses the strong page header).
+
+### Decided (2026-12-23, Settings)
+87. **Switches in Settings are blue** (`action`), since green means finished. The editor's Focus mode switch stays indigo (`focus`), as mocked.
+88. **Settings only expose values the app already uses.** Behavior ships with its default; a setting that isn't straightforward to add moves out of Phase 1. The Phase 1 list itself is still to be decided.
+
 ### Still open
+- **Which settings ship in Phase 1** (§9.8; mocked, with later ideas tagged).
+- **Week strip relies on color for overdue / due soon:** red and gray are almost equally bright, so color-blind users may miss it before reaching the row. Idea: make those segments taller. No change for now.
+- **"Finish" on the Focus screen:** check in testing whether people read it as finishing the timer rather than the task. Fallback label: "Finish task".
+- **Elapsed time (decision 80):** check in testing whether people understand it as time since starting, and whether they un-start tasks.
+- **Estimate menu discoverability:** do people find it by tapping the pips?
 - **Home when only Finished has tasks** (proposed in §9.9): "Nothing in progress." line, Finished expanded, "Nothing up next." Confirm, or decide whether this should become a celebratory "all done" state (see Home empty-state choices).
 - **Cross-section drag bounce-back (decision 77):** check in testing whether the gap opening in the other section, then the row returning, confuses people.
 - **Start without scrolling (decision 74):** gather feedback in testing on whether tasks leaving the screen on Start is disorienting.
-- **Navigation title on list screens:** show "Current" etc. in the navigation bar (large title collapsing to inline, week as `.navigationSubtitle`), or keep the title in the content with an untitled bar? Standard large titles use bold rather than our heavy weight unless the bar appearance is customized.
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.
 - **Phase auto-advance** (proposed): breaks start automatically after a focus block; the next focus block waits for the user. Confirm.
 - **Focus capsule discoverability:** do testers find the capsule unprompted? The swipe and long-press Focus actions (§9.3) are fallbacks. If that's not enough, candidates: a one-time hint the first time a focus task lands in Current; a note under the editor's Focus mode switch.

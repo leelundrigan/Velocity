@@ -5,13 +5,11 @@ import SwiftUI
 enum Tokens {
 
     enum Radius {
-        /// Task rows and list cards. Matches the corners `List` gives inset-grouped sections on iOS 26+
-        /// (measured against the Finished card), not the mockup's 16 pt: Home mixes list sections with
-        /// hand-drawn In progress cards, and the list also clips those cards' outer corners to its own
-        /// radius, so any other value gives cards with two corner sizes. Use `style: .continuous`, like the
-        /// system. Re-measure if a new iOS changes the list's corners.
+        /// Task cards and list sections on Home / Next. Platform-driven: iOS 26+ `List` clips inset-grouped
+        /// sections to ~26 pt continuous corners, so cards match it (SPEC §8, decision 79). Use `.continuous`.
+        /// Re-measure if a future iOS changes List's corners.
         static let card: CGFloat = 26
-        static let headerCard: CGFloat = 26    // velocity header card; same as `card`, it's a List row too (decision 79)
+        static let headerCard: CGFloat = 26    // velocity header card; a row in Home's List, so it matches `card` (decision 79)
         static let editorCard: CGFloat = 12    // editor section cards
         static let segmentTrack: CGFloat = 10  // segmented control track
         static let chip: CGFloat = 8           // date / time chips
@@ -114,8 +112,7 @@ enum Tokens {
         // headline 17 (semibold), subheadline 15, footnote 13, caption 12.
 
         // Screens
-        static let screenTitle = Font.largeTitle.weight(.heavy)         // "Current", "Next"
-        static let screenSubtitle = Font.subheadline                    // "Week of Nov 22 – 28"; .secondary
+        // Screen titles and subtitles have no tokens: they're the system navigation title and subtitle (SPEC §9.1).
         static let sectionTitle = Font.title3.weight(.heavy)            // "In progress"
 
         // Task rows
