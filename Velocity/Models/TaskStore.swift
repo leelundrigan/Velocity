@@ -138,6 +138,23 @@ struct TaskStore {
             return try SortKey.between(lower, and: upper, count: count)
         }
     }
+    
+    /// The key for a task joining In progress through Start or Reopen: currently the
+    /// bottom of In progress.
+    ///
+    /// Start and Reopen must land in the same place (SPEC §3.4, decision 89), and user
+    /// testing may move both to the top. Change the landing spot here only; the
+    /// `startPutsTaskAtBottomOfInProgress` and `reopenPutsTaskAtBottomOfInProgress`
+    /// tests then both have to change with it.
+    ///
+    /// Uses ``nextSortIndex()``, a key after *every* task, not just the started ones.
+    /// Sections are filters over one global key order, so a key above everything is
+    /// also above every started task, and it can't collide with another task's key.
+    ///
+    /// - Throws: A fetch error.
+    private func inProgressLandingKey() throws -> Double {
+        try nextSortIndex()
+    }
 
     /// Creates a task and inserts it into the context, without saving.
     ///
@@ -330,11 +347,9 @@ struct TaskStore {
     
     /// Starts `task`: it moves to the bottom of In progress (HOME-08, SPEC §3.4).
     ///
-    /// `task` gets a key after every task (``nextSortIndex()``), not just after the
-    /// started ones. Sections are filters over one global key order, so a key above
-    /// everything is also above every started task, and it can't collide with
-    /// another task's key. The state change is recorded through
-    /// ``TaskItem/transition(to:at:)``.
+    /// `task` gets its key from ``inProgressLandingKey()``, shared with
+    /// ``reopen(_:at:)`` so both land in the same place. The state change is recorded
+    /// through ``TaskItem/transition(to:at:)``.
     ///
     /// A task that's already started is left where it is: no new key, no history
     /// entry, no save.
@@ -350,7 +365,7 @@ struct TaskStore {
     func start(_ task: TaskItem, at date: Date = .now) throws {
         guard task.state != .started else { return }
 
-        task.sortIndex = try nextSortIndex()
+        task.sortIndex = try inProgressLandingKey()
         task.transition(to: .started, at: date)
         
         // No hasChanges check: past the guard, transition always changes state.
@@ -380,6 +395,38 @@ struct TaskStore {
         guard task.state != .finished else { return }
 
         task.transition(to: .finished, at: date)
+        // No hasChanges check: past the guard, transition always changes state.
+        try modelContext.save()
+    }
+    
+    /// Reopens a finished `task`: it goes back to In progress, at the bottom
+    /// (HOME-06, SPEC §3.4, decision 89).
+    ///
+    /// For a task that has already left the screen's In progress section: the
+    /// Finished group's check, and later Done. It gets a new key from
+    /// ``inProgressLandingKey()``, the same landing spot as ``start(_:at:)``. Its old
+    /// key may sit anywhere among the started tasks and no longer means anything.
+    /// Un-finishing a row that hasn't settled yet is different: it keeps the key so
+    /// the row stays in place (HOME-10). The state change is recorded through
+    /// ``TaskItem/transition(to:at:)``.
+    ///
+    /// Only finished tasks are reopened. Any other task is left alone: no new key, no
+    /// history entry, no save. (Reopening an unstarted task would really be a Start.)
+    ///
+    /// - Important: This saves right away, so `@Query` moves the row into In progress
+    ///   as soon as the check is tapped. `save()` writes every pending change in the
+    ///   context, not just `task`.
+    ///
+    /// - Parameters:
+    ///   - task: The task to reopen.
+    ///   - date: When it was reopened, recorded as the history entry's `changedAt`.
+    /// - Throws: A fetch or save error.
+    func reopen(_ task: TaskItem, at date: Date = .now) throws {
+        guard task.state == .finished else { return }
+
+        task.sortIndex = try inProgressLandingKey()
+        task.transition(to: .started, at: date)
+
         // No hasChanges check: past the guard, transition always changes state.
         try modelContext.save()
     }

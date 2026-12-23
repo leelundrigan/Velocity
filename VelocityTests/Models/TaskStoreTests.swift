@@ -490,4 +490,64 @@ struct TaskStoreTests {
         #expect(task.state == .finished)
         #expect(try #require(task.stateChanges).count == 1)
     }
+    
+    // Tasks A, B, C are added in that order (keys 0, 1, 2). `started` are started and `reopen` is
+    // started, then finished, before the test calls `reopen`; `expected` is In progress (started
+    // tasks by key) afterwards. Reopen lands where Start does (decision 89).
+    @Test(arguments: [
+        (["A", "C"], "B", ["A", "C", "B"]),   // old key between started tasks → moves to the bottom
+        (["B", "C"], "A", ["B", "C", "A"]),   // old key above every started task → moves to the bottom
+        (["A", "B"], "C", ["A", "B", "C"]),   // already below every started task → stays last
+        ([],         "A", ["A"]),             // nothing else started → the only one
+    ] as [([String], String, [String])])
+    func reopenPutsTaskAtBottomOfInProgress(started: [String], reopen: String, expected: [String]) throws {
+        let tasks = try addTasksABC()
+        // Set up with `transition` directly, so the setup doesn't depend on `start` or `finish`.
+        for (index, title) in started.enumerated() {
+            try #require(tasks[title]).transition(to: .started, at: TestDates.minutes(Double(index)))
+        }
+        let task = try #require(tasks[reopen])
+        task.transition(to: .started, at: TestDates.minutes(10))
+        task.transition(to: .finished, at: TestDates.minutes(11))
+
+        try taskStore.reopen(task, at: TestDates.minutes(12))
+
+        // In progress: the started tasks in list order. Compare titles, not states:
+        // every started task has the same state, so states can't show the order.
+        let inProgress = try tasksInOrder().filter { $0.state == .started }.map(\.title)
+        #expect(inProgress == expected)
+
+        // Keys are global (sections are filters), so they must stay unique across
+        // every task, as for `start`.
+        let keys = try tasksInOrder().map(\.sortIndex)
+        #expect(Set(keys).count == keys.count)
+
+        // Started, finished, reopened: the reopen is the latest entry.
+        let history = task.orderedStateChanges
+        #expect(history.count == 3)
+        #expect(history.last?.from == .finished)
+        #expect(history.last?.to == .started)
+
+        #expect(!context.hasChanges)   // saved, so the sections update as the task is reopened
+    }
+
+    @Test(arguments: [.unstarted, .started] as [TaskState])
+    func reopenOnATaskThatIsNotFinishedDoesNothing(state: TaskState) throws {
+        let task = try taskStore.addTask()
+        let sortIndex = task.sortIndex
+        
+        task.transition(to: state, at: TestDates.minutes(0.0))
+        try context.save()
+        
+        let historyCount = task.stateChanges?.count ?? 0
+        
+        _ = try taskStore.addTask()
+        
+        try taskStore.reopen(task)
+        
+        #expect(context.hasChanges) // the pending task wasn't saved
+        #expect(task.sortIndex == sortIndex)
+        #expect(task.state == state)
+        #expect(task.stateChanges?.count == historyCount)   // no entry added
+    }
 }
