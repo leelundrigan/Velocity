@@ -48,6 +48,10 @@ enum Tokens {
         /// row taller. Applied as negative vertical padding on the `Button`, outside its label, so the label keeps
         /// its full tap area. Fixed for now; revisit in the Dynamic Type pass (X-03).
         static let tapAreaOverhang: CGFloat = 10
+        /// Gap between the items of a task row: leading control, title, ⓘ. The leading checkbox keeps its tap area
+        /// in the layout on the side facing the title, so this is also the strip between the checkbox's tap area and
+        /// the title's, where a tap does nothing. Stops near-misses on the checkbox from starting a title edit.
+        static let rowItemGap: CGFloat = 8
         /// Extra space above a Home section title further down the screen ("This week", "Next"), so each titled
         /// group reads as separate. Added on top of the list's section spacing (`rowGap`), giving ~25 pt from the
         /// card above to the title, as in the mockup. Applied as the header's top inset (`SectionHeader.topInset`).

@@ -33,6 +33,10 @@ struct TaskTitleRow: View {
     /// (and decides what happens to editing and scrolling).
     let onStart: () -> Void
     
+    let onFinish: () -> Void
+    
+    let onReopen: () -> Void
+    
     @ScaledMetric(relativeTo: .footnote) private var pipSize = Tokens.Size.estimatePip
     @ScaledMetric(relativeTo: .body) private var checkboxSize = Tokens.Size.checkbox
     /// Half the title's cap height: how far above the title's baseline the circle's center sits.
@@ -41,7 +45,7 @@ struct TaskTitleRow: View {
     @ScaledMetric(relativeTo: .body) private var titleFirstBaseline: CGFloat = 16
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.rowItemGap) {
             switch task.list {
             case .next:
                 Button {
@@ -61,22 +65,13 @@ struct TaskTitleRow: View {
                 .disabled(!task.hasTitle)
                 .animation(Tokens.Motion.quick, value: !task.hasTitle)
             case .inProgress:
-                Image(systemName: "circle")
-                    .resizable()
-                    .fontWeight(.semibold)          // outline weight; resizable keeps it
-                    .frame(width: checkboxSize, height: checkboxSize)
-                    .foregroundStyle(Color(.checkboxBorder))
-                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + titleMidline }
-                    .accessibilityHidden(true)
-                    
+                checkbox("circle", color: Color(.checkboxBorder), label: "Finish") {
+                    onFinish()
+                }
             case .finished:
-                Image(systemName: "checkmark.circle.fill")
-                    .resizable()
-                    .fontWeight(.semibold)          // outline weight; resizable keeps it
-                    .frame(width: checkboxSize, height: checkboxSize)
-                    .foregroundStyle(Color(.success))
-                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + titleMidline }
-                    .accessibilityHidden(true)
+                checkbox("checkmark.circle.fill", color: Color(.success), label: "Reopen") {
+                    onReopen()
+                }
             case .later:
                 EmptyView()
             }
@@ -134,7 +129,7 @@ struct TaskTitleRow: View {
             .onTapGesture { editingTaskID = task.id }
             
             Button {
-                print("Show details view...")
+                // ROW-04: open the editor
             } label: {
                 Image(systemName: "info.circle")
                     .frame(minHeight: Tokens.Size.touchTarget)
@@ -145,6 +140,43 @@ struct TaskTitleRow: View {
             .buttonStyle(.borderless)
             .padding(.vertical, -Tokens.Spacing.tapAreaOverhang)
         }
+    }
+
+    /// How far the checkbox's tap area reaches past the circle on each side, so the target is at least
+    /// 44 pt while the circle stays 26 pt. Uses the scaled size, so it shrinks to 0 once Dynamic Type makes
+    /// the circle itself 44 pt or larger.
+    private var checkboxTapInset: CGFloat {
+        max(0, (Tokens.Size.touchTarget - checkboxSize) / 2)
+    }
+
+    /// The leading checkbox of a Current row: the gray circle (finish) or the green check (reopen).
+    /// The row only reports the tap through `action`; the parent decides what happens.
+    ///
+    /// The tap area is padded out to 44 pt inside the label. The same amount is taken back off outside
+    /// the `Button` on the top, bottom and leading edges, so the row doesn't grow. The trailing edge
+    /// keeps it: the tap area stays in the layout on the title's side, so the row's spacing
+    /// (`rowItemGap`) separates it from the title's tap area and a near-miss doesn't start an edit.
+    /// The alignment guide goes on the `Button`, after the padding, so the circle's center sits on the
+    /// title's first line.
+    private func checkbox(
+        _ symbol: String,
+        color: Color,
+        label: LocalizedStringKey,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .resizable()
+                .fontWeight(.semibold)          // outline weight; resizable keeps it
+                .frame(width: checkboxSize, height: checkboxSize)
+                .foregroundStyle(color)
+                .padding(checkboxTapInset)
+                .contentShape(.rect)            // the padding is tappable too
+        }
+        .buttonStyle(.plain)
+        .padding([.top, .bottom, .leading], -checkboxTapInset)
+        .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + titleMidline }
+        .accessibilityLabel(label)
     }
 }
 
@@ -164,6 +196,8 @@ private func previewRow(
 ) -> some View {
     TaskTitleRow(task: task, editingTaskID: editingTaskID, focusedTaskID: focusedTaskID) { _ in
     } onStart: {
+    } onFinish: {
+    } onReopen: {
     }
 }
 

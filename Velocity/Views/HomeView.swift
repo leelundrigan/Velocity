@@ -321,6 +321,10 @@ struct HomeView: View {
             handleLineBreak(text, in: task)
         } onStart: {
             startTask(task)
+        } onFinish: {
+            finishTask(task)
+        } onReopen: {
+            reopenTask(task)
         }
     }
     
@@ -376,6 +380,22 @@ struct HomeView: View {
             Logger.persistence.attempt("Couldn't start task", taskID: task.id) {
                 doneEditing()
                 try taskStore.start(task)
+            }
+        }
+    }
+    
+    private func finishTask(_ task: TaskItem) {
+        withAnimation {
+            Logger.persistence.attempt("Couldn't finish task", taskID: task.id) {
+                try taskStore.finish(task)
+            }
+        }
+    }
+    
+    private func reopenTask(_ task: TaskItem) {
+        withAnimation {
+            Logger.persistence.attempt("Couldn't reopen task", taskID: task.id) {
+                try taskStore.reopen(task)
             }
         }
     }
