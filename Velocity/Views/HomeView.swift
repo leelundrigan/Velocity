@@ -326,40 +326,25 @@ struct HomeView: View {
     
     private func saveOrDiscard(_ task: TaskItem) {
         withAnimation {
-            do {
+            Logger.persistence.attempt("Couldn't save task", taskID: task.id) {
                 try taskStore.saveOrDiscard(task)
-            } catch {
-                let nsError = error as NSError
-                Logger.persistence.error(
-                    "Couldn't save task [\(task.id, privacy: .public)]: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
-                )
             }
         }
     }
     
     private func addTask() {
         withAnimation {
-            do {
+            Logger.persistence.attempt("Couldn't add task") {
                 let newTask = try taskStore.addTask()
                 editingTaskID = newTask.id   // the row's TextField sets focus once it appears
                 scrollTargetID = newTask.id
-            } catch {
-                let nsError = error as NSError
-                Logger.persistence.error(
-                    "Couldn't add task: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
-                )
             }
         }
     }
     
     private func moveTask(_ task: TaskItem, before target: TaskItem?) {
-        do {
+        Logger.persistence.attempt("Couldn't move task", taskID: task.id) {
             try taskStore.move(task, before: target)
-        } catch {
-            let nsError = error as NSError
-            Logger.persistence.error(
-                "Couldn't move task [\(task.id, privacy: .public)]: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
-            )
         }
     }
     
@@ -370,7 +355,7 @@ struct HomeView: View {
         // The simulator may not reproduce this, so don't remove the check based on simulator testing.
         guard task.id == editingTaskID else { return }
         withAnimation {
-            do {
+            Logger.persistence.attempt("Couldn't add new tasks", taskID: task.id) {
                 let newTasks = try taskStore.applyLineBreaks(text, in: task)
                 if let lastTask = newTasks.last {
                     // New rows: edit the last one. Its TextField sets focus once it appears (as in addTask).
@@ -382,25 +367,15 @@ struct HomeView: View {
                     editingTaskID = nil
                     focusedTaskID = nil
                 }
-            } catch {
-                let nsError = error as NSError
-                Logger.persistence.error(
-                    "Couldn't add new tasks [\(task.id, privacy: .public)]: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
-                )
             }
         }
     }
     
     private func startTask(_ task: TaskItem) {
         withAnimation {
-            do {
+            Logger.persistence.attempt("Couldn't start task", taskID: task.id) {
                 doneEditing()
                 try taskStore.start(task)
-            } catch {
-                let nsError = error as NSError
-                Logger.persistence.error(
-                    "Couldn't start task [\(task.id, privacy: .public)]: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public) – \(error)"
-                )
             }
         }
     }
