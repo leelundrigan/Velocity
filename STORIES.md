@@ -48,6 +48,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Safety condition: delete only if that entry is still the task's latest history entry. Otherwise append a reversing entry.
     - Undoing a Finish takes the points back off the velocity ring; the one-time celebration doesn't replay for the same crossing. Undoing an Unstart restores one continuous started period.
     - Each new toast replaces the previous one; Undo reverses only the latest (HOME-09).
+    - Rev. 51 (decision 89): **"Reopened · Undo"** after every reopen, from the Finished group or Done. Undo deletes the reopen's history entry, which brings back the original finish time (`finishedAt` comes from history), and restores the old key, so the task returns to its place, including in a past week's Done group and that week's points.
     - Tests: retracting removes exactly the created entry and restores state and key; the reversing entry is appended when the entry is no longer the latest; time totals unchanged after a retracted Start.
 - [x] **FND-12 · Asset catalog & app icon** — Colors, illustrations, the app icon (light, dark and tinted, from `Design/icon-source-svg`), the side-menu mark and the sounds, all imported into `Assets.xcassets`. (§8.1, `Design/README.md`)
 - [x] **FND-13 · Launch screen** — `UILaunchScreen` in `Info.plist` using the `LaunchBackground` color and `LaunchMark` image, verified in light and dark mode. (§9.10, `Design/README.md`)
@@ -94,6 +95,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - **Text:** first line "N points to go", "Velocity reached!" at exactly 100%, then "N point(s) over". Second line: days left ("2 days left", "Last day"); past 100% only, it adds " · 121%" (secondary style).
     - **VoiceOver:** "17 of 14 points finished, 3 over, 121 percent of velocity".
     - **Motion** (unchanged from rev. 37): the stroke animates to its new length (~0.5 s) and can wind back below 100%. Reduce Motion: a short fade. A one-time celebration at 100% (`checkPop`, haptic, finish sound), once per iteration.
+    - Rev. 51 (decision 89): a reopen winds the ring back by the task's points; crossing 100% again in the same week doesn't replay the celebration.
   - Tests:
     - [ ] Ring geometry is a pure function of `p`: below 1 (`trim` to `p`, no full circle, no cap shadow), exactly 1, 2 and 3 (full circle, current lap 0, cap at 12 o'clock), and past (e.g. 1.21, 2.14)
     - [ ] The text lines and the VoiceOver label for to go, exactly reached, and over (singular "1 point over"; the percentage only past 100%)
@@ -127,6 +129,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Progress (`5b72981`, 2026-12-17): a card with "Finished", the summary ("N tasks · N pts", `finishedSummary`) and a chevron that turns (`rotationEffect`, `Motion.quick`). It's a row, not a section header: as a header it got no card and the wrong insets. Expanded, the rows are a **second section** below it, so the card keeps its own corners as in the mockup "Home · Finished section expanded" (in one section they merged into one card). Collapsed by default (`@State`, not saved). Hidden when Finished is empty (HOME-14). VoiceOver reads it as a button with the value "Expanded" / "Collapsed".
     - Rows fade in and out on expand; a vertical slide was tried and skipped for now (`List` controls row insert animations, `.transition` is mostly ignored).
     - Not yet: the expanded row style from "Home · Finished section expanded" (green check, dimmed title, "N pts" instead of pips, no ⓘ); "this week's" only (needs iterations, FND-05/07); opening Finished settles finished rows (HOME-10).
+  - Rev. 51 (decision 89): the group **stays open after a reopen**, and is hidden once it's empty (already true: hidden when Finished is empty).
 - [ ] **HOME-05 · Next section on home** — Next section under Current, showing upcoming tasks with "See all" opening the full Next list. (§9.3)
   - Progress (`9101b77`, `e58e87f`, 2026-12-17): the Next section with a **placeholder** header, "This week · 8 / 14 pts" (marked `// PLACEHOLDER (HOME-05)` in `HomeView`). When Next is empty: "Next" plus "Nothing up next." (HOME-14).
     - Not yet: grouping into This week / Next week, real totals (velocity and capacity, FND-08), week strips (NEXT-03), "See all (N more)", "This week is full", holds while editing.
@@ -162,8 +165,18 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ### Actions
 - [ ] **HOME-06 · Done checkbox (Current rows)** — Gray circle; tap to finish, tap the green check to un-finish. On/off only. (§9.3)
+  - **Rev. 51 (2026-12-23, §3.4, §8.5, decision 89): finish and reopen.** Home's order stays velocity card → In progress → Finished → Up next this week.
+    - **Finish:** the row stays in place until the user leaves the screen or opens the Finished group (HOME-10). Tapping the check again before then **un-finishes in place**: no move, no toast.
+    - **Reopen from the Finished group:** the task goes to the **bottom of In progress**, with Start's motion, never scrolling (HOME-09); Reduce Motion fades. Toast **"Reopened · Undo"** every time (FND-11).
+    - **Keep the landing position in one place for Start and Reopen**, since both may move to the top after user testing: one private `TaskStore` function that both call (today `nextSortIndex()`), tested through both.
+    - The Finished group stays open after a reopen, and is hidden when empty (HOME-04). The velocity ring winds back (HOME-02).
+    - Progress (2026-12-23): `TaskStore.finish` with tests (committed). `TaskStore.reopen` written, tests next; it must take the bottom key like `start` (not yet). Built in this slice: the checkbox finishes, and the green check in the Finished group reopens; rows move at once for now. Not in this slice: holding rows in place and un-finish (HOME-10), motion and sound (HOME-07, HOME-09), the toast and Undo (FND-11).
   - Tests:
     - [ ] Finish then un-finish records two `TaskStateChange` entries, and `state` still equals the latest entry's `to`
+    - [x] `finish` keeps the key, records started → finished at the given time, and saves (`finishKeepsKeyAndRecordsTheFinish`); finishing a finished task does nothing (`finishOnAFinishedTaskDoesNothing`)
+    - [ ] `reopen` lands at the bottom of In progress, including from a key between started tasks; keys stay unique; three history entries, the last finished → started; saved
+    - [ ] `reopen` on an unstarted or started task does nothing
+    - Design chat's device checks: reopen the last finished task (Finished disappears); reopen with In progress scrolled off screen (no scroll); reopen from a past week, then Undo, and that week's points come back (with DONE-01 and FND-11).
 - [ ] **HOME-07 · Finish animation, haptic & sound** — Check pops in green and draws, success haptic, short click sound. The row stays in place until the user leaves the screen. (§8.5, §8.6)
 - [ ] **HOME-08 · Start pill (Next rows)** — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3) A started task lands at the **bottom of In progress** (§3.4). Built in the order in "Up next": the model first, then the sections, then the pill.
   - Tests:
@@ -185,6 +198,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - To check in user testing: whether tasks leaving the screen on Start feel disorienting.
   - Device check (2026-12-17, the pill wired early, before step 3): the row animates into In progress and the view stays put, so a low row glides out of view. Matches rev. 41; the toast isn't built yet.
 - [ ] **HOME-10 · Settle finished tasks** — Finished rows move into the Finished group when the user leaves the screen (switching lists, backgrounding, opening Finished). (§8.5)
+  - Rev. 51 (decision 89): before the row settles, tapping the check again un-finishes it in place (`TaskStore.unfinish`, keeps the key): no move, no toast. After it settles, the check in the Finished group reopens it (HOME-06). Start here by making `HomeSections` compute its arrays once in `init` (it gains the held tasks as a second input).
 - [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 
 ### Quick add
@@ -410,6 +424,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 - [ ] **LATER-01 · Later list** — Unprioritized frozen tasks; no leading control; manual reorder allowed; new items at the bottom. (§3.3, §9.3)
 - [ ] **DONE-01 · Done list** — Finished tasks grouped by iteration, newest first, with points finished and total time per group; tap the check to reopen. (§3.3, §9.3)
+  - Rev. 51 (decision 89): reopen from Done lands at the bottom of In progress, like reopen from Finished (one landing function, HOME-06). The row slides up and fades out, as Start does on the Next screen; toast "Reopened · Undo"; Undo brings back the finish time, position and that week's points (FND-11).
 - [ ] **STATS-01 · Stats screen** — Velocity history bar chart with average line, this iteration's totals, tasks ranked by time spent, focus sessions completed. Swift Charts. (§9.6)
 
 ---

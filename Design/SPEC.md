@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-23 (rev. 50)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-23 (rev. 51)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -351,6 +351,12 @@ Rules:
 ### 8.5 Motion
 - **Quick and subtle:** 0.2–0.35 s springs; nothing loops except running indicators.
 - **Finish:** the checkbox pops in green, the checkmark draws in, a success haptic plays and the title dims. **The row stays where it is** (like Reminders) until the user leaves the screen: switching lists, backgrounding/reopening the app, or opening the Finished group. Then finished rows move into "Finished". Un-finishing before then reverts the row in place.
+- **Reopen** (tapping the green check on a row inside the Finished group): the row returns to the **bottom of In progress**, just above Finished (decision 89). *Details proposed, confirm while building:*
+  - Same motion as Start: small lift, a short glide up, neighbours slide to make room. The view never scrolls. Reduce Motion: fade.
+  - Toast **"Reopened · Undo"** every time, even when the landing spot is visible. Undo is the only way to get the original finish time back; tapping the circle again would finish the task *now*, which can move its points to another week.
+  - The Finished group stays open. If that was its last task, the group disappears.
+  - The ring winds back by the task's points.
+  - From the **Done** screen, the row slides up and fades as Start does on the Next screen, with the same toast.
 - **Start:** the row lifts slightly (small scale-up, shadow, thin blue outline), **glides from Next to the bottom of In progress** (~0.5 s), and the outline fades when it lands. Neighbouring rows slide to close and open the gap; nothing disappears and reappears. Undo plays the same motion in reverse.
   - **The view never scrolls for a Start.** People often start several tasks in a row from Next; following each one would pull them away from where they're working.
   - **Home, In progress off screen:** the row glides up past the top edge (the direction says where it went) and the view stays put. Toast **"Started · Undo"** (~4 s).
@@ -819,7 +825,11 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 87. **Switches in Settings are blue** (`action`), since green means finished. The editor's Focus mode switch stays indigo (`focus`), as mocked.
 88. **Settings only expose values the app already uses.** Behavior ships with its default; a setting that isn't straightforward to add moves out of Phase 1. The Phase 1 list itself is still to be decided.
 
+### Decided (2026-12-23, reopening)
+89. **Finished stays below In progress, and reopened tasks go to the bottom of In progress.** Reviewed before building and confirmed. *Why:* Current is about active work, and the velocity ring already shows progress at the top; the user sets the order, so the app doesn't claim a reopened task is the most important; it matches Start (anything entering In progress joins at the bottom); and the landing spot is right above Finished, so the move is easy to see. Considered: Finished above In progress; the top of In progress; the task's old position (the list has usually changed since).
+
 ### Still open
+- **Where started and reopened tasks land (decision 89):** watch in user testing whether people drag a task up right after starting or reopening it. If most do, switch both to the top of In progress.
 - **Which settings ship in Phase 1** (§9.8; mocked, with later ideas tagged).
 - **Week strip relies on color for overdue / due soon:** red and gray are almost equally bright, so color-blind users may miss it before reaching the row. Idea: make those segments taller. No change for now.
 - **"Finish" on the Focus screen:** check in testing whether people read it as finishing the timer rather than the task. Fallback label: "Finish task".
