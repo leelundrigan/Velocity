@@ -108,6 +108,8 @@ enum Tokens {
         static let checkPop = Animation.spring(response: 0.32, dampingFraction: 0.55)
         static let pulseDuration: Double = 2.4     // running-pomodoro dot
         static let undoToastSeconds: Double = 4
+        /// Wait before a finished row moves into Finished (SPEC §8.5, decision 91). Starting value; tune on device.
+        static let finishMoveDelay: Double = 3
     }
 
     enum Typography {

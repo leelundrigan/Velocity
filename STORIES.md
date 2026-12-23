@@ -6,7 +6,11 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 
 Some stories have a **Tests:** sub-list. These are test cases for model code that already exists, written and checked off together with the first feature that depends on it. A story isn't done until its tests pass.
 
-**Up next (planned 2026-12-14):** HOME-12's Done button and drag and drop on Home (NEXT-05, after FND-14) are done. Next (decided 2026-12-16): split Home into sections (In progress, Next; SPEC rev. 34) with Start as the only way into Current, in three steps: **1.** ✅ (`1bb3679`) Start in the model (`transition` tests, then a `TaskStore` action that lands the task at the bottom of In progress; HOME-08); **2.** list membership and the sections, with tests that tasks land in the right list and position (FND-05, HOME-03, HOME-05, HOME-13). *In progress:* membership and the section split are done (`7a9e1e5`, `332eefc`); still to do: where new tasks land (HOME-13, top of Next) and section headers and grouping (HOME-05); **3.** the row's look (Start pill, HOME-08). After that, in no fixed order: menu (MENU-01…), basic editor scaffolding (EDIT-01).
+**Up next (decided 2026-12-23):** finish and reopen from the checkbox are built (HOME-06). Order from here:
+1. **Finish the finish flow** while it's fresh: the `HomeSections` refactor (arrays computed once in `init`), then HOME-10 (finished rows wait `Motion.finishMoveDelay`, then move; un-finish; decision 91), then the polish: HOME-07 (check animation, haptic, sound). "Leaving the screen" means backgrounding and opening Finished for now; switching lists is hooked up with the side menu.
+2. **Estimate menu** (ROW-02, decision 90): the `TaskStore` method first, then the menu.
+3. **Side menu and the Next screen** (MENU-01…, NEXT-01…03).
+4. **Editor** (EDIT-01, then ROW-04 for ⓘ).
 
 ---
 
@@ -128,7 +132,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 - [ ] **HOME-04 · Finished group (collapsible)** — Single row "Finished · N tasks · N pts" that expands to list this week's finished tasks. (§9.3)
   - Progress (`5b72981`, 2026-12-17): a card with "Finished", the summary ("N tasks · N pts", `finishedSummary`) and a chevron that turns (`rotationEffect`, `Motion.quick`). It's a row, not a section header: as a header it got no card and the wrong insets. Expanded, the rows are a **second section** below it, so the card keeps its own corners as in the mockup "Home · Finished section expanded" (in one section they merged into one card). Collapsed by default (`@State`, not saved). Hidden when Finished is empty (HOME-14). VoiceOver reads it as a button with the value "Expanded" / "Collapsed".
     - Rows fade in and out on expand; a vertical slide was tried and skipped for now (`List` controls row insert animations, `.transition` is mostly ignored).
-    - Not yet: the expanded row style from "Home · Finished section expanded" (green check, dimmed title, "N pts" instead of pips, no ⓘ); "this week's" only (needs iterations, FND-05/07); opening Finished settles finished rows (HOME-10).
+    - Not yet: the expanded row style from "Home · Finished section expanded" (green check, dimmed title, "N pts" instead of pips, no ⓘ); "this week's" only (needs iterations, FND-05/07); opening Finished moves waiting finished rows at once (HOME-10).
   - Rev. 51 (decision 89): the group **stays open after a reopen**, and is hidden once it's empty (already true: hidden when Finished is empty).
 - [ ] **HOME-05 · Next section on home** — Next section under Current, showing upcoming tasks with "See all" opening the full Next list. (§9.3)
   - Progress (`9101b77`, `e58e87f`, 2026-12-17): the Next section with a **placeholder** header, "This week · 8 / 14 pts" (marked `// PLACEHOLDER (HOME-05)` in `HomeView`). When Next is empty: "Next" plus "Nothing up next." (HOME-14).
@@ -178,7 +182,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 ### Actions
 - [ ] **HOME-06 · Done checkbox (Current rows)** — Gray circle; tap to finish, tap the green check to un-finish. On/off only. (§9.3)
   - **Rev. 51 (2026-12-23, §3.4, §8.5, decision 89): finish and reopen.** Home's order stays velocity card → In progress → Finished → Up next this week.
-    - **Finish:** the row stays in place until the user leaves the screen or opens the Finished group (HOME-10). Tapping the check again before then **un-finishes in place**: no move, no toast.
+    - **Finish:** ~~the row stays in place until the user leaves the screen or opens the Finished group~~ (replaced by rev. 53, decision 91: the row moves after a short wait, HOME-10). Tapping the check again before it moves **un-finishes in place**: no move, no toast.
     - **Reopen from the Finished group:** the task goes to the **bottom of In progress**, with Start's motion, never scrolling (HOME-09); Reduce Motion fades. Toast **"Reopened · Undo"** every time (FND-11).
     - **Keep the landing position in one place for Start and Reopen**, since both may move to the top after user testing: one private `TaskStore` function that both call (today `nextSortIndex()`), tested through both.
     - The Finished group stays open after a reopen, and is hidden when empty (HOME-04). The velocity ring winds back (HOME-02).
@@ -193,7 +197,8 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] `reopen` lands at the bottom of In progress, including from a key between started tasks; keys stay unique; three history entries, the last finished → started; saved (`reopenPutsTaskAtBottomOfInProgress`, 4 cases). Mutation-checked: without the landing key, the "between" and "above" cases fail.
     - [x] `reopen` on an unstarted or started task does nothing: same key and state, no entry, no save (`reopenOnATaskThatIsNotFinishedDoesNothing`). The history count is compared with its value before the call, since an unstarted task has none. Mutation-checked: without the guard, the `.unstarted` case fails.
     - Design chat's device checks: reopen the last finished task (Finished disappears); reopen with In progress scrolled off screen (no scroll); reopen from a past week, then Undo, and that week's points come back (with DONE-01 and FND-11).
-- [ ] **HOME-07 · Finish animation, haptic & sound** — Check pops in green and draws, success haptic, short click sound. The row stays in place until the user leaves the screen. (§8.5, §8.6)
+- [ ] **HOME-07 · Finish animation, haptic & sound** — Check pops in green and draws, success haptic, short click sound. ~~The row stays in place until the user leaves the screen.~~ (§8.5, §8.6)
+  - Rev. 53 (2026-12-23, decision 91): everything on the tap happens **at once** (the saved state change, check, title, haptic, sound, velocity ring); only the row's move waits (HOME-10).
 - [ ] **HOME-08 · Start pill (Next rows)** — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3) A started task lands at the **bottom of In progress** (§3.4). Built in the order in "Up next": the model first, then the sections, then the pill.
   - Tests:
     - [x] `transition(to:at:)` records one `TaskStateChange` with the right `from`, `to` and the injected `changedAt` (`TaskItemTests.transitionRecordsOneStateChange`; also checks the change is in the context, though `transition` never calls `insert`). Mutation-checked (2026-12-16): swapping `from` and `to` fails it.
@@ -213,9 +218,35 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - VoiceOver: always post "Started. Moved to In progress." (`AccessibilityNotification.Announcement`).
     - To check in user testing: whether tasks leaving the screen on Start feel disorienting.
   - Device check (2026-12-17, the pill wired early, before step 3): the row animates into In progress and the view stays put, so a low row glides out of view. Matches rev. 41; the toast isn't built yet.
-- [ ] **HOME-10 · Settle finished tasks** — Finished rows move into the Finished group when the user leaves the screen (switching lists, backgrounding, opening Finished). (§8.5)
+- [ ] **HOME-10 · Settle finished tasks** — A finished row waits a few seconds in place, then moves into the Finished group. (§8.5)
   - Rev. 51 (decision 89): before the row settles, tapping the check again un-finishes it in place (`TaskStore.unfinish`, keeps the key): no move, no toast. After it settles, the check in the Finished group reopens it (HOME-06). Start here by making `HomeSections` compute its arrays once in `init` (it gains the held tasks as a second input).
-  - `HomeView` maps `onReopen` on a held row to `unfinish`; the row keeps only `onFinish` / `onReopen` (HOME-06).- [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
+  - `HomeView` maps `onReopen` on a held row to `unfinish`; the row keeps only `onFinish` / `onReopen` (HOME-06).
+  - **Rev. 53 (2026-12-23, §8.5, decision 91): rows move after a delay.** Replaces "stays in place until the user leaves the screen".
+    - Wait: `Tokens.Motion.finishMoveDelay` (3 s, starting value; tune on device). The state change is saved on the tap; only the move waits.
+    - Un-finish during the wait: the row stays in place and never moves.
+    - Finishing another task restarts the wait for **every** waiting row; they move together.
+    - The wait is **held** while the user touches or scrolls the list, drags, edits a row, or has a menu open; the full wait starts again when they stop. (Menus: see rev. 54.)
+    - Rows move **at once** when the user leaves the screen, backgrounds the app, or opens the Finished group.
+    - VoiceOver or Switch Control on: no timer; rows move only on those triggers (the rev. 51 rule).
+    - Not stored: after a relaunch, finished tasks are simply in Finished.
+    - The move: the row glides down with `Motion.startGlide` to the **top** of Finished when the group is open (Finished is already newest first, HOME-03), or fades into its header when closed. Both headers' counts update when the row moves, not on the tap. Never scrolls, no toast. Reduce Motion: fade.
+  - **Rev. 54 (2026-12-23, decision 91): menus and build steps.**
+    - Menus: SwiftUI doesn't report an open menu, so the timer keeps running while one is open. Instead, a **touch on the list restarts the wait**, so a menu opened by touch gets the full delay. Try `onScrollPhaseChange` first (`.tracking` may report a finger down before scrolling starts); skip touch detection if it interferes with taps or scrolling.
+    - A menu action applies to the task it was opened on: capture the task or its ID, never a row index.
+    - Device check: a row moving while a menu is open is fine if the menu stays open and acts on the right task. If it closes, jumps or flickers, send it back to the design chat.
+    - Build steps:
+      1. `HomeSections` refactor: arrays computed once in `init`, plus the set of waiting task IDs. The set only changes which section a row appears in. The velocity ring uses the real state (updates on the tap); section header counts follow the rows.
+      2. `TaskStore.unfinish` with tests: keeps the key (that's what separates it from Reopen, which lands at the bottom of In progress).
+      3. The timer in `HomeView`: restarted by every finish. Un-finishing a task removes only that task from the waiting set; the others keep their timer. Empty set: cancel the timer.
+      4. Move at once on: opening Finished; the app going to `.background` (not `.inactive`, so Control Center doesn't move rows); leaving Home for another screen (side menu, "See all"), once those exist.
+      5. Holds: editing and scroll phase first, then dragging. Nothing extra for menus.
+      6. VoiceOver / Switch Control: no timer. Reduce Motion: fade.
+    - Tuning (decided 2026-12-23): a `#if DEBUG` launch argument, `-finishMoveDelay <seconds>`, read through `UserDefaults` in one `HomeView` property, falls back to the token. Compare 1.5–4 s on the device, then set the token to the chosen value and **remove the override**.
+  - Tests:
+    - [ ] Two waiting tasks, one un-finished: it's back in In progress (same key) and the other still waits.
+    - [ ] A waiting task that's also the last one in progress: it still shows in In progress until the move.
+  - Device checks: finish three tasks quickly; finish one, then scroll or start editing within 3 s; un-finish just before the move; finish the first task of the week (no Finished group yet); finish the last task in progress; background the app during the wait.
+- [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 
 ### Quick add
 - [ ] **HOME-12 · Inline quick add** — ⊕ creates an empty task as an inline row with the keyboard up; Return keeps it and creates another; tapping away keeps it and closes; a row that loses focus with an empty title is discarded. Defaults: Quick, unstarted, no due date. (§9.4) The first list on home: give it bottom padding so ⊕ never covers the last row (HOME-15).
