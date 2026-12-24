@@ -6,6 +6,16 @@ Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03
 
 Some stories have a **Tests:** sub-list. These are test cases for model code that already exists, written and checked off together with the first feature that depends on it. A story isn't done until its tests pass.
 
+**Sizes** use the app's own estimates, after each story title: `Q 1` Quick · `S 2` Short · `M 3` Medium · `L 4` Long (points). First pass 2026-12-23; adjust them as stories turn out bigger or smaller. A story bigger than Long is a sign to split it.
+
+**Forecast** (update every couple of weeks):
+
+| Date | Total | Done (incl. partly built) | Left | Pace (pts / week) | Forecast at that pace |
+|---|---|---|---|---|---|
+| 2026-12-23 | 270 | ~54 (20%) | ~216 | ~12.7 (since 2026-11-24) | late April 2027 (range late March – late June) |
+
+"Done" counts checked stories in full and partly built ones by a rough fraction, so it needs a judgment call. **Priority: close out the stories already in progress** (FND-02…06, HOME-01, 03…06, 08, 10, 12…14, 16, 17, ROW-01, NEXT-05) before starting many new ones, so progress shows up as checked stories and the pace is easier to measure.
+
 **Up next (decided 2026-12-23):** finish and reopen from the checkbox are built (HOME-06). Order from here:
 1. **Finish the finish flow** while it's fresh: the `HomeSections` refactor (arrays computed once in `init`), then HOME-10 (finished rows wait `Motion.finishMoveDelay`, then move; un-finish; decision 91), then the polish: HOME-07 (check animation, haptic, sound). "Leaving the screen" means backgrounding and opening Finished for now; switching lists is hooked up with the side menu.
 2. **Estimate menu** (ROW-02, decision 90): the `TaskStore` method first, then the menu.
@@ -16,14 +26,14 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ## 0. Foundation
 
-- [x] **FND-01 · Project setup** — Create the SwiftUI app target for the latest iOS, iPhone only, with SwiftData. Light/dark appearance follows the system. (§11)
-- [ ] **FND-02 · CloudKit-ready data model** — Define `TaskItem`, `TaskStateChange`, `PomodoroSession`, `PomodoroInterval`, `ChecklistItem` and `Comment` following CloudKit rules from day one: every property optional or defaulted, no unique constraints, optional relationships with inverses. (§3.1, §11)
+- [x] **FND-01 · Project setup** `S 2` — Create the SwiftUI app target for the latest iOS, iPhone only, with SwiftData. Light/dark appearance follows the system. (§11)
+- [ ] **FND-02 · CloudKit-ready data model** `M 3` — Define `TaskItem`, `TaskStateChange`, `PomodoroSession`, `PomodoroInterval`, `ChecklistItem` and `Comment` following CloudKit rules from day one: every property optional or defaulted, no unique constraints, optional relationships with inverses. (§3.1, §11)
   - Tests:
     - [x] Schema smoke test: an in-memory `ModelContainer` with all six models builds, and a `TaskItem` can be inserted and fetched
-- [ ] **FND-03 · Task fields** — Title, description (property named `details`), estimate (1–4, default Quick), due date, optional due time, focus mode, frozen flag, sort index (`sortIndex`), created date. (§3.1)
-- [ ] **FND-04 · State changes & history** — Every lifecycle change (unstarted / started / finished) is recorded as an append-only `TaskStateChange` with a timestamp. Tasks can move freely between states. (§3.2)
+- [ ] **FND-03 · Task fields** `S 2` — Title, description (property named `details`), estimate (1–4, default Quick), due date, optional due time, focus mode, frozen flag, sort index (`sortIndex`), created date. (§3.1)
+- [ ] **FND-04 · State changes & history** `M 3` — Every lifecycle change (unstarted / started / finished) is recorded as an append-only `TaskStateChange` with a timestamp. Tasks can move freely between states. (§3.2)
   - **One exception to append-only** (rev. 42, 2026-12-17, decision 75): **Undo from a toast retracts the action.** It deletes the `TaskStateChange` the action created and restores the previous `sortIndex`, so history and time totals look as if the action never happened. Only if that entry is still the task's latest; otherwise Undo appends a reversing entry. Every other change, including Unstart from the row and status changes in the editor, stays append-only. See FND-11.
-- [ ] **FND-05 · Derived list membership** — Compute which list a task is in (Current, Next, Later, Done) from its state, frozen flag and finish date, never from a stored field. (§3.3)
+- [ ] **FND-05 · Derived list membership** `M 3` — Compute which list a task is in (Current, Next, Later, Done) from its state, frozen flag and finish date, never from a stored field. (§3.3)
   - Progress (`7a9e1e5`): `TaskList` (`inProgress`, `finished`, `next`, `later`) and `TaskItem.list`, computed from `state` and `isFrozen`. A `switch` on `state`, so a new state won't compile until it's mapped. Not `CaseIterable`: the case order means nothing, and each screen orders its own sections.
   - Where a task **belongs** (`list`) is separate from where it's **shown**. The view keeps tasks in their previous section for a while (HOME-10 finished rows, HOME-05 editing).
   - Not yet: **Done**. `.finished` covers every finished task for now. Splitting Done (finished in a past iteration) from Current's Finished needs the current iteration's start, which isn't a property of the task (FND-07).
@@ -31,22 +41,22 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] All six `state` × `isFrozen` combinations (`TaskItemTests.taskBelongsToList`). For a frozen started or finished task (shouldn't happen: freezing unstarts, §3.4), the state wins. Mutation-checked: checking `isFrozen` first fails only those two rows.
     - [x] `TaskItem.finishedAt`: the latest finish time, `nil` unless the task is finished (`TaskItemTests.finishedAtIsTheLatestFinish`, 6 sequences incl. reopened, finished twice, sent back to Next). Needed again for Done and velocity (FND-08). Mutation-checked: removing the `state == .finished` guard fails the three "not finished" rows. (`332eefc`)
     - [ ] Done vs Finished by finish date and iteration start (with FND-07)
-- [ ] **FND-06 · Sort keys for ordering** — Use fractional / lexicographic sort keys so reordering works without renumbering and won't conflict across devices. (§11)
-- [ ] **FND-07 · Iterations** — Weekly iterations, Sunday 00:00 → Saturday 23:59 local time, computed from the calendar. Rollover runs on launch / foreground and catches up on missed weeks. (§4)
-- [ ] **FND-08 · Velocity calculation** — Average points finished over the last 3 completed iterations (default 10 until there's history; first partial week excluded). A task counts in the iteration it was *most recently* finished. (§5.1–5.2)
+- [ ] **FND-06 · Sort keys for ordering** `S 2` — Use fractional / lexicographic sort keys so reordering works without renumbering and won't conflict across devices. (§11)
+- [ ] **FND-07 · Iterations** `L 4` — Weekly iterations, Sunday 00:00 → Saturday 23:59 local time, computed from the calendar. Rollover runs on launch / foreground and catches up on missed weeks. (§4)
+- [ ] **FND-08 · Velocity calculation** `M 3` — Average points finished over the last 3 completed iterations (default 10 until there's history; first partial week excluded). A task counts in the iteration it was *most recently* finished. (§5.1–5.2)
   - Rev. 50 (2026-12-23, §5.1, decision 81): **reset after inactivity.** After 3 completed iterations in a row with zero points, velocity goes back to the default (10) and stays there until an iteration with finished points completes; averaging restarts from that iteration and the idle ones no longer count. Keep 3 as a named constant next to the default (a setting later, SET-01).
     - *Proposed, not final:* round to the nearest whole point, never below 1.
-- [ ] **FND-09 · Time tracking** — Total task time is the sum of every period spent in the started state, derived from state history. Pomodoro sessions don't affect it. (§6)
+- [ ] **FND-09 · Time tracking** `M 3` — Total task time is the sum of every period spent in the started state, derived from state history. Pomodoro sessions don't affect it. (§6)
   - Rev. 50 (2026-12-23, §6, decision 80): **elapsed time, no pause.** Time runs from start to finish, including nights and breaks; it isn't hours of work. A user who can't continue un-starts the task, which stops the clock. Several started tasks each count their own time.
     - *Proposed format:* "42m" · "3h 05m" · "2d 1h" from 24 hours.
     - **"Show time spent" setting** (on by default, SET-01): off hides task time everywhere in the UI (rows, the editor's Status header, History totals, Done group totals, the time parts of Stats, and their VoiceOver text). Time is still recorded. The Focus timer isn't affected.
     - Open question in SPEC: do testers understand it as time since starting, and do they un-start tasks?
-- [x] **FND-10 · Design tokens** — Semantic colors (action blue, finished green, focus indigo, due-soon orange, danger red) with light/dark variants in the asset catalog (FND-12), plus SF Pro type styles, corner radii, spacing, sizes and motion in `DesignTokens.swift`. Views use these tokens, never literal values; that applies to every UI story as it's built. (§8.1–8.5)
+- [x] **FND-10 · Design tokens** `M 3` — Semantic colors (action blue, finished green, focus indigo, due-soon orange, danger red) with light/dark variants in the asset catalog (FND-12), plus SF Pro type styles, corner radii, spacing, sizes and motion in `DesignTokens.swift`. Views use these tokens, never literal values; that applies to every UI story as it's built. (§8.1–8.5)
   - Remaining:
     - [x] Type styles scale with Dynamic Type: screen titles `.largeTitle.weight(.heavy)` (removed in rev. 49: screen titles are now the system navigation title, HOME-01), section titles `.title3.weight(.heavy)`, row titles `.body.weight(.semibold)`, meta `.footnote`, editor headers `.caption.weight(.semibold)` uppercase. No fixed point sizes. The timer's capped scaling is built with FOC-02. (§8.3 rev. 18, X-03)
     - [x] Semantic color sets checked against §8.2: Action, Success, Focus, DueSoon and Danger reference system colors; only the Component sets use fixed values (§8.2, rev. 17)
     - [x] §8.3 weights reconciled with the mockups: screen and section titles heavy, row titles semibold, body and meta regular, editor headers semibold; matches `DesignTokens.swift` (§8.3, rev. 17)
-- [ ] **FND-11 · Undo** — A shared undo mechanism plus a toast ("Moved to Later · Undo", 4 s) for every move, state change and delete. No confirmation dialogs. (§1, §3.4)
+- [ ] **FND-11 · Undo** `L 4` — A shared undo mechanism plus a toast ("Moved to Later · Undo", 4 s) for every move, state change and delete. No confirmation dialogs. (§1, §3.4)
   - Rev. 42 (2026-12-17, §3.2, §6, §11, decision 75): **Undo of a state change retracts it.** Applies to every state-changing toast: Start, Finish, Unstart, Reopen, Freeze, Thaw.
     - The toast's undo closure keeps the **ID of the `TaskStateChange` the action created** and the **previous `sortIndex`**, and restores exactly those: delete that entry, put the key back. Syncs as an ordinary CloudKit delete.
     - Safety condition: delete only if that entry is still the task's latest history entry. Otherwise append a reversing entry.
@@ -54,9 +64,9 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Each new toast replaces the previous one; Undo reverses only the latest (HOME-09).
     - Rev. 51 (decision 89): **"Reopened · Undo"** after every reopen, from the Finished group or Done. Undo deletes the reopen's history entry, which brings back the original finish time (`finishedAt` comes from history), and restores the old key, so the task returns to its place, including in a past week's Done group and that week's points.
     - Tests: retracting removes exactly the created entry and restores state and key; the reversing entry is appended when the entry is no longer the latest; time totals unchanged after a retracted Start.
-- [x] **FND-12 · Asset catalog & app icon** — Colors, illustrations, the app icon (light, dark and tinted, from `Design/icon-source-svg`), the side-menu mark and the sounds, all imported into `Assets.xcassets`. (§8.1, `Design/README.md`)
-- [x] **FND-13 · Launch screen** — `UILaunchScreen` in `Info.plist` using the `LaunchBackground` color and `LaunchMark` image, verified in light and dark mode. (§9.10, `Design/README.md`)
-- [x] **FND-14 · Rebalance sort keys** — When there's no room left between two `sortIndex` values, renumber the tasks 0…n in their current order, then insert. On demand only, never at launch (FND-06). Midpoint inserts halve the gap each time, so about 50 inserts in the same spot (Return or paste mid-list, HOME-12; drag and drop, NEXT-05) leave no room: `SortKey.between` throws `noRoom`. Rebalancing restores the gaps, unlike falling back to the end of the list, which would send every later insert in that spot to the bottom. Deferred from HOME-12 (2026-12-12); done 2026-12-16, before NEXT-05.
+- [x] **FND-12 · Asset catalog & app icon** `M 3` — Colors, illustrations, the app icon (light, dark and tinted, from `Design/icon-source-svg`), the side-menu mark and the sounds, all imported into `Assets.xcassets`. (§8.1, `Design/README.md`)
+- [x] **FND-13 · Launch screen** `Q 1` — `UILaunchScreen` in `Info.plist` using the `LaunchBackground` color and `LaunchMark` image, verified in light and dark mode. (§9.10, `Design/README.md`)
+- [x] **FND-14 · Rebalance sort keys** `M 3` — When there's no room left between two `sortIndex` values, renumber the tasks 0…n in their current order, then insert. On demand only, never at launch (FND-06). Midpoint inserts halve the gap each time, so about 50 inserts in the same spot (Return or paste mid-list, HOME-12; drag and drop, NEXT-05) leave no room: `SortKey.between` throws `noRoom`. Rebalancing restores the gaps, unlike falling back to the end of the list, which would send every later insert in that spot to the bottom. Deferred from HOME-12 (2026-12-12); done 2026-12-16, before NEXT-05.
   - Built (2026-12-16): `TaskStore.keys(count:between:)` is the only place that catches `noRoom`. It reads the bounds (a closure, so they can be read twice), asks `SortKey.between`, and on `noRoom` calls `rebalance()`, reads the bounds **again** (renumbering changes them) and asks once more. A second `noRoom` isn't caught: after a rebalance neighbours are 1 apart, so it would be a bug, and it reaches the caller, which logs it. No loop, no retry in the view: callers change nothing before their keys exist (see `applyLineBreaks`), so only the key calculation is repeated. Used by `createTasks` (Return and paste); NEXT-05's move uses the same helper with its own bounds.
   - Order is `sortIndex`, then `createdAt` for ties (duplicates from older builds), in both `rebalance()` and `HomeView`'s `@Query`, so a rebalance never visibly swaps rows. Sorted in memory after an unlimited fetch, which includes unsaved inserts and skips pending deletes (as in `nextSortIndex()`).
   - Decided (were open questions):
@@ -77,7 +87,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 ## 1. Home screen (Current + Next)
 
 ### Layout
-- [ ] **HOME-01 · Home screen shell** — Large bold "Current" title, week subtitle ("Week of Nov 22 – 28"), ☰ menu button. One scrolling screen. (§9.1, §9.3) Rev. 32 (2026-12-14): the list screens (Current/Home, Next, Later, Done) use a `NavigationStack` with a standard navigation bar; ☰ is the leading toolbar item; "Current" and the subtitle stay in the content, and the bar has no title for now (navigation title still open). Built first for Home as part of HOME-12's Done button.
+- [ ] **HOME-01 · Home screen shell** `S 2` — Large bold "Current" title, week subtitle ("Week of Nov 22 – 28"), ☰ menu button. One scrolling screen. (§9.1, §9.3) Rev. 32 (2026-12-14): the list screens (Current/Home, Next, Later, Done) use a `NavigationStack` with a standard navigation bar; ☰ is the leading toolbar item; "Current" and the subtitle stay in the content, and the bar has no title for now (navigation title still open). Built first for Home as part of HOME-12's Done button.
   - **Rev. 49 (2026-12-23, §9.1, decision 86): system titles.** Replaces "stay in the content" above. Every page opened from the side menu uses `.navigationTitle`, `.navigationSubtitle` and `.toolbarTitleDisplayMode(.large)`; the large title collapses into the bar on scroll (system behavior).
     - Subtitles: Current "Week of Nov 22 – 28" (still a placeholder until iterations, FND-07); Next "Planned by your velocity of 14 pts / week". Later, Done, Stats and Settings have none.
     - The title and subtitle come out of the list content. The first row is the velocity card on Current (HOME-02) and the first group on Next.
@@ -88,8 +98,8 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Decided (2026-12-23, user): the title stays bold (no heavy through `UINavigationBarAppearance`). Section titles stay `title3` heavy for now, although they now look heavier than the bold screen title. The title stays the screen name while scrolling (it doesn't follow the sections). Sticky section headers are deferred; revisit on the Next screen if long lists lose context.
     - Progress (2026-12-23): Home uses the three modifiers; the title `VStack` is gone. Device check: the title collapses smoothly with the `List`; ☰, the title and Done fit while editing. Not yet checked: large text sizes, VoiceOver. Mockup: "Home · scrolled (title in the navigation bar)"; SPEC says the system behavior wins over the mockups' approximate fade.
     - The taller bar moved the full-screen empty state down until its caption touched the ⊕ arrow. Fixed by centering the empty state on the whole screen again (full-size frame, then `.ignoresSafeArea(.container)`), as HOME-14 mocks it: ~64 pt between caption and arrow on an iPhone 18 Pro, similar on an iPhone 17e.
-- [x] **HOME-15 · Floating add button** — Blue ⊕ at the window's bottom-trailing corner (safe area, not the content column; §9.11). Fixed 58 pt circle with a fixed-size glyph at every text size (`Tokens.Size.addButton`, `Tokens.Icon`); touch target ≥ 44 pt; VoiceOver label "Add task"; supports the Large Content Viewer at accessibility text sizes. (§9.3) *Sharing it with Next and Later moves to NEXT-01; bottom padding for lists moves to HOME-12.*
-- [ ] **HOME-02 · Velocity header** — Card with a green ring (points finished / velocity), "Velocity 14", "N points to go", days left. The ring animates as tasks are finished. (§5.4)
+- [x] **HOME-15 · Floating add button** `S 2` — Blue ⊕ at the window's bottom-trailing corner (safe area, not the content column; §9.11). Fixed 58 pt circle with a fixed-size glyph at every text size (`Tokens.Size.addButton`, `Tokens.Icon`); touch target ≥ 44 pt; VoiceOver label "Add task"; supports the Large Content Viewer at accessibility text sizes. (§9.3) *Sharing it with Next and Later moves to NEXT-01; bottom padding for lists moves to HOME-12.*
+- [ ] **HOME-02 · Velocity header** `L 4` — Card with a green ring (points finished / velocity), "Velocity 14", "N points to go", days left. The ring animates as tasks are finished. (§5.4)
   - Rev. 47 (2026-12-18, decision 79 updated): the card is a **row in Home's `List`** with a **26 pt continuous** radius (`Radius.headerCard` = 26, the same as `Radius.card`), so Home has one corner size. When it's built, measure the corners and tell the design chat if `List` clips them to anything other than ~26 pt.
   - Ring (SPEC rev. 38, 2026-12-16: §5.4, §8.5, §8.7, §10, decision 73; replaces rev. 37's gradient ring). Mockups: "Velocity ring · past 100%" (dark and light) at 71/100/121/171/214%.
     - **Colour:** flat `Success` green, no gradient (the `VelocityRingStart`/`VelocityRingEnd` colour sets are gone). Track: `ControlTrack`. Stroke `Tokens.Size.velocityRingStroke` (7), round caps, rotated −90°; size `Tokens.Size.velocityRing` (64).
@@ -104,7 +114,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [ ] Ring geometry is a pure function of `p`: below 1 (`trim` to `p`, no full circle, no cap shadow), exactly 1, 2 and 3 (full circle, current lap 0, cap at 12 o'clock), and past (e.g. 1.21, 2.14)
     - [ ] The text lines and the VoiceOver label for to go, exactly reached, and over (singular "1 point over"; the percentage only past 100%)
     - [ ] The celebration fires only once per iteration: not again if the ring winds back below 100% and passes it a second time
-- [ ] **HOME-03 · In progress section** — Started tasks in manual order, with a header showing task count and points. Drag to reorder. (§3.3)
+- [ ] **HOME-03 · In progress section** `M 3` — Started tasks in manual order, with a header showing task count and points. Drag to reorder. (§3.3)
   - Rev. 34 (2026-12-16): no dragging between sections. Reorder only within In progress and within Next; Finished rows can't be dragged. Start and Unstart are the only ways to move between sections (as in Pivotal Tracker, where unstarted stories can't go above started ones). One `.reorderable(collectionID:)` per section.
   - Device findings (2026-12-17), iOS 27 API:
     - **Without a guard,** a cross-section drop "works". Drag the last In progress row into Next, and it gets a key between two Next rows, snaps back into In progress (still started), and lands at a **new position** (often the top), because keys are global.
@@ -129,12 +139,12 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] Tied keys are ordered by `createdAt`. Checked with an in-memory stable sort: without the `createdAt` descriptor, the store returns ties in an order that changes between runs, so a fetch-based check passed by chance in one mutation run. Mutation-checked.
     - [x] Finished is most recently finished first, with keys and finish times disagreeing (watched fail first).
     - [x] Header totals: `PointsSummary` (`Models/`, count + points, shared later by Next's and Done's groups) sums estimates (`PointsSummaryTests`); `inProgressSummary` and `finishedSummary` count only their own section (`summariesCountOnlyTheirOwnSection`, mutation-checked). `finishedSummary` counts every finished task until iterations exist (FND-05).
-- [ ] **HOME-04 · Finished group (collapsible)** — Single row "Finished · N tasks · N pts" that expands to list this week's finished tasks. (§9.3)
+- [ ] **HOME-04 · Finished group (collapsible)** `M 3` — Single row "Finished · N tasks · N pts" that expands to list this week's finished tasks. (§9.3)
   - Progress (`5b72981`, 2026-12-17): a card with "Finished", the summary ("N tasks · N pts", `finishedSummary`) and a chevron that turns (`rotationEffect`, `Motion.quick`). It's a row, not a section header: as a header it got no card and the wrong insets. Expanded, the rows are a **second section** below it, so the card keeps its own corners as in the mockup "Home · Finished section expanded" (in one section they merged into one card). Collapsed by default (`@State`, not saved). Hidden when Finished is empty (HOME-14). VoiceOver reads it as a button with the value "Expanded" / "Collapsed".
     - Rows fade in and out on expand; a vertical slide was tried and skipped for now (`List` controls row insert animations, `.transition` is mostly ignored).
     - Not yet: the expanded row style from "Home · Finished section expanded" (green check, dimmed title, "N pts" instead of pips, no ⓘ); "this week's" only (needs iterations, FND-05/07); opening Finished moves waiting finished rows at once (HOME-10).
   - Rev. 51 (decision 89): the group **stays open after a reopen**, and is hidden once it's empty (already true: hidden when Finished is empty).
-- [ ] **HOME-05 · Next section on home** — Next section under Current, showing upcoming tasks with "See all" opening the full Next list. (§9.3)
+- [ ] **HOME-05 · Next section on home** `M 3` — Next section under Current, showing upcoming tasks with "See all" opening the full Next list. (§9.3)
   - Progress (`9101b77`, `e58e87f`, 2026-12-17): the Next section with a **placeholder** header, "This week · 8 / 14 pts" (marked `// PLACEHOLDER (HOME-05)` in `HomeView`). When Next is empty: "Next" plus "Nothing up next." (HOME-14).
     - Not yet: grouping into This week / Next week, real totals (velocity and capacity, FND-08), week strips (NEXT-03), "See all (N more)", "This week is full", holds while editing.
   - Rev. 34 (2026-12-16, decisions 64–69): grouping on Home is **no longer on hold**. Two iterations using the §5.3 grouping: "This week · x / y" and "Next week · x / y" headers, each with a week strip (NEXT-03, rev. 36), then "See all (N more)", right-aligned at the bottom of the section. With no capacity left this week, that group shows one gray line, "This week is full". Needs velocity and capacity (§5.3).
@@ -144,14 +154,14 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - "This week is full" is now only for zero capacity left. When there's room but the next task is too big (NEXT-02), the group is empty with one gray line, "The next task doesn't fit this week" *(copy proposed)*.
 
 ### Task row
-- [ ] **ROW-01 · Task row layout** — Card row: leading control, title (max 2 lines then "…"), meta line underneath, trailing ⓘ. Controls align with the first title line. (§9.3)
+- [ ] **ROW-01 · Task row layout** `M 3` — Card row: leading control, title (max 2 lines then "…"), meta line underneath, trailing ⓘ. Controls align with the first title line. (§9.3)
   - Progress (`8754b0d`, `212d5d0`, `91f2442`, 2026-12-17), `TaskTitleRow`:
     - Leading control by list: Start pill (Next), gray circle (In progress), green `checkmark.circle.fill` (Finished), none (Later). The circles are resized symbols (`Size.checkbox`, 26 pt, `@ScaledMetric`) centered on the title's first line with an alignment guide (`titleMidline`); a font size or `.imageScale` sat too high or too small.
     - `HStack(alignment: .firstTextBaseline)`. The Start pill and ⓘ keep 44 pt tap areas, but those reach 10 pt above and below the row (`Spacing.tapAreaOverhang`, negative padding on the `Button`, outside its label) instead of making rows ~10 pt taller than mocked.
     - An empty vertical `TextField` reports no usable baseline, so the new-task row's pill sat a line above "New task". Fixed with an explicit guide (`titleFirstBaseline`). Device check: nothing moves while typing.
     - Previews: "States" (one row per leading control, a cut-off two-line title, an untitled new task) and "Editing".
     - Checkbox tap area (2026-12-23, with HOME-06): the circle's tap area is padded to 44 pt inside the label (`checkboxTapInset`, 0 once Dynamic Type makes the circle 44 pt) and taken back off outside the `Button` on the top, bottom and leading edges only. The trailing side stays in the layout, so the row's explicit gap (`Spacing.rowItemGap`, 8 pt, the old system default) leaves a strip where taps do nothing between the checkbox and the title. Without it, the tap areas overlapped and taps near the circle started editing. Current titles now start ~17 pt after the circle (was ~8); Next rows and ⓘ are unchanged. Sent to the design chat to confirm and add to SPEC §9.3.
-- [ ] **ROW-02 · Meta line** — Estimate pips (1–4), due date, live elapsed time when started, Focus capsule. No checklist count. (§9.3)
+- [ ] **ROW-02 · Meta line** `L 4` — Estimate pips (1–4), due date, live elapsed time when started, Focus capsule. No checklist count. (§9.3)
   - Rev. 45 (2026-12-17, decision 78): the **new-task editing row** (HOME-12) shows the meta line from the start, with the estimate pips at the default (Quick ●○○○). The other meta items appear once they're set.
   - Progress (`212d5d0`, 2026-12-17): estimate pips, 4 circles, filled up to the task's points (`estimatePipOn` / `estimatePipOff`, `Size.estimatePip` 6 pt scaled with `.footnote`, `Spacing.estimatePipGap` 3 pt). Shown on every row, including the new-task row.
     - Not yet: due date (ROW-03), elapsed time, Focus capsule (HOME-11), a VoiceOver value for the estimate (X-02).
@@ -176,11 +186,11 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
         - iOS hides the images at accessibility sizes: no custom handling.
         - No custom accessibility labels: VoiceOver reads "Quick, 1 point" from the text.
         - Check text and dots together: default size, the largest standard size (xxxLarge, where the dots may still show), AX3, and VoiceOver. If "Medium · 3 pts" wraps or is cut off while the dots show, tell the design chat: they'd drop the dots before shortening the text.
-- [ ] **ROW-03 · Due-date indicator** — Gray normally; orange + clock icon when due today/tomorrow; red + "!" icon when overdue. Formats: "Today", "Today 4 PM", "Dec 1, 4 PM", "Overdue · Nov 25". (§9.3) Applies to Next rows too, including the red overdue state, not only orange due-soon (rev. 36: the mockups were missing it). The week strip's segment colours follow the same three states (NEXT-03), so share one due-state function.
-- [ ] **ROW-04 · ⓘ details button** — Opens the task editor sheet. (§9.5)
+- [ ] **ROW-03 · Due-date indicator** `M 3` — Gray normally; orange + clock icon when due today/tomorrow; red + "!" icon when overdue. Formats: "Today", "Today 4 PM", "Dec 1, 4 PM", "Overdue · Nov 25". (§9.3) Applies to Next rows too, including the red overdue state, not only orange due-soon (rev. 36: the mockups were missing it). The week strip's segment colours follow the same three states (NEXT-03), so share one due-state function.
+- [ ] **ROW-04 · ⓘ details button** `Q 1` — Opens the task editor sheet. (§9.5)
 
 ### Actions
-- [ ] **HOME-06 · Done checkbox (Current rows)** — Gray circle; tap to finish, tap the green check to un-finish. On/off only. (§9.3)
+- [ ] **HOME-06 · Done checkbox (Current rows)** `S 2` — Gray circle; tap to finish, tap the green check to un-finish. On/off only. (§9.3)
   - **Rev. 51 (2026-12-23, §3.4, §8.5, decision 89): finish and reopen.** Home's order stays velocity card → In progress → Finished → Up next this week.
     - **Finish:** ~~the row stays in place until the user leaves the screen or opens the Finished group~~ (replaced by rev. 53, decision 91: the row moves after a short wait, HOME-10). Tapping the check again before it moves **un-finishes in place**: no move, no toast.
     - **Reopen from the Finished group:** the task goes to the **bottom of In progress**, with Start's motion, never scrolling (HOME-09); Reduce Motion fades. Toast **"Reopened · Undo"** every time (FND-11).
@@ -197,9 +207,9 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] `reopen` lands at the bottom of In progress, including from a key between started tasks; keys stay unique; three history entries, the last finished → started; saved (`reopenPutsTaskAtBottomOfInProgress`, 4 cases). Mutation-checked: without the landing key, the "between" and "above" cases fail.
     - [x] `reopen` on an unstarted or started task does nothing: same key and state, no entry, no save (`reopenOnATaskThatIsNotFinishedDoesNothing`). The history count is compared with its value before the call, since an unstarted task has none. Mutation-checked: without the guard, the `.unstarted` case fails.
     - Design chat's device checks: reopen the last finished task (Finished disappears); reopen with In progress scrolled off screen (no scroll); reopen from a past week, then Undo, and that week's points come back (with DONE-01 and FND-11).
-- [ ] **HOME-07 · Finish animation, haptic & sound** — Check pops in green and draws, success haptic, short click sound. ~~The row stays in place until the user leaves the screen.~~ (§8.5, §8.6)
+- [ ] **HOME-07 · Finish animation, haptic & sound** `M 3` — Check pops in green and draws, success haptic, short click sound. ~~The row stays in place until the user leaves the screen.~~ (§8.5, §8.6)
   - Rev. 53 (2026-12-23, decision 91): everything on the tap happens **at once** (the saved state change, check, title, haptic, sound, velocity ring); only the row's move waits (HOME-10).
-- [ ] **HOME-08 · Start pill (Next rows)** — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3) A started task lands at the **bottom of In progress** (§3.4). Built in the order in "Up next": the model first, then the sections, then the pill.
+- [ ] **HOME-08 · Start pill (Next rows)** `M 3` — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3) A started task lands at the **bottom of In progress** (§3.4). Built in the order in "Up next": the model first, then the sections, then the pill.
   - Tests:
     - [x] `transition(to:at:)` records one `TaskStateChange` with the right `from`, `to` and the injected `changedAt` (`TaskItemTests.transitionRecordsOneStateChange`; also checks the change is in the context, though `transition` never calls `insert`). Mutation-checked (2026-12-16): swapping `from` and `to` fails it.
     - [x] Transitioning to the current state does nothing (no new history entry) (`TaskItemTests.transitionToCurrentStateDoesNothing`). Mutation-checked: removing the `guard` fails it.
@@ -207,7 +217,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] `TaskStore.start` lands the task at the bottom of In progress (`TaskStoreTests.startPutsTaskAtBottomOfInProgress`, 5 cases incl. an unstarted task between started ones), and keys stay unique across **all** tasks: sections are filters over one global key order, so a duplicate would resurface later (e.g. Unstart puts both tasks back in Next). The key comes from `nextSortIndex()`, not bounds. Mutation-checked: the earlier bounds version gave C the same key as B and failed the uniqueness check. The save is unconditional on purpose: past the guard, `transition` always changes `state`.
     - [x] Starting an already-started task does nothing: same key, no history entry, no save (`TaskStoreTests.startOnAStartedTaskDoesNothing`). Mutation-checked: removing the guard changes the key and saves a pending change.
   - Progress: step 1 (the model) done (`1bb3679`). Step 2, the sections: split and wired up (`332eefc`, see HOME-03). The Start pill already calls `TaskStore.start` (ends editing first, shown only on unstarted rows); its look and the Start animation are still step 3 and HOME-09. Note for step 2: Unstart, ⊕ on Home, and line breaks in In progress/Finished rows all land at the **top of Next** (SPEC §3.4, decisions 2, 64, 65).
-- [ ] **HOME-09 · Start animation** — The started row lifts, glides from Next to the bottom of In progress (~0.5 s), and neighbors slide to fill the gap. Respects Reduce Motion. (§8.5)
+- [ ] **HOME-09 · Start animation** `L 4` — The started row lifts, glides from Next to the bottom of In progress (~0.5 s), and neighbors slide to fill the gap. Respects Reduce Motion. (§8.5)
   - Rev. 41 (2026-12-17, §3.4, §8.5, decision 74): **Start never scrolls the view.**
     - Home, In progress visible: the row glides to the bottom of In progress; no toast.
     - Home, In progress off screen: the row lifts and glides up past the top edge; the view stays put. Toast "Started · Undo" (~4 s, `Tokens.Motion.undoToastSeconds`).
@@ -218,7 +228,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - VoiceOver: always post "Started. Moved to In progress." (`AccessibilityNotification.Announcement`).
     - To check in user testing: whether tasks leaving the screen on Start feel disorienting.
   - Device check (2026-12-17, the pill wired early, before step 3): the row animates into In progress and the view stays put, so a low row glides out of view. Matches rev. 41; the toast isn't built yet.
-- [ ] **HOME-10 · Settle finished tasks** — A finished row waits a few seconds in place, then moves into the Finished group. (§8.5)
+- [ ] **HOME-10 · Settle finished tasks** `L 4` — A finished row waits a few seconds in place, then moves into the Finished group. (§8.5)
   - Rev. 51 (decision 89): before the row settles, tapping the check again un-finishes it in place (`TaskStore.unfinish`, keeps the key): no move, no toast. After it settles, the check in the Finished group reopens it (HOME-06). Start here by making `HomeSections` compute its arrays once in `init` (it gains the held tasks as a second input).
   - `HomeView` maps `onReopen` on a held row to `unfinish`; the row keeps only `onFinish` / `onReopen` (HOME-06).
   - **Rev. 53 (2026-12-23, §8.5, decision 91): rows move after a delay.** Replaces "stays in place until the user leaves the screen".
@@ -252,10 +262,10 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] Waiting IDs only affect finished tasks: a Next, started or Later task in the set is shown once, or not at all for Later (`waitingIDsOnlyAffectFinishedTasks`, 3 cases).
     - Mutation-checked (2026-12-23): `inProgress` without the finished check fails the Next and Later cases; without `isWaiting` it fails the first two tests; `finished` without `!isWaiting` puts W in both sections and fails them too.
   - Device checks: finish three tasks quickly; finish one, then scroll or start editing within 3 s; un-finish just before the move; finish the first task of the week (no Finished group yet); finish the last task in progress; background the app during the wait.
-- [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
+- [ ] **HOME-11 · Focus capsule** `M 3` — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 
 ### Quick add
-- [ ] **HOME-12 · Inline quick add** — ⊕ creates an empty task as an inline row with the keyboard up; Return keeps it and creates another; tapping away keeps it and closes; a row that loses focus with an empty title is discarded. Defaults: Quick, unstarted, no due date. (§9.4) The first list on home: give it bottom padding so ⊕ never covers the last row (HOME-15).
+- [ ] **HOME-12 · Inline quick add** `L 4` — ⊕ creates an empty task as an inline row with the keyboard up; Return keeps it and creates another; tapping away keeps it and closes; a row that loses focus with an empty title is discarded. Defaults: Quick, unstarted, no due date. (§9.4) The first list on home: give it bottom padding so ⊕ never covers the last row (HOME-15).
   - Rev. 46 (2026-12-18, decision 79): the editing row's blue outline sits 4 pt inside the card, so its radius is 22 (26 − 4, concentric). Not built yet.
   - Tests:
     - [x] A new `TaskItem` defaults to unstarted, Quick, not frozen, no due date (`hasDueTime` false) (`TaskItemTests.hasDefaults`)
@@ -303,14 +313,14 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [ ] Paste only blank lines at the end of a titled row ("Buy milk" + two blank lines), then type a letter: does a stray task appear? (The text view keeps line breaks the model rejected; the editing-row guard doesn't cover a row that's still being edited.) **Rule settled (SPEC rev. 30):** a paste of only line breaks or whitespace inserts nothing; the title is unchanged. Implemented with the titled-row paste item above; still check on a device that the field shows no stray line and the next letter creates no task (the `@State` reset from fix B should cover it).
     - [ ] Kill the app while editing a new empty row, then relaunch: does an empty task survive? (Autosave and `saveOrDiscard` can write unsaved empty rows.) Decide if it needs handling.
     - [ ] Bottom padding so ⊕ never covers the last row is in place; recheck once list insets match the mockup (ROW-01)
-- [ ] **HOME-13 · Quick add destination** — Where ⊕ and line breaks put new tasks once Home has sections. (§9.4; SPEC rev. 34, decision 11 superseded, decision 58 revised)
+- [ ] **HOME-13 · Quick add destination** `S 2` — Where ⊕ and line breaks put new tasks once Home has sections. (§9.4; SPEC rev. 34, decision 11 superseded, decision 58 revised)
   - ⊕ on **Home**: the inline row is created at the **top of Home's Next section**, editing, scrolled into view if needed. No toast. ⊕ on the **Next screen** adds to the bottom; **Later** is unchanged (bottom).
   - Return or a multi-line paste in an **In progress or Finished** row: the new tasks go to the **top of Home's Next section**. Focus goes to the new row, or to the last pasted task. Replaces "Return ends editing" and the "Added N to Next · Show" toast (rev. 30). Every pasted line becomes a task, since Current rows always have a title.
   - Unchanged: Return or paste in a **Next** row adds directly below it; Return on an empty row ends adding.
   - `applyLineBreaks` needs to know the edited row's list: today it always inserts below.
 
 ### Empty states
-- [ ] **HOME-14 · Home empty states** — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). Brand new uses the **ring** illustration (`EmptyCurrent`); the cards illustration stays on Next (decided 2026-11-29, may be revisited). At normal text sizes the content is centered on the whole screen, as mocked (an overlay). The arrow is HOME-17; the accessibility-size layout is HOME-16. *Waiting on design:* whether there's an "all done" state (§12). (§9.9; mockups "Home · empty and first-week states" in `Design/Velocity-Design-Mockups.pdf`)
+- [ ] **HOME-14 · Home empty states** `M 3` — Brand new (no velocity card, illustration + "Let's get moving"), first week ("Your first week" velocity card), and planned-but-nothing-started (dashed prompt). Brand new uses the **ring** illustration (`EmptyCurrent`); the cards illustration stays on Next (decided 2026-11-29, may be revisited). At normal text sizes the content is centered on the whole screen, as mocked (an overlay). The arrow is HOME-17; the accessibility-size layout is HOME-16. *Waiting on design:* whether there's an "all done" state (§12). (§9.9; mockups "Home · empty and first-week states" in `Design/Velocity-Design-Mockups.pdf`)
   - Rev. 34 (2026-12-16), with sections: the full-screen empty state is only for **no tasks at all**. In progress empty but Next has tasks: a dashed card, "Nothing in progress · Tap Start on a task below". Next empty: keep the header plus a gray "Nothing up next." line. Finished is hidden when empty.
   - Rev. 45 (2026-12-17): §9.9 now matches decision 68. The full-screen state shows only when **In progress, Finished and Next are all empty**. Later tasks don't count, so a Home with only frozen tasks shows the full-screen state (today's `tasks.isEmpty` check gets this wrong).
     - *Waiting on design (proposal, not final):* when only Finished has tasks, show In progress with a gray "Nothing in progress." line (no dashed card), Finished expanded, and Next with "Nothing up next." Mockup: "Home · only Finished has tasks (proposal)".
@@ -321,8 +331,8 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Not yet: the first-week velocity card (with HOME-02); the only-Finished proposal above.
   - Tests:
     - [x] A pure function picks the empty state from the task counts; one parameterized case per state (`HomeSectionsTests.emptyStatesFollowSectionCounts`: `showsEmptyScreen`, `showsNothingInProgress`, `showsNothingUpNext`; every row checks all three flags; includes only-Later and only-Finished, the latter marked to revisit with the rev. 45 proposal). Mutation-checked: section flags without `!showsEmptyScreen` fail the empty rows.
-- [ ] **HOME-16 · Empty state at accessibility sizes** — At accessibility text sizes, the home empty state sits directly below the title, top-aligned with normal section spacing, and scrolls if needed (the arrow is already hidden at these sizes). (§9.9, decision 53)
-- [ ] **HOME-17 · Empty-state arrow** — Dotted arrow anchored to the ⊕ circle, tip just outside its top-leading corner (§9.9, decision 52). Shown only when all hold (§9.11 rev. 20, decision 53):
+- [ ] **HOME-16 · Empty state at accessibility sizes** `S 2` — At accessibility text sizes, the home empty state sits directly below the title, top-aligned with normal section spacing, and scrolls if needed (the arrow is already hidden at these sizes). (§9.9, decision 53)
+- [ ] **HOME-17 · Empty-state arrow** `M 3` — Dotted arrow anchored to the ⊕ circle, tip just outside its top-leading corner (§9.9, decision 52). Shown only when all hold (§9.11 rev. 20, decision 53):
   - the space `HomeView` measures is ≤ ~640 pt wide and ≥ ~500 pt tall (measured sizes, not size classes; a regular iPhone in portrait shows it)
   - the text size isn't an accessibility size
   - safeguard: the arrow's top is at least ~16 pt below the caption's bottom (calculated from the container and content heights)
@@ -340,12 +350,12 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ## 2. Next list (full backlog)
 
-- [ ] **NEXT-01 · Next screen** — Large "Next" title, subtitle with velocity ("Planned by your velocity of 14 pts / week"), ⊕ add button. The second screen to use ⊕: extract it from `HomeView` into a shared view here (also used by Later). (§9.3)
+- [ ] **NEXT-01 · Next screen** `M 3` — Large "Next" title, subtitle with velocity ("Planned by your velocity of 14 pts / week"), ⊕ add button. The second screen to use ⊕: extract it from `HomeView` into a shared view here (also used by Later). (§9.3)
   - Rev. 49 (decision 86): the title and subtitle are the system navigation title and subtitle, as on Home (HOME-01); the first group is the first row. Later has a title and no subtitle.
-- [ ] **NEXT-02 · Iteration groups** — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3) Rev. 34: while a row is being edited, group boundaries stay put (header points update live); they're recalculated when editing ends, with the normal reorder animation.
+- [ ] **NEXT-02 · Iteration groups** `L 4` — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3) Rev. 34: while a row is being edited, group boundaries stay put (header points update live); they're recalculated when editing ends, with the normal reorder animation.
   - Rev. 50 (2026-12-23, §5.3, decision 82): **a task bigger than velocity takes a whole iteration by itself.** It goes into the next iteration with its full capacity free, and the tasks after it continue in the following one. It can be in This week only if Current has no points yet. When This week has room but the next task doesn't fit, This week is empty with "The next task doesn't fit this week" *(copy proposed)*; "This week is full" only means zero capacity left.
     - Tests to add with the grouping: a task bigger than velocity alone in its iteration; the task after it in the following one; a big task in This week only when Current has no points.
-- [ ] **NEXT-03 · Group headers & week strip** — Each group shows its date range and "x / y pts" (right-aligned; the Next screen drops "left"), with a **week strip** under the header, on Home (HOME-05) and the Next screen. Replaces the thin blue capacity bar (SPEC rev. 36: §5.3 item 6, §8.5, §10; decisions 71–72). Tokens: `Tokens.Size.weekStripHeight` (4), `Tokens.Spacing.weekStripGap` (3).
+- [ ] **NEXT-03 · Group headers & week strip** `L 4` — Each group shows its date range and "x / y pts" (right-aligned; the Next screen drops "left"), with a **week strip** under the header, on Home (HOME-05) and the Next screen. Replaces the thin blue capacity bar (SPEC rev. 36: §5.3 item 6, §8.5, §10; decisions 71–72). Tokens: `Tokens.Size.weekStripHeight` (4), `Tokens.Spacing.weekStripGap` (3).
   - **Segments:** one per task, in list order, width proportional to its points, separated by the gap, rounded ends. Spare capacity adds a final `ControlTrack` segment for the unplanned points. An empty group (e.g. "This week is full") is a single `ControlTrack` segment.
   - **Widths** (SPEC rev. 39, §5.3 item 6 build note): the strip's width stands for the group's capacity. `available = width − gap × (n − 1)`; each segment is `available × points / max(capacity, planned)`; the spare segment is `capacity − planned`, only if above 0. Crowded weeks, in order: gap = `clamp(available / n × 0.3, weekStripGapMin…weekStripGap)` (1…3); minimum segment `weekStripMinSegment` (3); if segments are still too small, merge adjacent gray segments (never red or orange). Widths snap to `1 / displayScale`, leftover pixels to the largest segments.
     - Rev. 40: **merging:** the first segment of a gray run gets the run's combined width; the others get width 0 and no gap, placed at the run's start. Gaps only between visible segments (`n` = visible segments). Every task keeps its own keyed view. **Overflow** (practically unreachable): never clip; drop the 3 pt minimum and shrink all segments equally, then the gaps down to 0. Red and orange always stay visible. **Spare segment:** counts in `n`, gets a gap and the 3 pt minimum (when above 0), keyed `"spare"`, never merges with gray task segments.
@@ -360,8 +370,8 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [ ] Segments are a pure function of the group's tasks and capacity: widths by points, the spare-capacity segment, the empty-group segment, colour by due state
     - [ ] The width calculation is a pure function, separate from `WeekStripLayout` (so it's testable without a view): proportional widths; over capacity (`max(capacity, planned)`); the gap shrinking to 1 in a crowded week; the 3 pt minimum; merging adjacent gray segments but never red or orange (merged ones get width 0 and no gap); the spare segment (in `n`, 3 pt minimum, never merged); overflow (minimum dropped, then gaps to 0, red and orange still visible); snapped widths that add up exactly to the strip width at 2× and 3×
     - [ ] The header's accessibility summary leaves out zero counts
-- [ ] **NEXT-04 · Next rows** — Start pill on the left, title, meta line (pips, Focus tag, due date), ⓘ. (§9.3)
-- [ ] **NEXT-05 · Drag to reorder** — Reprioritize by drag and drop; groups recompute live. (§3.3) A reorder drag ends inline editing **on drop** (SPEC rev. 33, decision 63 revised; was "on drag start" in rev. 31/32). New keys come from `SortKey.between` (HOME-12), with FND-14's rebalance.
+- [ ] **NEXT-04 · Next rows** `S 2` — Start pill on the left, title, meta line (pips, Focus tag, due date), ⓘ. (§9.3)
+- [ ] **NEXT-05 · Drag to reorder** `L 4` — Reprioritize by drag and drop; groups recompute live. (§3.3) A reorder drag ends inline editing **on drop** (SPEC rev. 33, decision 63 revised; was "on drag start" in rev. 31/32). New keys come from `SortKey.between` (HOME-12), with FND-14's rebalance.
   - [x] Home's flat list (2026-12-16): native iOS 27 reordering, `.reorderable()` on the `ForEach` and `.reorderContainer(for: TaskItem.self)` on the `List` (not `onMove`). The view moves only when `sources` has exactly one task (no multi-row drags), and logs a failed move (task ID and error code only).
     - `TaskStore.move(_:before:)`: before `target`, the key goes between `target` and the task above it (`sortIndexLowerBound(before:)`; `target - 1` in the first row); `nil` moves to the end (`nextSortIndex()`). Through `keys(count:between:)`, so a full gap rebalances; the closure re-reads the lower bound for the retry.
     - No-op drops change nothing and don't save: before itself, already directly above `target`, already last at the end. A duplicate highest key (older builds) counts as "already last".
@@ -370,55 +380,55 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Tests: `moveReordersAndSaves` (down, up, to the top, to the end), `moveThatKeepsTheOrderChangesNothing` (the three no-ops: key unchanged, nothing saved), `moveWithNoRoomRenumbersThenMovesBetween`. Each guard, the save and the stale-lower-bound bug mutation-checked.
     - [x] Device check (2026-12-16): drop while a blank row is being edited. Dragging a different row, and dragging the blank row itself: in both cases the blank task is deleted and leaves the list once the drop ends.
   - [ ] Next list: groups recompute live (NEXT-02), once the Next screen exists.
-- [ ] **NEXT-06 · Empty state** — "What's coming up?" / "Add tasks here and drag them into the order you'll tackle them." with a simple illustration and dotted arrow toward ⊕. (§9.9)
+- [ ] **NEXT-06 · Empty state** `S 2` — "What's coming up?" / "Add tasks here and drag them into the order you'll tackle them." with a simple illustration and dotted arrow toward ⊕. (§9.9)
 
 ---
 
 ## 3. Side menu
 
-- [ ] **MENU-01 · Slide-out menu** — Opens from ☰ or an edge swipe; tapping the dimmed area closes it. No tab bar. (§9.1)
-- [ ] **MENU-02 · Menu header** — App name and mark, "This week · 7 of 14 points" with a green progress bar, current velocity. (§9.2)
-- [ ] **MENU-03 · List navigation** — Current, Next, Later, Done with live counts; the current list is highlighted. (§9.2)
-- [ ] **MENU-04 · Stats & Settings links** — Below a divider; week label at the bottom. (§9.2)
+- [ ] **MENU-01 · Slide-out menu** `L 4` — Opens from ☰ or an edge swipe; tapping the dimmed area closes it. No tab bar. (§9.1)
+- [ ] **MENU-02 · Menu header** `S 2` — App name and mark, "This week · 7 of 14 points" with a green progress bar, current velocity. (§9.2)
+- [ ] **MENU-03 · List navigation** `M 3` — Current, Next, Later, Done with live counts; the current list is highlighted. (§9.2)
+- [ ] **MENU-04 · Stats & Settings links** `Q 1` — Below a divider; week label at the bottom. (§9.2)
 
 ---
 
 ## 4. Task editor
 
 ### Structure
-- [ ] **EDIT-01 · Editor sheet** — Opens as a sheet with Cancel / "Details" / Done, inside a `NavigationStack` so pages can be pushed within it. (§9.5)
-- [ ] **EDIT-15 · Draft editing** — The editor works on a draft: Done saves, Cancel discards. Cancel or swipe-down with unsaved changes asks "Discard Changes?". Comments and Delete task apply immediately. (§9.5)
-- [ ] **EDIT-02 · Section header rule** — Uppercase gray headers outside cards with any count/status right-aligned; self-labeling rows have no header; ~20 pt between sections. (§9.5)
-- [ ] **EDIT-03 · Title** — Title in its own card at the top. Done is disabled while the title is empty. (§9.5)
+- [ ] **EDIT-01 · Editor sheet** `M 3` — Opens as a sheet with Cancel / "Details" / Done, inside a `NavigationStack` so pages can be pushed within it. (§9.5)
+- [ ] **EDIT-15 · Draft editing** `L 4` — The editor works on a draft: Done saves, Cancel discards. Cancel or swipe-down with unsaved changes asks "Discard Changes?". Comments and Delete task apply immediately. (§9.5)
+- [ ] **EDIT-02 · Section header rule** `Q 1` — Uppercase gray headers outside cards with any count/status right-aligned; self-labeling rows have no header; ~20 pt between sections. (§9.5)
+- [ ] **EDIT-03 · Title** `S 2` — Title in its own card at the top. Done is disabled while the title is empty. (§9.5)
   - Newlines (§9.5 item 1, decision 60): Return ends editing. A multi-line paste becomes one title: lines joined with a single space, blank lines skipped, whitespace trimmed and collapsed; nothing dropped, no tasks created (differs from the inline row, HOME-12).
   - Shake to undo returns the title to its pre-paste value in one step. If the joining happens after the paste (e.g. in onChange), verify undo doesn't stop at an in-between state or lose the stack.
   - Tests:
     - [ ] Joining pasted text into one title is a pure function; parameterized cases: two lines, blank lines, extra spaces and tabs, a single line unchanged
 
 ### Sections
-- [ ] **EDIT-04 · Status control** — Segmented "Not started · In progress · Finished"; one tap jumps to any state and moves the task accordingly when the editor is saved. The state change is timestamped when the user taps the segment. Header shows time ("1h 12m · since Wed 9:02 AM"). (§9.5)
-- [ ] **EDIT-05 · Estimate control** — Segmented Quick · Short · Medium · Long; header shows points. (§9.5)
-- [ ] **EDIT-06 · Due date row** — "Add" → today's date as a compact date chip + ⓧ. Chip opens the system calendar popover. Clearing the date also clears the time. (§9.5) Rev. 50 (decision 85): no due date or time reminders in Phase 1; they come later (§2), since people coming from Reminders will expect an alert at the time they set.
-- [ ] **EDIT-07 · Due time row** — Appears only once a date is set. "Add" → next whole hour as a compact time chip + ⓧ. (§9.5)
-- [ ] **EDIT-08 · Focus card** — Focus mode switch; when on, a "Focus history" row appears under it ("No sessions yet" / "5 sessions"). (§9.5) Rev. 50 (decision 87): the switch is indigo (`focus`) when on; Settings switches are blue.
-- [ ] **EDIT-09 · Description preview** — Read-only preview up to ~4 lines that fades out, with ›; "Add a description" when empty. Tap pushes the Description page. (§9.5)
-- [ ] **EDIT-10 · Checklist** — Check off, reorder, swipe to delete. **"Add to-do"** is a blue button (filled ⊕ the size of the checkboxes, then "Add to-do" in blue), not a text field. Tapping it inserts an empty to-do row above it with the cursor in the title; Return inserts the next; empty rows are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5) Give `ChecklistItem` a stable `id: UUID` (default value, no unique constraint) for row identity and focus, as `TaskItem` has: items are created in the editor's draft context and stay unsaved until Done. Newlines work as for tasks (HOME-12, §9.5 item 7): Return anywhere in a to-do keeps it unchanged and adds one empty to-do directly below; Return on an empty to-do ends adding; a multi-line paste adds one per non-blank line (no trailing empty row) and focus goes to the last one. Reuse the shared paste function from HOME-12.
+- [ ] **EDIT-04 · Status control** `M 3` — Segmented "Not started · In progress · Finished"; one tap jumps to any state and moves the task accordingly when the editor is saved. The state change is timestamped when the user taps the segment. Header shows time ("1h 12m · since Wed 9:02 AM"). (§9.5)
+- [ ] **EDIT-05 · Estimate control** `S 2` — Segmented Quick · Short · Medium · Long; header shows points. (§9.5)
+- [ ] **EDIT-06 · Due date row** `M 3` — "Add" → today's date as a compact date chip + ⓧ. Chip opens the system calendar popover. Clearing the date also clears the time. (§9.5) Rev. 50 (decision 85): no due date or time reminders in Phase 1; they come later (§2), since people coming from Reminders will expect an alert at the time they set.
+- [ ] **EDIT-07 · Due time row** `S 2` — Appears only once a date is set. "Add" → next whole hour as a compact time chip + ⓧ. (§9.5)
+- [ ] **EDIT-08 · Focus card** `S 2` — Focus mode switch; when on, a "Focus history" row appears under it ("No sessions yet" / "5 sessions"). (§9.5) Rev. 50 (decision 87): the switch is indigo (`focus`) when on; Settings switches are blue.
+- [ ] **EDIT-09 · Description preview** `S 2` — Read-only preview up to ~4 lines that fades out, with ›; "Add a description" when empty. Tap pushes the Description page. (§9.5)
+- [ ] **EDIT-10 · Checklist** `L 4` — Check off, reorder, swipe to delete. **"Add to-do"** is a blue button (filled ⊕ the size of the checkboxes, then "Add to-do" in blue), not a text field. Tapping it inserts an empty to-do row above it with the cursor in the title; Return inserts the next; empty rows are discarded on losing focus. Changes are part of the editor draft. Uses the shared checklist row (EDIT-16). Header shows "2 of 4". (§9.5) Give `ChecklistItem` a stable `id: UUID` (default value, no unique constraint) for row identity and focus, as `TaskItem` has: items are created in the editor's draft context and stay unsaved until Done. Newlines work as for tasks (HOME-12, §9.5 item 7): Return anywhere in a to-do keeps it unchanged and adds one empty to-do directly below; Return on an empty to-do ends adding; a multi-line paste adds one per non-blank line (no trailing empty row) and focus goes to the last one. Reuse the shared paste function from HOME-12.
   - Open (§12):
     - "Checklist" vs. "To-Dos": should the header (and the Focus tab, FOC-04) say "To-Dos" to match the button? The model stays `ChecklistItem`.
     - Build the editor as a grouped `Form` / `List` (native swipe-to-delete and reordering) with an **Edit** button in the header (red ⊖ and drag handles)? *(Proposed.)*
   - Tests:
     - [ ] `orderedChecklist` sorts by `sortIndex`; equal `sortIndex` falls back to `createdAt`
-- [ ] **EDIT-16 · Checklist row component** — One reusable row (checkbox, editable title, swipe to delete) shared by the editor and the Focus screen. (§7.2, §9.5)
-- [ ] **EDIT-11 · Comments** — Inline list, oldest first, each with a timestamp ("Today · 9:40 AM", "Wed, Nov 25 · 4:10 PM"); "Add a comment" field with a send button (disabled until text). The comment is created on Send with the typed text, and saves immediately; swipe to delete a comment. (§9.5)
+- [ ] **EDIT-16 · Checklist row component** `M 3` — One reusable row (checkbox, editable title, swipe to delete) shared by the editor and the Focus screen. (§7.2, §9.5)
+- [ ] **EDIT-11 · Comments** `M 3` — Inline list, oldest first, each with a timestamp ("Today · 9:40 AM", "Wed, Nov 25 · 4:10 PM"); "Add a comment" field with a send button (disabled until text). The comment is created on Send with the typed text, and saves immediately; swipe to delete a comment. (§9.5)
   - Open (§12):
     - Does Return insert a new line, with only ↑ posting? Unsent comment text on Done or Cancel: post on Done, ask on Cancel? *(Proposed.)*
   - Tests:
     - [ ] `orderedComments` returns oldest first
-- [ ] **EDIT-12 · History** — Row that pushes a page of state changes, started periods and total time ("Created just now" for new tasks). (§9.5)
+- [ ] **EDIT-12 · History** `M 3` — Row that pushes a page of state changes, started periods and total time ("Created just now" for new tasks). (§9.5)
   - Tests:
     - [ ] `orderedStateChanges` is ordered by `changedAt`, with a deterministic order for equal timestamps
-- [ ] **EDIT-13 · Focus history page** — Pushed page listing focus sessions and breaks for the task. (§9.5)
-- [ ] **EDIT-14 · Actions card** — Move to Later (or Move to Next when frozen) and Delete task (red, with undo). (§9.5)
+- [ ] **EDIT-13 · Focus history page** `S 2` — Pushed page listing focus sessions and breaks for the task. (§9.5)
+- [ ] **EDIT-14 · Actions card** `S 2` — Move to Later (or Move to Next when frozen) and Delete task (red, with undo). (§9.5)
   - Tests:
     - [ ] Deleting a task also deletes its checklist items, comments, state changes and pomodoro sessions (cascade), and each session's intervals
 
@@ -426,81 +436,81 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ## 5. Description page
 
-- [ ] **DESC-01 · Pushed Description page** — Full-height page inside the editor sheet: "‹ Details" back and "Description" title only (no Done). Task title as a small caption. (§9.5)
-- [ ] **DESC-02 · Text editor** — Full `TextEditor` (17 pt, comfortable line height), plain text. (§9.5)
-- [ ] **DESC-03 · Part of the editor draft** — Edits update the draft; Back returns with the text kept. Saved by the editor's Done, discarded by its Cancel. No "Saved" indicator. (§9.5)
-- [ ] **DESC-04 · Empty state** — Keyboard opens immediately with a prompt placeholder; leaving it empty saves nothing. (§9.5)
+- [ ] **DESC-01 · Pushed Description page** `S 2` — Full-height page inside the editor sheet: "‹ Details" back and "Description" title only (no Done). Task title as a small caption. (§9.5)
+- [ ] **DESC-02 · Text editor** `Q 1` — Full `TextEditor` (17 pt, comfortable line height), plain text. (§9.5)
+- [ ] **DESC-03 · Part of the editor draft** `S 2` — Edits update the draft; Back returns with the text kept. Saved by the editor's Done, discarded by its Cancel. No "Saved" indicator. (§9.5)
+- [ ] **DESC-04 · Empty state** `Q 1` — Keyboard opens immediately with a prompt placeholder; leaving it empty saves nothing. (§9.5)
 
 ---
 
 ## 6. Focus (pomodoro)
 
-- [ ] **FOC-01 · Focus screen** — Full-screen popover: "FOCUS" label, ✕ top right, task title, "Focus 2 of 4" chip. (§7.2)
+- [ ] **FOC-01 · Focus screen** `M 3` — Full-screen popover: "FOCUS" label, ✕ top right, task title, "Focus 2 of 4" chip. (§7.2)
   - Short windows (below ~500 pt of height): two columns, with title, chip and ring on the left and progress dots, Pause/Finish and the Checklist | Sessions card on the right; ✕ stays top-right (§9.11; mock "Focus · short window").
-- [ ] **FOC-02 · Progress ring** — Indigo ring that fills from empty to closed as the session progresses; large monospaced time remaining and phase label in the center. (§7.2)
+- [ ] **FOC-02 · Progress ring** `M 3` — Indigo ring that fills from empty to closed as the session progresses; large monospaced time remaining and phase label in the center. (§7.2)
   - Dynamic Type (§8.3 rev. 18): digits 52 pt light, monospaced, scaled relative to `.largeTitle` and capped at about 68 pt (≈1.3×); the ring's diameter scales by the same factor, capped to the screen width minus margins; `.minimumScaleFactor` so "25:00" never clips. Phase label `.subheadline`, scales freely.
   - VoiceOver: one spoken label for time and phase, e.g. "14 minutes 32 seconds left, focus 2 of 4", not the raw digits (§10).
-- [ ] **FOC-03 · Controls** — Equal-width Pause/Resume (indigo) and Finish (green, check on the right); session progress dots. (§7.2)
-- [ ] **FOC-04 · Checklist / Sessions tabs** — Segmented card: the task's checklist (tickable and swipe-to-delete while working, using the shared checklist row, EDIT-16; saves immediately) and today's sessions and breaks. (§7.2)
+- [ ] **FOC-03 · Controls** `S 2` — Equal-width Pause/Resume (indigo) and Finish (green, check on the right); session progress dots. (§7.2)
+- [ ] **FOC-04 · Checklist / Sessions tabs** `M 3` — Segmented card: the task's checklist (tickable and swipe-to-delete while working, using the shared checklist row, EDIT-16; saves immediately) and today's sessions and breaks. (§7.2)
   - Open (§12):
     - Tab label "Checklist" vs. "To-Dos", decided together with EDIT-10.
-- [ ] **FOC-05 · Pomodoro cycle** — 25 min focus · 5 min short break · 15 min long break after 4 focus blocks. (§7.1)
-- [ ] **FOC-06 · Phase changes** — Breaks start automatically after a focus block; the next focus block waits for the user to tap Start. *(Proposed — confirm.)* (§7.4)
-- [ ] **FOC-07 · One session at a time** — Starting a session on another task asks to end the current one first. (§7.1)
-- [ ] **FOC-08 · Background survival** — Session state stored as timestamps; correct after backgrounding, locking or termination. (§7.4)
-- [ ] **FOC-09 · Dismiss behavior** — Closing the screen keeps the session running (live in the row capsule), with an explicit End session. *(Proposed — confirm.)* (§7.1)
-- [ ] **FOC-10 · Pomodoro history** — Record each session (`PomodoroSession`) and its focus blocks and breaks (`PomodoroInterval`) per task for review; never affects task time or velocity. (§7.3)
-- [ ] **FOC-13 · Timer engine** — Pure value type that derives current phase, time remaining, cycle position and catch-up intervals from a session's timestamps and an injected `now`. Unit-tested without SwiftData or real time. (§7.3, §7.4)
+- [ ] **FOC-05 · Pomodoro cycle** `S 2` — 25 min focus · 5 min short break · 15 min long break after 4 focus blocks. (§7.1)
+- [ ] **FOC-06 · Phase changes** `S 2` — Breaks start automatically after a focus block; the next focus block waits for the user to tap Start. *(Proposed — confirm.)* (§7.4)
+- [ ] **FOC-07 · One session at a time** `S 2` — Starting a session on another task asks to end the current one first. (§7.1)
+- [ ] **FOC-08 · Background survival** `L 4` — Session state stored as timestamps; correct after backgrounding, locking or termination. (§7.4)
+- [ ] **FOC-09 · Dismiss behavior** `M 3` — Closing the screen keeps the session running (live in the row capsule), with an explicit End session. *(Proposed — confirm.)* (§7.1)
+- [ ] **FOC-10 · Pomodoro history** `M 3` — Record each session (`PomodoroSession`) and its focus blocks and breaks (`PomodoroInterval`) per task for review; never affects task time or velocity. (§7.3)
+- [ ] **FOC-13 · Timer engine** `L 4` — Pure value type that derives current phase, time remaining, cycle position and catch-up intervals from a session's timestamps and an injected `now`. Unit-tested without SwiftData or real time. (§7.3, §7.4)
   - Tests:
     - [ ] `orderedPomodoroSessions` and `orderedIntervals` are ordered by `startedAt`
     - [ ] An interval's `endedAt` and `outcome` are always both nil or both set
-- [ ] **FOC-11 · Local notifications** — Focus block complete, break over, long break over; scheduled on-device, rescheduled on pause/resume/end. (§7.4)
-- [ ] **FOC-12 · Notification permission** — Ask the first time a focus session starts, with a short explanation; sessions still work if declined. (§7.4)
+- [ ] **FOC-11 · Local notifications** `L 4` — Focus block complete, break over, long break over; scheduled on-device, rescheduled on pause/resume/end. (§7.4)
+- [ ] **FOC-12 · Notification permission** `S 2` — Ask the first time a focus session starts, with a short explanation; sessions still work if declined. (§7.4)
 
 ---
 
 ## 7. Settings
 
-- [ ] **SET-01 · Settings screen** — Appearance (System / Light / Dark), iteration display ("Weekly, Sunday – Saturday"), About / version. (§9.8)
+- [ ] **SET-01 · Settings screen** `M 3` — Appearance (System / Light / Dark), iteration display ("Weekly, Sunday – Saturday"), About / version. (§9.8)
   - Rev. 50 (2026-12-23, §9.8, decisions 87–88; Settings mocks):
     - **Which settings ship in Phase 1 is still to be decided** (SPEC "Still open"). The §9.8 list is a starting point, not a commitment.
     - **Build behavior first, with its default in one place** (as `PomodoroSettings` does), so a setting can take it over later. A setting that isn't straightforward moves out of Phase 1, and the app uses the default.
     - **Switches are blue** (`action`), not the iOS green: green means finished.
     - Candidates added: **Show time spent** (on / off, default on; FND-09). *Later:* **Velocity reset**, idle iterations before velocity resets (default 3; FND-08).
     - Pushed pages (e.g. Settings › Focus Sessions) use an inline title and the system back button (decision 86).
-- [ ] **SET-02 · Sounds toggle** — On by default; haptics still play when off. (§8.6, §9.8)
-- [ ] **SET-03 · Focus notification settings** — Toggles for Focus block complete, Break over, Long break over, and Notification sound; shows when iOS notifications are off. (§7.4, §9.8)
+- [ ] **SET-02 · Sounds toggle** `S 2` — On by default; haptics still play when off. (§8.6, §9.8)
+- [ ] **SET-03 · Focus notification settings** `M 3` — Toggles for Focus block complete, Break over, Long break over, and Notification sound; shows when iOS notifications are off. (§7.4, §9.8)
 
 ---
 
 ## 8. Lists not yet mocked
 
-- [ ] **LATER-01 · Later list** — Unprioritized frozen tasks; no leading control; manual reorder allowed; new items at the bottom. (§3.3, §9.3)
-- [ ] **DONE-01 · Done list** — Finished tasks grouped by iteration, newest first, with points finished and total time per group; tap the check to reopen. (§3.3, §9.3)
+- [ ] **LATER-01 · Later list** `M 3` — Unprioritized frozen tasks; no leading control; manual reorder allowed; new items at the bottom. (§3.3, §9.3)
+- [ ] **DONE-01 · Done list** `L 4` — Finished tasks grouped by iteration, newest first, with points finished and total time per group; tap the check to reopen. (§3.3, §9.3)
   - Rev. 51 (decision 89): reopen from Done lands at the bottom of In progress, like reopen from Finished (one landing function, HOME-06). The row slides up and fades out, as Start does on the Next screen; toast "Reopened · Undo"; Undo brings back the finish time, position and that week's points (FND-11).
-- [ ] **STATS-01 · Stats screen** — Velocity history bar chart with average line, this iteration's totals, tasks ranked by time spent, focus sessions completed. Swift Charts. (§9.6)
+- [ ] **STATS-01 · Stats screen** `L 4` — Velocity history bar chart with average line, this iteration's totals, tasks ranked by time spent, focus sessions completed. Swift Charts. (§9.6)
 
 ---
 
 ## 9. Cross-cutting
 
-- [ ] **X-01 · Light & dark mode** — Every screen in both appearances using semantic tokens. (§8.2)
-- [ ] **X-02 · VoiceOver** — Labels for every row and control, including due status and elapsed time; swipe and menu actions exposed as custom actions. (§10)
-- [ ] **X-03 · Dynamic Type** — All text scales; titles allow ~4 lines at accessibility sizes. (§10)
+- [ ] **X-01 · Light & dark mode** `S 2` — Every screen in both appearances using semantic tokens. (§8.2)
+- [ ] **X-02 · VoiceOver** `L 4` — Labels for every row and control, including due status and elapsed time; swipe and menu actions exposed as custom actions. (§10)
+- [ ] **X-03 · Dynamic Type** `L 4` — All text scales; titles allow ~4 lines at accessibility sizes. (§10)
   - 2026-12-17: Home doesn't look right at AX 3 (seen after the In progress cards and circles were added). Decided to fix it in a dedicated Dynamic Type pass, not slice by slice. Check with the "Busy" (`HomeView`) and "States" (`TaskTitleRow`) previews.
-- [ ] **X-04 · Reduce Motion** — Glides and pulses replaced by cross-fades or static states. (§8.5, §10)
-- [ ] **X-05 · Long-press menu** — Mirrors the row's swipe actions: Edit Details… · Start / Return to Focus Session (Current focus tasks) · Move to Later (Move to Next in Later) · Delete (red, own section). Actions only, no preview. (§9.3)
+- [ ] **X-04 · Reduce Motion** `M 3` — Glides and pulses replaced by cross-fades or static states. (§8.5, §10)
+- [ ] **X-05 · Long-press menu** `L 4` — Mirrors the row's swipe actions: Edit Details… · Start / Return to Focus Session (Current focus tasks) · Move to Later (Move to Next in Later) · Delete (red, own section). Actions only, no preview. (§9.3)
   - Rev. 43 (2026-12-17, decision 76): **In progress rows only** get **"Move Back to Next"** (`arrow.uturn.backward`). Order there: Edit Details… · Start / Return to Focus Session (focus tasks) · Move Back to Next · Move to Later · Delete (red, own section).
     - Behaviour = Unstart: the task goes to the **top of Next** with the reverse of the Start glide (HOME-09). Toast "Moved to Next · Undo"; Undo retracts the history entry and restores the key (FND-11, decision 75).
     - Also a VoiceOver custom action on In progress rows (X-02).
     - Unchanged: swipes, Finished rows, and the editor's Status control (still the other way to Unstart).
     - Needs a `TaskStore.unstart` that lands the task at the top of Next, shared with Unstart from the editor.
-- [ ] **X-06 · Swipe actions** — Swipe left reveals, outermost first: Delete (red) · Move to Later / Move to Next (gray; not on finished rows) · Focus (indigo; Current focus tasks only) · Edit (blue ⓘ). No swipe-right actions; full swipe off; moves and deletes show the undo toast. (§9.3)
-- [ ] **X-07 · Adaptive layout (landscape & iPhone Duo)** — Every screen adapts to its window size, never to a device or orientation check, including windows that change size while the app runs (folding, unfolding). (§9.11, decisions 47–50)
+- [ ] **X-06 · Swipe actions** `L 4` — Swipe left reveals, outermost first: Delete (red) · Move to Later / Move to Next (gray; not on finished rows) · Focus (indigo; Current focus tasks only) · Edit (blue ⓘ). No swipe-right actions; full swipe off; moves and deletes show the undo toast. (§9.3)
+- [ ] **X-07 · Adaptive layout (landscape & iPhone Duo)** `L 4` — Every screen adapts to its window size, never to a device or orientation check, including windows that change size while the app runs (folding, unfolding). (§9.11, decisions 47–50)
   - Wide windows: content sits in a centered column, max ~640 pt; narrower windows use full width with 16 pt margins. ⊕ stays in the window's bottom-trailing corner (safe area), not the column's. Side menu stays slide-over in Phase 1. (Mock: "Home · iPhone Duo unfolded, landscape")
   - Short windows: regular iPhones are portrait-only in Phase 1, but every screen must handle short heights because of the Duo. Scrolling screens need nothing extra; Focus switches to two columns below ~500 pt of height (FOC-01).
   - Target: iPhone only (`TARGETED_DEVICE_FAMILY` = 1), portrait on iPhone. iPad is out of Phase 1 and runs the app in iPhone compatibility mode (§2, §11).
-- [ ] **X-08 · Title field** — *Deferred to polish (2026-12-13): likely more than a day of work (sizing, focus and Dynamic Type in a `List` row).* One shared title input whose text can never contain a line break, so the field and the model always agree. A SwiftUI `TextField` can't do this: it inserts and draws a line break before the binding sees it, the text view keeps it after the model rejects it, and it doesn't report whether an edit was Return or a paste. Confirmed 2026-12-13: after a rejected Return the field held a multi-line string (copied out with Select All), which caused the row flash, a duplicate report while leaving editing, a hidden second line, and later keystrokes splitting off fragment tasks (HOME-12). `onSubmit` doesn't fire for a vertical `TextField`, so it can't replace this.
+- [ ] **X-08 · Title field** `L 4` — *Deferred to polish (2026-12-13): likely more than a day of work (sizing, focus and Dynamic Type in a `List` row).* One shared title input whose text can never contain a line break, so the field and the model always agree. A SwiftUI `TextField` can't do this: it inserts and draws a line break before the binding sees it, the text view keeps it after the model rejects it, and it doesn't report whether an edit was Return or a paste. Confirmed 2026-12-13: after a rejected Return the field held a multi-line string (copied out with Select All), which caused the row flash, a duplicate report while leaving editing, a hidden second line, and later keystrokes splitting off fragment tasks (HOME-12). `onSubmit` doesn't fire for a vertical `TextField`, so it can't replace this.
   - Wrap a `UITextView` in a `UIViewRepresentable`. Its delegate's `textView(_:shouldChangeTextIn:replacementText:)` sees exactly what's being inserted, before it's inserted:
     - exactly `"\n"` → **Return**: insert nothing, report Return
     - any other text containing a line break (paste, dictation) → **multi-line insert**: insert nothing, report the inserted text itself (HOME-12 decided 2026-12-13 that a paste never changes a titled row, so callers need the pasted lines, not the merged text; this replaces the `text`/`task.title` heuristic)
@@ -520,11 +530,11 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ## 10. Before TestFlight
 
-- [ ] **BETA-01 · Analytics** — Choose an analytics framework and add it before the first TestFlight build. *Plan to be worked out:* the questions analytics must answer, the events that answer them, the vendor, and privacy (no personal data such as task titles; App Privacy labels; the SDK's privacy manifest). Wrap the vendor behind the app's own protocol so it can be swapped and stays silent in tests and previews.
+- [ ] **BETA-01 · Analytics** `M 3` — Choose an analytics framework and add it before the first TestFlight build. *Plan to be worked out:* the questions analytics must answer, the events that answer them, the vendor, and privacy (no personal data such as task titles; App Privacy labels; the SDK's privacy manifest). Wrap the vendor behind the app's own protocol so it can be swapped and stays silent in tests and previews.
 
 ---
 
 ## 11. Before App Store release
 
-- [ ] **REL-01 · iCloud sync** — Enable CloudKit sync for the SwiftData store; verify ordering, state history and active sessions merge correctly across devices. (§11)
-- [ ] **REL-02 · Single-device notifications** — Only the device that started a focus session schedules its notifications. (§7.4)
+- [ ] **REL-01 · iCloud sync** `L 4` — Enable CloudKit sync for the SwiftData store; verify ordering, state history and active sessions merge correctly across devices. (§11)
+- [ ] **REL-02 · Single-device notifications** `S 2` — Only the device that started a focus session schedules its notifications. (§7.4)
