@@ -550,4 +550,65 @@ struct TaskStoreTests {
         #expect(task.state == state)
         #expect(task.stateChanges?.count == historyCount)   // no entry added
     }
+
+    // Tasks A, B, C are added in that order (keys 0, 1, 2). `started` are started and `unfinish` is
+    // started, then finished, before the test calls `unfinish`; `expected` is In progress (started
+    // tasks by key) afterwards. Same setup as the reopen test, different results: un-finish keeps the
+    // key, so the task goes back to where it was instead of to the bottom (decision 89, HOME-10).
+    @Test(arguments: [
+        (["A", "C"], "B", ["A", "B", "C"]),   // old key between started tasks → back between them
+        (["B", "C"], "A", ["A", "B", "C"]),   // old key above every started task → back on top
+        (["A", "B"], "C", ["A", "B", "C"]),   // already below every started task → stays last
+        ([],         "A", ["A"]),             // nothing else started → the only one
+    ] as [([String], String, [String])])
+    func unfinishPutsTaskBackWhereItWas(started: [String], unfinish: String, expected: [String]) throws {
+        // Setup: as in reopenPutsTaskAtBottomOfInProgress (transition directly, not start/finish).
+        //        Remember the task's key before the call.
+        let tasks = try addTasksABC()
+
+        for (index, title) in started.enumerated() {
+            try #require(tasks[title]).transition(to: .started, at: TestDates.minutes(Double(index)))
+        }
+        let task = try #require(tasks[unfinish])
+        let sortIndex = task.sortIndex
+        task.transition(to: .started, at: TestDates.minutes(10))
+        task.transition(to: .finished, at: TestDates.minutes(11))
+
+        try taskStore.unfinish(task, at: TestDates.minutes(12))
+
+        let inProgress = try tasksInOrder().filter { $0.state == .started }.map(\.title)
+        #expect(inProgress == expected)
+        #expect(task.sortIndex == sortIndex)
+        #expect(task.finishedAt == nil)
+        
+        let history = task.orderedStateChanges
+        #expect(history.count == 3)
+        #expect(history.last?.from == .finished)
+        #expect(history.last?.to == .started)
+
+        #expect(!context.hasChanges)
+    }
+
+    /// Only finished tasks are un-finished. Any other task is left alone: same key and state, no history
+    /// entry, no save. Mirrors `reopenOnATaskThatIsNotFinishedDoesNothing`.
+    @Test(arguments: [.unstarted, .started] as [TaskState])
+    func unfinishOnATaskThatIsNotFinishedDoesNothing(state: TaskState) throws {
+        let task = try taskStore.addTask()
+        let sortIndex = task.sortIndex
+
+        task.transition(to: state, at: TestDates.minutes(0))
+        let historyCount = task.orderedStateChanges.count
+        
+        try context.save()
+
+        _ = try taskStore.addTask()   // left unsaved: a save in unfinish would clear it
+
+        try taskStore.unfinish(task)
+
+        #expect(task.state == state)
+        #expect(task.sortIndex == sortIndex)
+        #expect(task.orderedStateChanges.count == historyCount)
+
+        #expect(context.hasChanges) // the pending task wasn't saved
+    }
 }

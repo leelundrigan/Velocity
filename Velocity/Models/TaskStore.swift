@@ -430,4 +430,34 @@ struct TaskStore {
         // No hasChanges check: past the guard, transition always changes state.
         try modelContext.save()
     }
+
+    /// Un-finishes a finished `task` whose row hasn't moved into Finished yet: it goes
+    /// back to In progress, exactly where it was (HOME-10, decision 89, decision 91).
+    ///
+    /// For the check tapped again during the wait before a finished row moves. The task
+    /// keeps its key: ``finish(_:at:)`` didn't change it, so the row stays in place. That's
+    /// the difference from ``reopen(_:at:)``, which is for a task already in the Finished
+    /// group and lands it at the bottom of In progress. The state change is recorded
+    /// through ``TaskItem/transition(to:at:)``, so the history keeps both the finish and
+    /// the un-finish.
+    ///
+    /// Only finished tasks are un-finished. Any other task is left alone: same key, no
+    /// history entry, no save.
+    ///
+    /// - Important: This saves right away. `save()` writes every pending change in the
+    ///   context, not just `task`. The caller also removes the task from its waiting set,
+    ///   so the other waiting rows keep their timer.
+    ///
+    /// - Parameters:
+    ///   - task: The task to un-finish.
+    ///   - date: When it was un-finished, recorded as the history entry's `changedAt`.
+    /// - Throws: A save error.
+    func unfinish(_ task: TaskItem, at date: Date = .now) throws {
+        guard task.state == .finished else { return }
+
+        task.transition(to: .started, at: date)
+
+        // No hasChanges check: past the guard, transition always changes state.
+        try modelContext.save()
+    }
 }

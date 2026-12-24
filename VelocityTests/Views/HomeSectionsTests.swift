@@ -185,6 +185,26 @@ struct HomeSectionsTests {
         #expect(sections.inProgress.map(\.title) == ["W"])
     }
 
+    /// Two waiting tasks, one un-finished (design chat's test, rev. 54). `HomeView` removes only that task's
+    /// ID from the set; the other keeps waiting. Both stay in In progress, in key order, until the other one
+    /// moves; then only the still-finished one goes to Finished.
+    @Test
+    func unfinishingOneOfTwoWaitingTasksKeepsTheOtherWaiting() throws {
+        let w1Task = addTask("W1", key: 0, state: .finished)
+        let w2Task = addTask("W2", key: 1, state: .finished)
+        addTask("S", key: 2, state: .started)
+        
+        try TaskStore(modelContext: context).unfinish(w1Task, at: TestDates.minutes(1))
+
+        var sections = HomeSections(tasks: try fetchInOrder(), waitingIDs: [w2Task.id])
+        #expect(sections.inProgress.map(\.title) == ["W1", "W2", "S"])
+        #expect(sections.finished.isEmpty)
+
+        sections = HomeSections(tasks: try fetchInOrder())
+        #expect(sections.inProgress.map(\.title) == ["W1", "S"])
+        #expect(sections.finished.map(\.title) == ["W2"])
+    }
+
     /// Only finished tasks can be waiting. A task in any other list whose ID is in the set (a stale ID the view
     /// forgot to remove) stays where its list puts it: never shown twice, and Later tasks never appear on Home.
     @Test(arguments: [

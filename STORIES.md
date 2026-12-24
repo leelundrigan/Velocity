@@ -192,7 +192,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
       - Reopening the last finished task hides Finished; finishing a task again brings it back.
       - Still to check: VoiceOver reads "Finish" / "Reopen".
   - Tests:
-    - [ ] Finish then un-finish records two `TaskStateChange` entries, and `state` still equals the latest entry's `to`
+    - [x] Finish then un-finish records two `TaskStateChange` entries, and `state` still equals the latest entry's `to` (covered by `unfinishPutsTaskBackWhereItWas`, HOME-10)
     - [x] `finish` keeps the key, records started → finished at the given time, and saves (`finishKeepsKeyAndRecordsTheFinish`); finishing a finished task does nothing (`finishOnAFinishedTaskDoesNothing`)
     - [x] `reopen` lands at the bottom of In progress, including from a key between started tasks; keys stay unique; three history entries, the last finished → started; saved (`reopenPutsTaskAtBottomOfInProgress`, 4 cases). Mutation-checked: without the landing key, the "between" and "above" cases fail.
     - [x] `reopen` on an unstarted or started task does nothing: same key and state, no entry, no save (`reopenOnATaskThatIsNotFinishedDoesNothing`). The history count is compared with its value before the call, since an unstarted task has none. Mutation-checked: without the guard, the `.unstarted` case fails.
@@ -243,7 +243,9 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
       6. VoiceOver / Switch Control: no timer. Reduce Motion: fade.
     - Tuning (decided 2026-12-23): a `#if DEBUG` launch argument, `-finishMoveDelay <seconds>`, read through `UserDefaults` in one `HomeView` property, falls back to the token. Compare 1.5–4 s on the device, then set the token to the chosen value and **remove the override**.
   - Tests:
-    - [ ] Two waiting tasks, one un-finished: it's back in In progress (same key) and the other still waits.
+    - [x] Two waiting tasks, one un-finished: it's back in In progress (same key) and the other still waits; when the wait ends only the other moves (`unfinishingOneOfTwoWaitingTasksKeepsTheOtherWaiting`).
+    - [x] `unfinish` keeps the key, so the task goes back where it was (between or above started tasks, unlike `reopen`); history finished → started, `finishedAt` nil, saved (`unfinishPutsTaskBackWhereItWas`, 4 cases). Unfinishing a task that isn't finished does nothing, no save (`unfinishOnATaskThatIsNotFinishedDoesNothing`).
+    - Mutation-checked (2026-12-23): giving `unfinish` the landing key fails all four `unfinishPutsTaskBackWhereItWas` cases and the two-waiting test; removing the guard fails both `…DoesNothing` cases (after fixing the `.started` case, which saved before the call and so couldn't see a save).
     - [x] A waiting task that's also the last one in progress: it still shows in In progress until the move; no dashed card, Finished stays hidden (`waitingTaskThatIsLastInProgressKeepsTheSectionShowing`).
     - [x] A waiting task stays in In progress at its key, between started tasks; Finished and the summaries leave it out (`waitingTaskStaysInProgressAtItsKey`).
     - [x] Waiting IDs only affect finished tasks: a Next, started or Later task in the set is shown once, or not at all for Later (`waitingIDsOnlyAffectFinishedTasks`, 3 cases).
