@@ -26,11 +26,18 @@ struct HomeView: View {
     
     @State private var isFinishedExpanded = false
     
+    /// Finished tasks whose rows haven't moved into Finished yet (HOME-10, decision 91). `HomeSections` keeps
+    /// them in In progress; emptying the set moves them. Not saved: after a relaunch they're simply in Finished.
+    @State private var waitingIDs: Set<UUID> = []
+    /// Bumped to (re)start the wait before waiting rows move. The `.task(id:)` that runs the wait restarts
+    /// whenever this changes, so every finish restarts it for all waiting rows and they move together.
+    @State private var finishGeneration = 0
+
     private var taskStore: TaskStore { TaskStore(modelContext: modelContext) }
 
     var body: some View {
         
-        let sections = HomeSections(tasks: tasks)
+        let sections = HomeSections(tasks: tasks, waitingIDs: waitingIDs)
         
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading) {
@@ -215,6 +222,17 @@ struct HomeView: View {
                         }
                         scrollTargetID = nil
                     }
+                    .task(id: finishGeneration) {
+                        guard !waitingIDs.isEmpty else { return }
+                        do {
+                            try await Task.sleep(for: .seconds(Tokens.Motion.finishMoveDelay))
+                        } catch {
+                            return   // cancelled: the wait was restarted, or the view went away
+                        }
+                        withAnimation(Tokens.Motion.startGlide) {
+                            waitingIDs.removeAll()
+                        }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -321,7 +339,12 @@ struct HomeView: View {
         } onFinish: {
             finishTask(task)
         } onReopen: {
-            reopenTask(task)
+            // A waiting row hasn't moved yet: un-finish it in place. Otherwise it's in Finished: reopen it.
+            if waitingIDs.contains(task.id) {
+                unfinishTask(task)
+            } else {
+                reopenTask(task)
+            }
         }
     }
     
@@ -385,6 +408,17 @@ struct HomeView: View {
         withAnimation {
             Logger.persistence.attempt("Couldn't finish task", taskID: task.id) {
                 try taskStore.finish(task)
+                waitingIDs.insert(task.id)
+                finishGeneration += 1
+            }
+        }
+    }
+    
+    private func unfinishTask(_ task: TaskItem) {
+        withAnimation {
+            Logger.persistence.attempt("Couldn't un-finish task", taskID: task.id) {
+                try taskStore.unfinish(task)
+                waitingIDs.remove(task.id)
             }
         }
     }

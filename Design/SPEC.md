@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-23 (rev. 54)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-23 (rev. 55)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -128,7 +128,7 @@ Which list a task lives in is **derived from its state**, so a task can never be
 |---|---|---|
 | Start | Next → Current | Bottom of "In progress" |
 | Unstart | Current → Next | **Top** of Next (it was clearly a priority) *(default)* |
-| Finish | Current "In progress" → Current "Finished" | Waits in place about 3 s, then moves to the top of "Finished" (§8.5); stays in Current until the iteration ends |
+| Finish | Current "In progress" → Current "Finished" | Waits in place about 2.5 s, then moves to the top of "Finished" (§8.5); stays in Current until the iteration ends |
 | Reopen | Current "Finished" → "In progress" | Bottom of "In progress" |
 | Reopen from Done | Done → Current | Becomes started; bottom of "In progress" |
 | Freeze | Next or Current → Later | Bottom of Later; a started task becomes unstarted (its time history is kept) |
@@ -351,7 +351,7 @@ Rules:
 ### 8.5 Motion
 - **Quick and subtle:** 0.2–0.35 s springs; nothing loops except running indicators.
 - **Finish:** the checkbox pops in green, the checkmark draws in, a success haptic plays and the title dims. The state change is saved and the velocity ring updates **immediately**; only the row's move waits. **After a short delay the row moves into Finished by itself**, as in Reminders (decision 91):
-  - **Delay:** `Tokens.Motion.finishMoveDelay`, **3 seconds for now**; to be tuned in device testing.
+  - **Delay:** `Tokens.Motion.finishMoveDelay`, **2.5 seconds for now**, chosen after trying 1.5, 2.5 and 3 on a device; to be confirmed in user testing.
   - **Changing your mind:** tapping the check again during the wait un-finishes the task in place. The row never moves.
   - **Finishing another task restarts the wait** for all waiting rows, so they move together and nothing shifts under the user's finger.
   - **Held while the user is busy:** touching or scrolling the list, dragging a row, or editing a row (§9.1). The full wait starts again when they stop.
@@ -842,10 +842,10 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 90. **Estimate menu items are text with points ("Quick · 1 pt") plus a dots image.** *Why:* tested on iOS 27.2 (ROW-02 spike): iOS hides menu images at large accessibility sizes and VoiceOver ignores a custom label on an item, so the points must be in the text. Dots may drop at large sizes. Rejected: dots with names only (no points at large sizes or in VoiceOver); text only (loses the visual link to the row's pips).
 
 ### Decided (2026-12-23, finishing)
-91. **Finished rows move to Finished by themselves after a short delay** (3 s for now). Replaces "stay in place until the user leaves the screen". *Why:* the user sees where the task went, In progress only shows active work, it matches Start's glide, and people know it from Reminders. The delay restarts with each finish and holds while the user is touching the list, so rows don't jump. Rejected: waiting until the user leaves (the later move is unexplained); moving immediately (no time to correct a mis-tap); a toast after every finish (tiring).
+91. **Finished rows move to Finished by themselves after a short delay** (2.5 s for now). Replaces "stay in place until the user leaves the screen". *Why:* the user sees where the task went, In progress only shows active work, it matches Start's glide, and people know it from Reminders. The delay restarts with each finish and holds while the user is touching the list, so rows don't jump. Rejected: waiting until the user leaves (the later move is unexplained); moving immediately (no time to correct a mis-tap); a toast after every finish (tiring).
 
 ### Still open
-- **Finish delay (decision 91):** 3 s is a starting value. Try about 1.5–4 s on a device: too short if correcting a mistake feels rushed, too long if you catch yourself waiting for the row.
+- **Finish delay (decision 91):** 2.5 s for now. On a device, 1.5 s felt too quick; 2.5 and 3 both worked. Confirm in everyday use and user testing: go up to 3 if rows leave before a mis-tap can be corrected. If the move itself feels abrupt, slow the glide before adding delay.
 - **Finished row moving while a menu is open (decision 91):** check on a device. It's fine if the menu stays open and acts on the right task. If the menu closes, jumps or flickers, look for a way to hold the move until it closes.
 - **Where started and reopened tasks land (decision 89):** watch in user testing whether people drag a task up right after starting or reopening it. If most do, switch both to the top of In progress.
 - **Which settings ship in Phase 1** (§9.8; mocked, with later ideas tagged).

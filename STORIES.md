@@ -222,7 +222,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Rev. 51 (decision 89): before the row settles, tapping the check again un-finishes it in place (`TaskStore.unfinish`, keeps the key): no move, no toast. After it settles, the check in the Finished group reopens it (HOME-06). Start here by making `HomeSections` compute its arrays once in `init` (it gains the held tasks as a second input).
   - `HomeView` maps `onReopen` on a held row to `unfinish`; the row keeps only `onFinish` / `onReopen` (HOME-06).
   - **Rev. 53 (2026-12-23, §8.5, decision 91): rows move after a delay.** Replaces "stays in place until the user leaves the screen".
-    - Wait: `Tokens.Motion.finishMoveDelay` (3 s, starting value; tune on device). The state change is saved on the tap; only the move waits.
+    - Wait: `Tokens.Motion.finishMoveDelay` (3 s to start; 2.5 s after device testing, rev. 55; may change after user testing). The state change is saved on the tap; only the move waits.
     - Un-finish during the wait: the row stays in place and never moves.
     - Finishing another task restarts the wait for **every** waiting row; they move together.
     - The wait is **held** while the user touches or scrolls the list, drags, edits a row, or has a menu open; the full wait starts again when they stop. (Menus: see rev. 54.)
@@ -242,6 +242,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
       5. Holds: editing and scroll phase first, then dragging. Nothing extra for menus.
       6. VoiceOver / Switch Control: no timer. Reduce Motion: fade.
     - Tuning (decided 2026-12-23): a `#if DEBUG` launch argument, `-finishMoveDelay <seconds>`, read through `UserDefaults` in one `HomeView` property, falls back to the token. Compare 1.5–4 s on the device, then set the token to the chosen value and **remove the override**.
+      - 2026-12-23: tried 1.5, 2.5 and 3 s on the device; the token is now **2.5 s** (SPEC rev. 55). The launch-argument override and its scheme arguments were **removed**; `HomeView` reads the token directly. Further tuning happens by editing the token (add the override back if side-by-side comparisons are needed). Tests must read the token, never a hard-coded wait (rev. 55).
   - Tests:
     - [x] Two waiting tasks, one un-finished: it's back in In progress (same key) and the other still waits; when the wait ends only the other moves (`unfinishingOneOfTwoWaitingTasksKeepsTheOtherWaiting`).
     - [x] `unfinish` keeps the key, so the task goes back where it was (between or above started tasks, unlike `reopen`); history finished → started, `finishedAt` nil, saved (`unfinishPutsTaskBackWhereItWas`, 4 cases). Unfinishing a task that isn't finished does nothing, no save (`unfinishOnATaskThatIsNotFinishedDoesNothing`).
