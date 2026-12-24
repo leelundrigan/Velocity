@@ -147,4 +147,57 @@ struct HomeSectionsTests {
         #expect(sections.finishedSummary.count == 1)
         #expect(sections.finishedSummary.points == 3)
     }
+
+    // MARK: - Waiting finished tasks (HOME-10, decision 91)
+
+    /// A finished task that's still waiting to move stays in In progress, in its key position (finishing
+    /// keeps the key), and the summaries follow the rows. A finished task that isn't waiting is in Finished.
+    /// The waiting task sits between two started tasks, so landing at the end of In progress would fail.
+    @Test
+    func waitingTaskStaysInProgressAtItsKey() throws {
+        addTask("A", key: 0, state: .started, estimate: .quick)
+        let task = addTask("W", key: 1, state: .finished, estimate: .short)
+        addTask("C", key: 2, state: .started, estimate: .medium)
+        addTask("F", key: 3, state: .finished, estimate: .long)
+
+        let sections = HomeSections(tasks: try fetchInOrder(), waitingIDs: [task.id])
+
+        #expect(sections.inProgress.map(\.title) == ["A", "W", "C"])
+        #expect(sections.finished.map(\.title) == ["F"])
+        #expect(sections.inProgressSummary.count == 3)
+        #expect(sections.inProgressSummary.points == 6)
+        #expect(sections.finishedSummary.count == 1)
+        #expect(sections.finishedSummary.points == 4)
+    }
+
+    /// The only task in progress is waiting (design chat's test, rev. 54). Until it moves, In progress isn't
+    /// empty, so there's no dashed card, and Finished is empty, so its group stays hidden.
+    @Test
+    func waitingTaskThatIsLastInProgressKeepsTheSectionShowing() throws {
+        addTask("A", key: 0)
+        let task = addTask("W", key: 1, state: .finished, estimate: .short)
+
+        let sections = HomeSections(tasks: try fetchInOrder(), waitingIDs: [task.id])
+
+        #expect(sections.showsNothingInProgress == false)
+        #expect(sections.finished.isEmpty)
+        #expect(sections.showsEmptyScreen == false)
+        #expect(sections.inProgress.map(\.title) == ["W"])
+    }
+
+    /// Only finished tasks can be waiting. A task in any other list whose ID is in the set (a stale ID the view
+    /// forgot to remove) stays where its list puts it: never shown twice, and Later tasks never appear on Home.
+    @Test(arguments: [
+        // state, isFrozen → times the task appears across inProgress, finished and next
+        (TaskState.unstarted, false, 1),   // Next: only in next, not also in inProgress
+        (TaskState.started,   false, 1),   // In progress: once, not twice
+        (TaskState.unstarted, true,  0),   // Later: not on Home at all
+    ] as [(TaskState, Bool, Int)])
+    func waitingIDsOnlyAffectFinishedTasks(state: TaskState, isFrozen: Bool, timesOnHome: Int) throws {
+        let task = addTask("W", key: 0, state: state, isFrozen: isFrozen)
+
+        let sections = HomeSections(tasks: try fetchInOrder(), waitingIDs: [task.id])
+
+        #expect((sections.inProgress + sections.finished + sections.next).filter { $0.id == task.id }.count == timesOnHome)
+    }
 }

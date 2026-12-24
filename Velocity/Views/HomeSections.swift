@@ -10,19 +10,41 @@ import Foundation
 /// Splits Home's tasks into its sections: In progress, Finished and Next (SPEC §9.1).
 ///
 /// The "view controller" for reading Home: `HomeView` fetches the tasks with `@Query` and builds this
-/// on every render, so the sections are never out of date. No SwiftUI, so it's tested with plain arrays.
+/// once per render, so the sections are never out of date. The sections are worked out once, in `init`.
+/// No SwiftUI, so it's tested with plain arrays.
 ///
-/// Each task goes to the section of its ``TaskItem/list``. Later tasks (frozen) aren't on Home and are
-/// left out.
+/// Each task goes to the section of its ``TaskItem/list``, except finished tasks that are still waiting
+/// to move (HOME-10, decision 91), which stay in In progress. Later tasks (frozen) aren't on Home and are
+/// left out. Every task on Home is in exactly one section.
 ///
 /// - Important: `tasks` must already be in ``order``. The sections keep the order they're given
 ///   instead of sorting again; `HomeView`'s `@Query` sorts with ``order``, so the order is defined once.
 struct HomeSections {
-    var tasks: [TaskItem]
+    /// Started tasks, plus finished tasks still waiting to move into Finished, in key order. Finishing
+    /// keeps the key, so a waiting task stays exactly where it was.
+    let inProgress: [TaskItem]
+    /// Finished tasks that aren't waiting, most recently finished first (SPEC §3.3).
+    let finished: [TaskItem]
+    /// Unstarted tasks that aren't frozen, in key order.
+    let next: [TaskItem]
 
-    /// - Parameter tasks: Every task to show, sorted by ``order``.
-    init(tasks: [TaskItem]) {
-        self.tasks = tasks
+    /// - Parameters:
+    ///   - tasks: Every task to show, sorted by ``order``.
+    ///   - waitingIDs: Tasks just finished whose rows haven't moved yet (`HomeView` keeps the set and
+    ///     empties it when the rows move). Only changes which section a row appears in: the task is
+    ///     really finished, so anything reading its state (the velocity ring) sees it at once. IDs of
+    ///     tasks that aren't finished are ignored, so a stale ID can't show a task twice or put a Later
+    ///     task on Home.
+    init(tasks: [TaskItem], waitingIDs: Set<UUID> = []) {
+        /// Finished and in the set. Both filters use this, so a finished task lands in exactly one of them.
+        func isWaiting(_ task: TaskItem) -> Bool {
+            task.list == .finished && waitingIDs.contains(task.id)
+        }
+        self.inProgress = tasks.filter { $0.list == .inProgress || isWaiting($0) }
+        self.finished = tasks.filter { $0.list == .finished && !isWaiting($0) }.sorted { a, b in
+            (a.finishedAt ?? .distantPast) > (b.finishedAt ?? .distantPast)
+        }
+        self.next = tasks.filter { $0.list == .next }
     }
 
     /// The order the tasks must be in: by key, then by creation date for tasks with the same key
@@ -32,21 +54,7 @@ struct HomeSections {
         SortDescriptor(\TaskItem.sortIndex),
         SortDescriptor(\TaskItem.createdAt)
     ]
-    
-    var inProgress: [TaskItem] {
-        tasks.filter { $0.list == .inProgress }
-    }
-    
-    var finished: [TaskItem] {
-        tasks.filter { $0.list == .finished }.sorted { a, b in
-            (a.finishedAt ?? .distantPast) > (b.finishedAt ?? .distantPast)
-        }
-    }
-    
-    var next: [TaskItem] {
-        tasks.filter { $0.list == .next }
-    }
-    
+
     // Empty states (SPEC §9.9, rev. 45). The full-screen state replaces the sections, so when it shows,
     // neither section message does: at most one of the full-screen state and the section messages applies.
 

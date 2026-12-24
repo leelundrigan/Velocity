@@ -244,7 +244,10 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Tuning (decided 2026-12-23): a `#if DEBUG` launch argument, `-finishMoveDelay <seconds>`, read through `UserDefaults` in one `HomeView` property, falls back to the token. Compare 1.5–4 s on the device, then set the token to the chosen value and **remove the override**.
   - Tests:
     - [ ] Two waiting tasks, one un-finished: it's back in In progress (same key) and the other still waits.
-    - [ ] A waiting task that's also the last one in progress: it still shows in In progress until the move.
+    - [x] A waiting task that's also the last one in progress: it still shows in In progress until the move; no dashed card, Finished stays hidden (`waitingTaskThatIsLastInProgressKeepsTheSectionShowing`).
+    - [x] A waiting task stays in In progress at its key, between started tasks; Finished and the summaries leave it out (`waitingTaskStaysInProgressAtItsKey`).
+    - [x] Waiting IDs only affect finished tasks: a Next, started or Later task in the set is shown once, or not at all for Later (`waitingIDsOnlyAffectFinishedTasks`, 3 cases).
+    - Mutation-checked (2026-12-23): `inProgress` without the finished check fails the Next and Later cases; without `isWaiting` it fails the first two tests; `finished` without `!isWaiting` puts W in both sections and fails them too.
   - Device checks: finish three tasks quickly; finish one, then scroll or start editing within 3 s; un-finish just before the move; finish the first task of the week (no Finished group yet); finish the last task in progress; background the app during the wait.
 - [ ] **HOME-11 · Focus capsule** — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 

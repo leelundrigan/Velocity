@@ -25,20 +25,17 @@ struct HomeView: View {
     @State private var rejectedDropCount = 0
     
     @State private var isFinishedExpanded = false
-
-    private var showsEmptyStateArrow: Bool {
-        sections.showsEmptyScreen && !dynamicTypeSize.isAccessibilitySize
-    }
     
     private var taskStore: TaskStore { TaskStore(modelContext: modelContext) }
-    private var sections: HomeSections { HomeSections(tasks: tasks) }
 
     var body: some View {
+        
+        let sections = HomeSections(tasks: tasks)
+        
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading) {
                 ScrollViewReader { proxy in
                     List {
-                        let sections = self.sections
                         Section {
                             if sections.showsNothingInProgress {
                                 HStack(spacing: 14) {
@@ -246,7 +243,7 @@ struct HomeView: View {
                 }
                 .accessibilityLabel("Add task")
                 .overlay(alignment: .topLeading) {
-                    if showsEmptyStateArrow {
+                    if showsEmptyStateArrow(sections: sections) {
                         Image(.emptyStateArrow)
                             .foregroundStyle(Color(.action))
                         // Move the artwork up/left so its tip lands just outside the circle's top-leading corner.
@@ -405,6 +402,10 @@ struct HomeView: View {
     private var isScrollTargetListed: Bool {
         guard let scrollTargetID else { return false }
         return tasks.contains { $0.id == scrollTargetID }
+    }
+    
+    private func showsEmptyStateArrow(sections: HomeSections) -> Bool {
+        sections.showsEmptyScreen && !dynamicTypeSize.isAccessibilitySize
     }
 }
 
