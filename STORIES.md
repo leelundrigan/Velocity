@@ -262,6 +262,11 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [x] Waiting IDs only affect finished tasks: a Next, started or Later task in the set is shown once, or not at all for Later (`waitingIDsOnlyAffectFinishedTasks`, 3 cases).
     - Mutation-checked (2026-12-23): `inProgress` without the finished check fails the Next and Later cases; without `isWaiting` it fails the first two tests; `finished` without `!isWaiting` puts W in both sections and fails them too.
   - Device checks: finish three tasks quickly; finish one, then scroll or start editing within 3 s; un-finish just before the move; finish the first task of the week (no Finished group yet); finish the last task in progress; background the app during the wait.
+  - Progress (2026-12-24): steps 1–4 built.
+    - Steps 1–3 (`8838364`, `d5d4372`, `ecd636c`): `HomeSections` takes `waitingIDs`; `TaskStore.unfinish`; `HomeView` keeps the waiting set, a `.task(id: finishGeneration)` wait (every finish restarts it), and maps the check on a waiting row to un-finish.
+    - Step 4: `moveWaitingRows()` is the one place that ends the wait (empties the set with `startGlide`; returns early when nothing waits). Called by the wait, `scenePhase` → `.background` (not `.inactive`), opening the Finished group (`toggleFinishedGroup()`), and `onDisappear` (leaving Home; the side menu and "See all" will rely on it).
+    - Device checks passed: finish one (moves after the delay), finish three quickly (move together), un-finish before the move (stays, others move); background mid-wait (rows already in Finished on return), open Finished mid-wait (rows move in), Control Center mid-wait (nothing moves early).
+    - Left: step 5 (holds: editing, scrolling, then dragging) and step 6 (VoiceOver / Switch Control: no timer; Reduce Motion: fade). Then check HOME-06 and HOME-10 off.
 - [ ] **HOME-11 · Focus capsule** `M 3` — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 
 ### Quick add

@@ -13,6 +13,7 @@ struct HomeView: View {
     
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
 
     @Query(sort: HomeSections.order) private var tasks: [TaskItem]
     
@@ -103,9 +104,7 @@ struct HomeView: View {
                         if !sections.finished.isEmpty {
                             Section {
                                 Button {
-                                    withAnimation(Tokens.Motion.quick) {
-                                        isFinishedExpanded.toggle()
-                                    }
+                                    toggleFinishedGroup()
                                 } label: {
                                     HStack {
                                         Text("Finished")
@@ -229,9 +228,7 @@ struct HomeView: View {
                         } catch {
                             return   // cancelled: the wait was restarted, or the view went away
                         }
-                        withAnimation(Tokens.Motion.startGlide) {
-                            waitingIDs.removeAll()
-                        }
+                        moveWaitingRows()
                     }
                 }
             }
@@ -297,6 +294,15 @@ struct HomeView: View {
                 .accessibilityIdentifier("doneEditingButton")
             }
             .hidden(focusedTaskID == nil)
+        }
+        // Background moves waiting rows at once (decision 91). Only .background: .inactive also fires for Control Center and the app switcher, which shouldn't move rows.
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background {
+                moveWaitingRows()
+            }
+        }
+        .onDisappear {
+            moveWaitingRows()
         }
         .navigationTitle("Current")
         .navigationSubtitle("Week of Nov 22 – 28") // PLACEHOLDER (FND-07)
@@ -430,6 +436,14 @@ struct HomeView: View {
             }
         }
     }
+    
+    private func toggleFinishedGroup() {
+        withAnimation(Tokens.Motion.quick) {
+            isFinishedExpanded.toggle()
+        }
+        
+        if isFinishedExpanded { moveWaitingRows() }
+    }
 
     /// Whether the task to scroll to is in `tasks` yet. Becomes `true` whichever happens last:
     /// `scrollTargetID` being set, or `@Query` adding the new task.
@@ -440,6 +454,28 @@ struct HomeView: View {
     
     private func showsEmptyStateArrow(sections: HomeSections) -> Bool {
         sections.showsEmptyScreen && !dynamicTypeSize.isAccessibilitySize
+    }
+    
+    /// Moves every waiting finished row into Finished (HOME-10, decision 91). The one place that ends the wait.
+    ///
+    /// Emptying `waitingIDs` is all it takes: `HomeSections` then puts the tasks in Finished, and the rows glide
+    /// there with `startGlide`. The tasks were saved as finished when they were tapped, so nothing is saved here.
+    ///
+    /// Called by:
+    /// - the wait's `.task(id: finishGeneration)`, when the delay ends;
+    /// - the app going to the background (`scenePhase` becomes `.background`);
+    /// - opening the Finished group (`toggleFinishedGroup()`);
+    /// - leaving Home (`onDisappear`); later also the side menu and "See all".
+    ///
+    /// A wait still running when this is called finds the set empty and does nothing, so it doesn't need
+    /// cancelling. Returns early when nothing is waiting, so the frequent callers (`onDisappear`, opening
+    /// Finished) don't write `@State` or start an animation for nothing.
+    private func moveWaitingRows() {
+        guard !waitingIDs.isEmpty else { return }
+
+        withAnimation(Tokens.Motion.startGlide) {
+            waitingIDs.removeAll()
+        }
     }
 }
 
