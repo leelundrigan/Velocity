@@ -170,6 +170,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Tap area at least 44 pt tall around the pips, without covering the title or the Focus capsule.
     - While a row is being edited, points update at once; regrouping waits until editing ends (§9.1).
     - VoiceOver: custom action "Change Estimate".
+    - Rev. 56 (decision 91): menus don't hold the finish wait, so a row can move while a menu is open. The menu captures the task (or its ID), never a row index. Device check (from HOME-10): finish a task, open the estimate menu on another row and wait past the move; the menu stays open and changes the right task.
     - Open question in SPEC: do people find it by tapping the pips? Check in user testing.
     - **Build (agreed with the design chat, 2026-12-23):** a `Menu` with an inline `Picker` (the checkmark comes free); the tap area reaches past the pips like the Start pill and ⓘ (`tapAreaOverhang`); the change is saved through a `TaskStore` method.
       - **Images:** a system menu item shows text plus one image, so each estimate gets a **custom symbol** (4 in the asset catalog): filled dots for the estimate, hollow for the rest, so they work in one color. iOS places the image; pips on the right as mocked aren't required.
@@ -249,7 +250,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
       2. `TaskStore.unfinish` with tests: keeps the key (that's what separates it from Reopen, which lands at the bottom of In progress).
       3. The timer in `HomeView`: restarted by every finish. Un-finishing a task removes only that task from the waiting set; the others keep their timer. Empty set: cancel the timer.
       4. Move at once on: opening Finished; the app going to `.background` (not `.inactive`, so Control Center doesn't move rows); leaving Home for another screen (side menu, "See all"), once those exist.
-      5. Holds: editing and scroll phase first, then dragging. Nothing extra for menus.
+      5. Holds: editing and scroll phase first, then dragging. Nothing extra for menus. (Built 2026-12-24 with changes: see Progress.)
       6. VoiceOver / Switch Control: no timer. Reduce Motion: fade.
     - Tuning (decided 2026-12-23): a `#if DEBUG` launch argument, `-finishMoveDelay <seconds>`, read through `UserDefaults` in one `HomeView` property, falls back to the token. Compare 1.5–4 s on the device, then set the token to the chosen value and **remove the override**.
       - 2026-12-23: tried 1.5, 2.5 and 3 s on the device; the token is now **2.5 s** (SPEC rev. 55). The launch-argument override and its scheme arguments were **removed**; `HomeView` reads the token directly. Further tuning happens by editing the token (add the override back if side-by-side comparisons are needed). Tests must read the token, never a hard-coded wait (rev. 55).
@@ -266,7 +267,33 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Steps 1–3 (`8838364`, `d5d4372`, `ecd636c`): `HomeSections` takes `waitingIDs`; `TaskStore.unfinish`; `HomeView` keeps the waiting set, a `.task(id: finishGeneration)` wait (every finish restarts it), and maps the check on a waiting row to un-finish.
     - Step 4: `moveWaitingRows()` is the one place that ends the wait (empties the set with `startGlide`; returns early when nothing waits). Called by the wait, `scenePhase` → `.background` (not `.inactive`), opening the Finished group (`toggleFinishedGroup()`), and `onDisappear` (leaving Home; the side menu and "See all" will rely on it).
     - Device checks passed: finish one (moves after the delay), finish three quickly (move together), un-finish before the move (stays, others move); background mid-wait (rows already in Finished on return), open Finished mid-wait (rows move in), Control Center mid-wait (nothing moves early).
-    - Left: step 5 (holds: editing, scrolling, then dragging) and step 6 (VoiceOver / Switch Control: no timer; Reduce Motion: fade). Then check HOME-06 and HOME-10 off.
+    - Step 5 (2026-12-24): holds.
+      - Editing: holds as specified (`isHoldingWait` is `editingTaskID != nil`; `.onChange` restarts the wait when it changes).
+      - Scrolling: `onScrollPhaseChange` **doesn't fire** for this `List` (iOS 27.2), so a finger resting on the list can't be seen. Instead, `onScrollGeometryChange` (content offset) stamps the time of the last movement, and the wait is a loop that sleeps until a full delay after the last activity (finish, hold change or scroll). Rows move 2.5 s after scrolling stops.
+      - The scroll time lives in `WaitActivity`, a plain (not `@Observable`) class held in `@State`. A first version called `restartWait()` (a `@State` write) on every scroll frame: it redrew Home each frame and made scrolling jitter on the device.
+      - Dragging a row: **not detectable**. `onDragSessionUpdated` doesn't fire for `List` reorder drags, and the reorder API only reports the drop. A waiting row can move while another is dragged (seen on the device; nothing broke). Sent to the design chat, suggesting it's accepted.
+      - Device checks passed: scrolling smooth with rows waiting; continuous scrolling delays the move until 2.5 s after it stops; no scrolling moves after 2.5 s; editing holds; un-finish, background and opening Finished still work.
+  - **Rev. 56 (2026-12-24, §8.5, decision 91): holds are scrolling and editing only.** Dragging, a finger resting on the list and open menus don't hold the move (accepted in the spec). No restart on drop.
+    - Rules that matter more now that rows can move mid-drag: a drop places the task relative to its neighbouring tasks (by ID, never a row index captured earlier); a menu action applies to the task it was opened on.
+    - Device checks:
+      - [x] Finish the top task, drag a lower one and hold it until the finished row leaves; drop it between two tasks: it lands exactly there, and is still there after a relaunch. (Passed 2026-12-24.)
+      - [ ] Finish a task, then drag that same row and hold it past 2.5 s: it doesn't jump out from under the finger, get stuck or appear twice. If it misbehaves: make waiting rows non-draggable (their order no longer matters).
+        - Failed (2026-12-24): the row below slid into the dragged row's spot, then disappeared when the wait ended; the dragged row stayed under the finger until the drop, then disappeared and the row below came back. The drop would be rejected anyway: the task is already `.finished`, so the cross-section guard turns it down. Fix: make waiting rows non-draggable.
+        - Tried (2026-12-24), both failed on the device (the waiting row still lifts): `.moveDisabled` on the row (for the old `onMove`; `.reorderable` ignores it), and a `dragContainer` returning an empty payload for waiting rows (the documented per-item opt-out; needed a `Transferable` stand-in, as `TaskItem` isn't one). iOS 27.2's `reorderable` / `reorderContainer` have no per-item switch; only `reorderContainer(isEnabled:)` for the whole list. Both removed.
+        - **Rev. 57 (2026-12-24): accepted as a known issue.** Reordering stays on during the wait; rejecting a waiting row's drop is correct (finished tasks have no user-set order). Code comment at the reorder guard records iOS 27.2 and what was tried; re-check in later releases. Fallback if testers hit it: `reorderContainer(isEnabled:)` off during the **timed** wait only (not the VoiceOver / Switch Control wait, which lasts until the user leaves the screen).
+      - [ ] Finish a task, open the estimate menu on another row and wait: the menu stays open and changes the right task. Needs the estimate menu (ROW-02); run it there.
+  - **Step 6 rules (2026-12-24, from the design chat):**
+    - VoiceOver / Switch Control: read `accessibilityVoiceOverEnabled` and `accessibilitySwitchControlEnabled` from the environment. Turned on during a wait: cancel the timer, rows stay. Turned off while rows wait: start a normal wait.
+    - Finishing doesn't move VoiceOver focus; the row reads as finished, and activating the check again un-finishes it in place. After opening Finished moves the rows, focus stays on the Finished header (doesn't jump to the top).
+    - Reduce Motion: the row fades out of In progress and into Finished, no glide. Neighbours still close the gap; if `List` won't fade that, a plain quick reposition is fine.
+    - Device checks:
+      - [ ] VoiceOver on: finish two tasks, wait 10 s; nothing moves.
+      - [ ] Then open Finished: both tasks are there, focus still on the header.
+      - [ ] VoiceOver on: finish a task, then un-finish it; it keeps its place.
+      - [ ] Turn VoiceOver on during a wait (side-button shortcut); the row stays.
+      - [ ] Reduce Motion on: finish a task with Finished closed, then with it open; fades, no glide.
+    - Early menu check: no long-press menu exists yet (none in the code), so check 3 stays with ROW-02.
+    - Left: rev. 56 device checks; step 6 (VoiceOver / Switch Control: no timer; Reduce Motion: fade). Then check HOME-06 and HOME-10 off.
 - [ ] **HOME-11 · Focus capsule** `M 3` — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 
 ### Quick add

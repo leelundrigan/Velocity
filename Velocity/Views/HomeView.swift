@@ -30,11 +30,30 @@ struct HomeView: View {
     /// Finished tasks whose rows haven't moved into Finished yet (HOME-10, decision 91). `HomeSections` keeps
     /// them in In progress; emptying the set moves them. Not saved: after a relaunch they're simply in Finished.
     @State private var waitingIDs: Set<UUID> = []
-    /// Bumped to (re)start the wait before waiting rows move. The `.task(id:)` that runs the wait restarts
-    /// whenever this changes, so every finish restarts it for all waiting rows and they move together.
+    /// Bumped to (re)start the wait before waiting rows move (see ``restartWait()``). The `.task(id:)` that runs
+    /// the wait restarts whenever this changes, so every finish restarts it for all waiting rows and they move
+    /// together.
     @State private var finishGeneration = 0
+    /// When the wait last started again: the last finish, hold change or scroll movement. The wait ends
+    /// `finishMoveDelay` after this. A reference, so scrolling can update it on every frame without
+    /// redrawing Home (see ``WaitActivity``).
+    @State private var waitActivity = WaitActivity()
 
     private var taskStore: TaskStore { TaskStore(modelContext: modelContext) }
+
+    /// Whether the user is busy, so waiting rows must not move yet (HOME-10, decision 91, rev. 53–54): a row is
+    /// being edited.
+    ///
+    /// Only holds the timer. When it changes, the wait restarts (`.onChange` → ``restartWait()``): when the user
+    /// becomes busy, the running wait is replaced by one that won't move rows; when they stop, a full wait starts
+    /// again. The other ways rows move (background, opening Finished, leaving Home) ignore it.
+    ///
+    /// Scrolling isn't a hold: it pushes the wait back instead (``waitActivity``), because `onScrollPhaseChange`
+    /// doesn't fire for this `List` (iOS 27.2), so a resting finger can't be seen. Dragging a row can't be seen
+    /// either: `onDragSessionUpdated` doesn't fire for `List` reorder drags.
+    private var isHoldingWait: Bool {
+        editingTaskID != nil
+    }
 
     var body: some View {
         
@@ -157,6 +176,12 @@ struct HomeView: View {
                         .id("next-\(rejectedDropCount)")
 
                     }
+                    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, _ in
+                        // Runs on every frame of a scroll, so it only stamps the time: no @State write, no redraw.
+                        // The wait's loop sees the new time when it wakes and sleeps again.
+                        guard !waitingIDs.isEmpty else { return }
+                        waitActivity.last = .now
+                    }
                     .environment(\.defaultMinListRowHeight, 0)
                     // One small gap between all sections, so the Finished card sits as close to the In progress
                     // cards as they sit to each other. Titled sections add their own space above the title
@@ -177,6 +202,14 @@ struct HomeView: View {
                         // list has already moved on screen; rebuild the sections instead (rejectedDropCount).
                         // Deferred to the next main-actor turn, so the list finishes its drop first. HOME-03 has
                         // the device findings.
+                        //
+                        // This also rejects a drop of a waiting row (HOME-10): its task is already finished, and
+                        // finished tasks have no user-set order. Known issue, accepted (SPEC §8.5, rev. 57): a
+                        // waiting row can still be dragged, and if the wait ends mid-drag the row below vanishes
+                        // until the drop. iOS 27.2 has no per-row way to stop a drag: `.moveDisabled` is ignored by
+                        // `.reorderable`, and a `dragContainer` returning an empty payload didn't stop the lift
+                        // (both tried on the device). Re-check in later iOS releases. Fallback if testers hit it:
+                        // `reorderContainer(isEnabled:)` off during the timed wait only (not the VoiceOver wait).
                         guard sourceTask.list == difference.destination.collectionID else {
                             Task { @MainActor in rejectedDropCount += 1 }
                             return
@@ -223,11 +256,19 @@ struct HomeView: View {
                     }
                     .task(id: finishGeneration) {
                         guard !waitingIDs.isEmpty else { return }
-                        do {
-                            try await Task.sleep(for: .seconds(Tokens.Motion.finishMoveDelay))
-                        } catch {
-                            return   // cancelled: the wait was restarted, or the view went away
+                        // Sleep until the deadline, then check it again: scrolling may have pushed it back while
+                        // this slept. Rows move only once a full delay has passed since the last activity.
+                        let delay = Duration.seconds(Tokens.Motion.finishMoveDelay)
+                        while true {
+                            let deadline = waitActivity.last + delay
+                            guard deadline > ContinuousClock.now else { break }
+                            do {
+                                try await Task.sleep(until: deadline, clock: .continuous)
+                            } catch {
+                                return   // cancelled: the wait was restarted, or the view went away
+                            }
                         }
+                        guard !isHoldingWait else { return }
                         moveWaitingRows()
                     }
                 }
@@ -300,6 +341,9 @@ struct HomeView: View {
             if newPhase == .background {
                 moveWaitingRows()
             }
+        }
+        .onChange(of: isHoldingWait) {
+            restartWait()
         }
         .onDisappear {
             moveWaitingRows()
@@ -415,7 +459,7 @@ struct HomeView: View {
             Logger.persistence.attempt("Couldn't finish task", taskID: task.id) {
                 try taskStore.finish(task)
                 waitingIDs.insert(task.id)
-                finishGeneration += 1
+                restartWait()
             }
         }
     }
@@ -477,6 +521,21 @@ struct HomeView: View {
             waitingIDs.removeAll()
         }
     }
+    
+    /// Starts the full wait again for every waiting row, cancelling the one that's running. Called when a task is
+    /// finished and when ``isHoldingWait`` changes. Un-finishing doesn't call it, so the other rows keep their timer.
+    private func restartWait() {
+        waitActivity.last = .now
+        finishGeneration += 1
+    }
+}
+
+/// When Home's finish wait last started again (HOME-10). A plain class, not `@Observable`, on purpose: SwiftUI
+/// doesn't watch its properties, so writing `last` on every scroll frame doesn't redraw Home (writing `@State`
+/// did, and made scrolling jitter). Only the wait's loop reads it.
+@MainActor
+private final class WaitActivity {
+    var last = ContinuousClock.now
 }
 
 /// An in-memory container for previews, filled by `setup`.
