@@ -2,6 +2,10 @@
 
 A personal task tracker for iPhone, built with SwiftUI and SwiftData.
 
+# Demo
+
+https://github.com/user-attachments/assets/da010d8d-c29c-4aba-a6af-fda0c3406c3b
+
 ## License
 
 The source code is available to read, run and modify for noncommercial purposes under the [PolyForm Strict License 1.0.0](LICENSE), with an additional permission for private changes. It is **source-available, not open source**:
