@@ -65,6 +65,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Rev. 51 (decision 89): **"Reopened · Undo"** after every reopen, from the Finished group or Done. Undo deletes the reopen's history entry, which brings back the original finish time (`finishedAt` comes from history), and restores the old key, so the task returns to its place, including in a past week's Done group and that week's points.
     - Tests: retracting removes exactly the created entry and restores state and key; the reversing entry is appended when the entry is no longer the latest; time totals unchanged after a retracted Start.
 - [x] **FND-12 · Asset catalog & app icon** `M 3` — Colors, illustrations, the app icon (light, dark and tinted, from `Design/icon-source-svg`), the side-menu mark and the sounds, all imported into `Assets.xcassets`. (§8.1, `Design/README.md`)
+  - Rev. 59 (2026-12-25, decision 44): indigo was compared with green and kept. No asset changes.
 - [x] **FND-13 · Launch screen** `Q 1` — `UILaunchScreen` in `Info.plist` using the `LaunchBackground` color and `LaunchMark` image, verified in light and dark mode. (§9.10, `Design/README.md`)
 - [x] **FND-14 · Rebalance sort keys** `M 3` — When there's no room left between two `sortIndex` values, renumber the tasks 0…n in their current order, then insert. On demand only, never at launch (FND-06). Midpoint inserts halve the gap each time, so about 50 inserts in the same spot (Return or paste mid-list, HOME-12; drag and drop, NEXT-05) leave no room: `SortKey.between` throws `noRoom`. Rebalancing restores the gaps, unlike falling back to the end of the list, which would send every later insert in that spot to the bottom. Deferred from HOME-12 (2026-12-12); done 2026-12-16, before NEXT-05.
   - Built (2026-12-16): `TaskStore.keys(count:between:)` is the only place that catches `noRoom`. It reads the bounds (a closure, so they can be read twice), asks `SortKey.between`, and on `noRoom` calls `rebalance()`, reads the bounds **again** (renumbering changes them) and asks once more. A second `noRoom` isn't caught: after a rebalance neighbours are 1 apart, so it would be a bug, and it reaches the caller, which logs it. No loop, no retry in the view: callers change nothing before their keys exist (see `applyLineBreaks`), so only the key calculation is repeated. Used by `createTasks` (Return and paste); NEXT-05's move uses the same helper with its own bounds.
@@ -346,7 +347,9 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [ ] Kill the app while editing a new empty row, then relaunch: does an empty task survive? (Autosave and `saveOrDiscard` can write unsaved empty rows.) Decide if it needs handling.
     - [ ] Bottom padding so ⊕ never covers the last row is in place; recheck once list insets match the mockup (ROW-01)
 - [ ] **HOME-13 · Quick add destination** `S 2` — Where ⊕ and line breaks put new tasks once Home has sections. (§9.4; SPEC rev. 34, decision 11 superseded, decision 58 revised)
-  - ⊕ on **Home**: the inline row is created at the **top of Home's Next section**, editing, scrolled into view if needed. No toast. ⊕ on the **Next screen** adds to the bottom; **Later** is unchanged (bottom).
+  - ⊕ on **Home**: the inline row is created at the **top of Home's Next section**, in its first group, editing, scrolled into view if needed. Return adds the next task directly below it. No toast. ⊕ on the **Next screen** adds to the bottom; **Later** is unchanged (bottom).
+  - While typing, rows stay where they are. When editing ends, the week regroups, and tasks that no longer fit move to next week (the hold from HOME-05).
+  - Design notes (2026-12-25, §9.4, decision 64): confirmed the rule above. Not built yet: `addTask()` still uses `nextSortIndex()`, so ⊕ on Home adds at the bottom.
   - Return or a multi-line paste in an **In progress or Finished** row: the new tasks go to the **top of Home's Next section**. Focus goes to the new row, or to the last pasted task. Replaces "Return ends editing" and the "Added N to Next · Show" toast (rev. 30). Every pasted line becomes a task, since Current rows always have a title.
   - Unchanged: Return or paste in a **Next** row adds directly below it; Return on an empty row ends adding.
   - `applyLineBreaks` needs to know the edited row's list: today it always inserts below.
@@ -411,6 +414,9 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Editing ends on drop (`doneEditing()` in the drop closure). iOS 27 doesn't report the start of a `.reorderable()` drag; a custom `dragContainer` + `onDragSessionUpdated` does, but loses the native gap animation between rows, even with `DragConfiguration(allowMove:)` (simulator, 2026-12-16). The design chat chose drop over drag start (rev. 33). Revisit only if the keyboard gets in the way of drags.
     - Tests: `moveReordersAndSaves` (down, up, to the top, to the end), `moveThatKeepsTheOrderChangesNothing` (the three no-ops: key unchanged, nothing saved), `moveWithNoRoomRenumbersThenMovesBetween`. Each guard, the save and the stale-lower-bound bug mutation-checked.
     - [x] Device check (2026-12-16): drop while a blank row is being edited. Dragging a different row, and dragging the blank row itself: in both cases the blank task is deleted and leaves the list once the drop ends.
+  - [ ] **Bug (device, reported 2026-12-25): a drop's order is lost.** Drag the fourth In progress row above the first: it lands correctly, but after going to the Home Screen and back (~2 s) the old order returns. So the drop closure didn't change the key; `List` only moved the row on screen. `move`'s "to the top" case is tested, so the likely cause is an unexpected `destination.position` (`.before` the dragged row itself, or `.end`) hitting one of the no-op guards. Not confirmed: log `difference` and each guard, then reproduce.
+    - [ ] Test drops at the top, middle and bottom, in In progress and in Next; check each after backgrounding and after a relaunch.
+    - [ ] Also seen: no gap opens under the finger during the drag. Re-check after the fix.
   - [ ] Next list: groups recompute live (NEXT-02), once the Next screen exists.
 - [ ] **NEXT-06 · Empty state** `S 2` — "What's coming up?" / "Add tasks here and drag them into the order you'll tackle them." with a simple illustration and dotted arrow toward ⊕. (§9.9)
 
@@ -451,6 +457,8 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Tests:
     - [ ] `orderedChecklist` sorts by `sortIndex`; equal `sortIndex` falls back to `createdAt`
 - [ ] **EDIT-16 · Checklist row component** `M 3` — One reusable row (checkbox, editable title, swipe to delete) shared by the editor and the Focus screen. (§7.2, §9.5)
+  - Rev. 59 (2026-12-25, §8.6, decision 92): checking **or unchecking** a to-do plays a **light haptic and no sound**: `.sensoryFeedback(.impact(weight: .light), trigger:)`. In this shared row, so the editor and the Focus screen match. Fires only on a user tap, not when a list loads or an edit is canceled. The Sounds setting doesn't affect it (SET-02); finishing a task keeps its own success haptic and sound (HOME-07).
+    - *Still open (SPEC):* if the haptic alone feels flat once to-dos are in the app, try a much softer, shorter tick, clearly quieter than the finish sound.
 - [ ] **EDIT-11 · Comments** `M 3` — Inline list, oldest first, each with a timestamp ("Today · 9:40 AM", "Wed, Nov 25 · 4:10 PM"); "Add a comment" field with a send button (disabled until text). The comment is created on Send with the typed text, and saves immediately; swipe to delete a comment. (§9.5)
   - Open (§12):
     - Does Return insert a new line, with only ↑ posting? Unsent comment text on Done or Cancel: post on Done, ask on Cancel? *(Proposed.)*
@@ -510,7 +518,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - **Switches are blue** (`action`), not the iOS green: green means finished.
     - Candidates added: **Show time spent** (on / off, default on; FND-09). *Later:* **Velocity reset**, idle iterations before velocity resets (default 3; FND-08).
     - Pushed pages (e.g. Settings › Focus Sessions) use an inline title and the system back button (decision 86).
-- [ ] **SET-02 · Sounds toggle** `S 2` — On by default; haptics still play when off. (§8.6, §9.8)
+- [ ] **SET-02 · Sounds toggle** `S 2` — On by default; haptics still play when off. (§8.6, §9.8) The to-do haptic (EDIT-16, decision 92) has no sound, so the toggle doesn't affect it.
 - [ ] **SET-03 · Focus notification settings** `M 3` — Toggles for Focus block complete, Break over, Long break over, and Notification sound; shows when iOS notifications are off. (§7.4, §9.8)
 
 ---
