@@ -47,6 +47,7 @@
         { "path": "<PRODUCTS>/VelocityUITests.xctest", "id": "11EF44EB30B61F8A0010CC03", "type": "wrapper.cfbundle", "index": false },
       ],
     },
+    { "kind": "folder", "path": "Marketing" },
   ],
   "targets": [
     {
