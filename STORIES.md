@@ -1,6 +1,6 @@
 # Velocity — Feature Stories (Phase 1)
 
-Broken down from the design canvas and `Design/SPEC.md` (rev. 16). Grouped by screen and feature, roughly in build order. Check a story off when it's done. Section references (§) point to `Design/SPEC.md`. Where the spec and the mockups disagree, the mockups win.
+Broken down from the design canvas and `Design/SPEC.md` (synced with rev. 65, 2026-12-28). Grouped by screen and feature, roughly in build order. Check a story off when it's done. Section references (§) point to `Design/SPEC.md`. Where the spec and the mockups disagree, **the spec wins** (changed 2026-12-28); tell the design chat, so the mockup can be fixed. Use the mockups for the look of anything the spec doesn't describe.
 
 Story IDs are stable so they can be referenced in commits and PRs (e.g. `HOME-03`).
 
@@ -13,6 +13,8 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 | Date | Total | Done (incl. partly built) | Left | Pace (pts / week) | Forecast at that pace |
 |---|---|---|---|---|---|
 | 2026-12-23 | 270 | ~54 (20%) | ~216 | ~12.7 (since 2026-11-24) | late April 2027 (range late March – late June) |
+
+2026-12-28: NEXT-07 (4) and NEXT-08 (3) were added from SPEC rev. 65, so the total is now 277. The forecast isn't recalculated yet.
 
 "Done" counts checked stories in full and partly built ones by a rough fraction, so it needs a judgment call. **Priority: close out the stories already in progress** (FND-02…06, HOME-01, 03…06, 08, 10, 12…14, 16, 17, ROW-01, NEXT-05) before starting many new ones, so progress shows up as checked stories and the pace is easier to measure.
 
@@ -110,6 +112,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - **Text:** first line "N points to go", "Velocity reached!" at exactly 100%, then "N point(s) over". Second line: days left ("2 days left", "Last day"); past 100% only, it adds " · 121%" (secondary style).
     - **VoiceOver:** "17 of 14 points finished, 3 over, 121 percent of velocity".
     - **Motion** (unchanged from rev. 37): the stroke animates to its new length (~0.5 s) and can wind back below 100%. Reduce Motion: a short fade. A one-time celebration at 100% (`checkPop`, haptic, finish sound), once per iteration.
+    - Rev. 65 (2026-12-28, §5.4, §7.1, §8.5): the number in the middle and the "points to go" line switch straight to the new value; they don't count through the values in between. Decision 101 confirms the cap shadow at exactly 100% (no change). After a finish from the Focus screen or the editor, Home already shows the new ring, number and text when it's revealed: no ring animation and no celebration.
     - Rev. 51 (decision 89): a reopen winds the ring back by the task's points; crossing 100% again in the same week doesn't replay the celebration.
   - Tests:
     - [ ] Ring geometry is a pure function of `p`: below 1 (`trim` to `p`, no full circle, no cap shadow), exactly 1, 2 and 3 (full circle, current lap 0, cap at 12 o'clock), and past (e.g. 1.21, 2.14)
@@ -149,10 +152,19 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - Progress (`9101b77`, `e58e87f`, 2026-12-17): the Next section with a **placeholder** header, "This week · 8 / 14 pts" (marked `// PLACEHOLDER (HOME-05)` in `HomeView`). When Next is empty: "Next" plus "Nothing up next." (HOME-14).
     - Not yet: grouping into This week / Next week, real totals (velocity and capacity, FND-08), week strips (NEXT-03), "See all (N more)", "This week is full", holds while editing.
   - Rev. 34 (2026-12-16, decisions 64–69): grouping on Home is **no longer on hold**. Two iterations using the §5.3 grouping: "This week · x / y" and "Next week · x / y" headers, each with a week strip (NEXT-03, rev. 36), then "See all (N more)", right-aligned at the bottom of the section. With no capacity left this week, that group shows one gray line, "This week is full". Needs velocity and capacity (§5.3).
-  - Nothing leaves Home while a row is being edited: rows already shown stay, new rows are added. Header points update live; group boundaries and the "See all" cut-off are recalculated only when editing ends, with the normal reorder animation. (Same on the full Next screen, NEXT-02.)
+  - Nothing leaves Home while a row is being edited: rows already shown stay, new rows are added. ~~Header points update live;~~ (replaced by decision 94, below) group boundaries and the "See all" cut-off are recalculated only when editing ends, with the normal reorder animation. (Same on the full Next screen, NEXT-02.)
   - Rev. 50 (2026-12-23, §9.3, decision 83, updates decision 70): Home's first group is **"Up next this week"**, and group headers show **planned points only** ("2 pts"), not "x / y pts". The week strip shows the spare capacity instead (NEXT-03).
     - The code's placeholder header ("This week" · "8 / 14 pts", `// PLACEHOLDER (HOME-05)`) is out of date: change it to "Up next this week" · "N pts" the next time `HomeView` is touched.
     - "This week is full" is now only for zero capacity left. When there's room but the next task is too big (NEXT-02), the group is empty with one gray line, "The next task doesn't fit this week" *(copy proposed)*.
+  - **Rev. 65 (2026-12-28, §9.1, decisions 94, 95):**
+    - **While a row is being edited, nothing around it updates.** The row shows its own new title and points at once; week totals, strips, group boundaries and "See all" change together, once, when editing ends (NEXT-07).
+    - **Reflow never makes a task leave Home while the user is on it.** The two-week cut-off is applied only when Home is refreshed: on launch, on returning to the foreground, and on coming back from another screen in the side menu. The editor and the Focus screen don't count.
+    - Until the refresh, a task pushed past Next week stays visible under its own week header (e.g. "Week of Dec 6") below Next week, with points and a strip. "See all (N more)" counts only tasks that aren't shown. *(How it's displayed is proposed.)*
+    - Tasks that now fit in Next week slide in right away. Start, Delete and Move to Later still remove the row at once.
+    - "This week is full" sits under a strip that shows this week's finished and in-progress blocks (NEXT-08), not an empty track.
+  - Tests:
+    - [ ] After a reflow, a task pushed past Next week is still shown under its own week and isn't counted in "See all"; after a refresh it's gone and counted
+    - [ ] A task that now fits in Next week shows without a refresh
 
 ### Task row
 - [ ] **ROW-01 · Task row layout** `M 3` — Card row: leading control, title (max 2 lines then "…"), meta line underneath, trailing ⓘ. Controls align with the first title line. (§9.3)
@@ -169,7 +181,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
   - **Estimate menu** (SPEC §9.3, decision 84; mockups "Estimate menu · In progress row" and "· Next row"): tapping the pips opens a system menu, Quick · Short · Medium · Long, each with its pips on the right and a checkmark on the current one. Picking one saves at once (no editor, no toast).
     - On In progress, Next and Later rows, and on the new-task row while typing. Finished rows have no menu.
     - Tap area at least 44 pt tall around the pips, without covering the title or the Focus capsule.
-    - While a row is being edited, points update at once; regrouping waits until editing ends (§9.1).
+    - While a row is being edited, the row's own points update at once; week totals, strips and regrouping wait until editing ends (§9.1, decision 94). Otherwise a new estimate reflows the weeks at once (NEXT-07).
     - VoiceOver: custom action "Change Estimate".
     - Rev. 56 (decision 91): menus don't hold the finish wait, so a row can move while a menu is open. The menu captures the task (or its ID), never a row index. Device check (from HOME-10): finish a task, open the estimate menu on another row and wait past the move; the menu stays open and changes the right task.
     - Open question in SPEC: do people find it by tapping the pips? Check in user testing.
@@ -211,6 +223,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - Design chat's device checks: reopen the last finished task (Finished disappears); reopen with In progress scrolled off screen (no scroll); reopen from a past week, then Undo, and that week's points come back (with DONE-01 and FND-11).
 - [ ] **HOME-07 · Finish animation, haptic & sound** `M 3` — Check pops in green and draws, success haptic, short click sound. ~~The row stays in place until the user leaves the screen.~~ (§8.5, §8.6)
   - Rev. 53 (2026-12-23, decision 91): everything on the tap happens **at once** (the saved state change, check, title, haptic, sound, velocity ring); only the row's move waits (HOME-10).
+  - Rev. 65 (2026-12-28, §7.1, §8.5, §9.5, decision 98): the check and ring animate only for a tap on the row. After a finish from the Focus screen or the editor, Home shows the row already checked and dimmed. The sound and haptic play on "Finish task" (FOC-03) or on the editor's Done (EDIT-04).
 - [ ] **HOME-08 · Start pill (Next rows)** `M 3` — Blue "Start" text pill at the start of Next rows; tap starts the task. (§9.3) A started task lands at the **bottom of In progress** (§3.4). Built in the order in "Up next": the model first, then the sections, then the pill.
   - Tests:
     - [x] `transition(to:at:)` records one `TaskStateChange` with the right `from`, `to` and the injected `changedAt` (`TaskItemTests.transitionRecordsOneStateChange`; also checks the change is in the context, though `transition` never calls `insert`). Mutation-checked (2026-12-16): swapping `from` and `to` fails it.
@@ -295,6 +308,16 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
       - [ ] Reduce Motion on: finish a task with Finished closed, then with it open; fades, no glide.
     - Early menu check: no long-press menu exists yet (none in the code), so check 3 stays with ROW-02.
     - Left: rev. 56 device checks; step 6 (VoiceOver / Switch Control: no timer; Reduce Motion: fade). Then check HOME-06 and HOME-10 off.
+  - **Rev. 65 (2026-12-28, §7.1, §8.5, decisions 98, 100).** Mockup: "First finish of the week · the Finished header opens first".
+    - [ ] **First finish of the week** (no Finished group yet): after the wait, the Finished header opens first (~0.25 s, `Motion.quick`), with no count. Then the row glides down **behind** the header, which stays still, fading as it goes, and both counts change; then the gap closes. The row's text never shows through the header. Reduce Motion: fade. Today `moveWaitingRows()` does it all in one animation, so the task seems to turn into the header.
+    - Section counts always match the rows shown under them, wherever the task was finished from (already true for finishes on Home: the summaries follow `waitingIDs`).
+    - Opening or closing the Focus screen or the editor isn't leaving Home, so it must not move waiting rows. `HomeView`'s `onDisappear` calls `moveWaitingRows()` today.
+      - [ ] Check with FOC-01 and EDIT-01 whether presenting either one triggers it. If it does, move rows from what really counts as leaving instead: going to another screen in the side menu (MENU-03) or to the full Next list with "See all" (HOME-05), and the app going to the background (already built). Don't rely on Home disappearing.
+    - A task finished on the Focus screen waits like any other, with the delay counted from that tap (FOC-03).
+    - **Agreed with the design chat (2026-12-28):** try the glide behind a still header with what `List` offers; **no custom overlay**. `List` mostly ignored `.transition` for the Finished rows (HOME-04), so it may not work. If it doesn't, two things matter most: the header opens before the row leaves, and the row's text never shows over the header. A plain fade in the second step meets both.
+      - [ ] Send a screen recording of the best version before going further; the design chat chooses from it.
+      - [ ] Also record the finished row's card changing as it joins Finished (HOME-06 device check), so they can judge whether it needs work.
+    - Started, finished and reopened rows keep their glide.
 - [ ] **HOME-11 · Focus capsule** `M 3` — On focus tasks in Current: idle shows icon + "Focus", running shows pulsing dot + "Focus 2 of 4". Tap opens the Focus screen. Tap target ≥ 44 pt, press haptic. (§7.1)
 
 ### Quick add
@@ -387,9 +410,11 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 - [ ] **NEXT-01 · Next screen** `M 3` — Large "Next" title, subtitle with velocity ("Planned by your velocity of 14 pts / week"), ⊕ add button. The second screen to use ⊕: extract it from `HomeView` into a shared view here (also used by Later). (§9.3)
   - Rev. 49 (decision 86): the title and subtitle are the system navigation title and subtitle, as on Home (HOME-01); the first group is the first row. Later has a title and no subtitle.
-- [ ] **NEXT-02 · Iteration groups** `L 4` — Split Next into "This week", "Next week", "Dec 6 – 12"… using velocity capacity. Order is never changed automatically. (§5.3) Rev. 34: while a row is being edited, group boundaries stay put (header points update live); they're recalculated when editing ends, with the normal reorder animation.
+- [ ] **NEXT-02 · Iteration groups** `L 4` — Split Next into "This week", "Next week", "Week of Dec 6"… using velocity capacity. Order is never changed automatically. (§5.3) Rev. 34: while a row is being edited, group boundaries stay put (~~header points update live~~: they wait too, decision 94); they're recalculated when editing ends, with the normal reorder animation.
   - Rev. 50 (2026-12-23, §5.3, decision 82): **a task bigger than velocity takes a whole iteration by itself.** It goes into the next iteration with its full capacity free, and the tasks after it continue in the following one. It can be in This week only if Current has no points yet. When This week has room but the next task doesn't fit, This week is empty with "The next task doesn't fit this week" *(copy proposed)*; "This week is full" only means zero capacity left.
     - Tests to add with the grouping: a task bigger than velocity alone in its iteration; the task after it in the following one; a big task in This week only when Current has no points.
+  - Rev. 65 (2026-12-28, §5.3, decision 96): **gaps are left alone.** If a week has room but the next task is too big, a smaller task further down is never pulled forward. How the list moves when groups are recalculated is NEXT-07.
+    - [ ] Test: with room left and a next task that's too big, the week keeps its gap and the smaller task stays where it is
 - [ ] **NEXT-03 · Group headers & week strip** `L 4` — Each group shows its date range and "x / y pts" (right-aligned; the Next screen drops "left"), with a **week strip** under the header, on Home (HOME-05) and the Next screen. Replaces the thin blue capacity bar (SPEC rev. 36: §5.3 item 6, §8.5, §10; decisions 71–72). Tokens: `Tokens.Size.weekStripHeight` (4), `Tokens.Spacing.weekStripGap` (3).
   - **Segments:** one per task, in list order, width proportional to its points, separated by the gap, rounded ends. Spare capacity adds a final `ControlTrack` segment for the unplanned points. An empty group (e.g. "This week is full") is a single `ControlTrack` segment.
   - **Widths** (SPEC rev. 39, §5.3 item 6 build note): the strip's width stands for the group's capacity. `available = width − gap × (n − 1)`; each segment is `available × points / max(capacity, planned)`; the spare segment is `capacity − planned`, only if above 0. Crowded weeks, in order: gap = `clamp(available / n × 0.3, weekStripGapMin…weekStripGap)` (1…3); minimum segment `weekStripMinSegment` (3); if segments are still too small, merge adjacent gray segments (never red or orange). Widths snap to `1 / displayScale`, leftover pixels to the largest segments.
@@ -405,6 +430,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [ ] Segments are a pure function of the group's tasks and capacity: widths by points, the spare-capacity segment, the empty-group segment, colour by due state
     - [ ] The width calculation is a pure function, separate from `WeekStripLayout` (so it's testable without a view): proportional widths; over capacity (`max(capacity, planned)`); the gap shrinking to 1 in a crowded week; the 3 pt minimum; merging adjacent gray segments but never red or orange (merged ones get width 0 and no gap); the spare segment (in `n`, 3 pt minimum, never merged); overflow (minimum dropped, then gaps to 0, red and orange still visible); snapped widths that add up exactly to the strip width at 2× and 3×
     - [ ] The header's accessibility summary leaves out zero counts
+  - Rev. 65 (2026-12-28, decision 99): this story covers the strip for **later weeks**. This week's strip also shows finished and in-progress work and is its own story, NEXT-08. For this week, that replaces the "empty group is a single `ControlTrack` segment" rule above. While a row is being edited, strips don't change at all (decision 94).
 - [ ] **NEXT-04 · Next rows** `S 2` — Start pill on the left, title, meta line (pips, Focus tag, due date), ⓘ. (§9.3)
 - [ ] **NEXT-05 · Drag to reorder** `L 4` — Reprioritize by drag and drop; groups recompute live. (§3.3) A reorder drag ends inline editing **on drop** (SPEC rev. 33, decision 63 revised; was "on drag start" in rev. 31/32). New keys come from `SortKey.between` (HOME-12), with FND-14's rebalance.
   - [x] Home's flat list (2026-12-16): native iOS 27 reordering, `.reorderable()` on the `ForEach` and `.reorderContainer(for: TaskItem.self)` on the `List` (not `onMove`). The view moves only when `sources` has exactly one task (no multi-row drags), and logs a failed move (task ID and error code only).
@@ -418,7 +444,52 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
     - [ ] Test drops at the top, middle and bottom, in In progress and in Next; check each after backgrounding and after a relaunch.
     - [ ] Also seen: no gap opens under the finger during the drag. Re-check after the fix.
   - [ ] Next list: groups recompute live (NEXT-02), once the Next screen exists.
+  - [ ] **Dragging between weeks** (rev. 65, §8.5, §9.3, decision 93): within Next, a row can be dragged from one week to another, on Home too, where each week is its own section. In progress ↔ Next stays rejected.
+    - Dropped at the **bottom** of a week it doesn't fit: it goes to the top of the next week. Dropped at the **top or in the middle**: it takes that spot and the tasks behind it reflow (NEXT-07). Neither needs special code: the drop sets the order and the grouping does the rest.
+    - Two places in `HomeView`'s drop handler assume one Next section: the guard compares the task's `list` with the `collectionID`, and `.end` calls `move(_:before: nil)`, which is the end of the whole list. With one section per week, `.end` has to mean "right after the last task shown in that week" (confirmed by the design chat, 2026-12-28). The grouping then decides the week, so in a full week it becomes the first task of the next one.
+    - Not a bug yet: Home has one Next section today, where `.end` is right. Build it with the week sections (HOME-05, NEXT-02).
+    - Tests:
+      - [ ] Dropped at the end of a week: its key is between that week's last task and the task after it
+      - [ ] Dropped at the end of the last week shown on Home: it lands before the tasks hidden behind "See all"
+      - [ ] The week's last task dropped at the end of its own week: nothing changes, nothing is saved
 - [ ] **NEXT-06 · Empty state** `S 2` — "What's coming up?" / "Add tasks here and drag them into the order you'll tackle them." with a simple illustration and dotted arrow toward ⊕. (§9.9)
+- [ ] **NEXT-07 · Reflow** `L 4` — How the list moves when tasks change weeks because the groups were recalculated, on Home and the Next screen. (SPEC rev. 65, §8.5 "Reflow", decisions 93–97) Needs NEXT-02; the strips join in with NEXT-03 and NEXT-08.
+  - **Triggers:** dropping a task, changing an estimate, adding, starting, un-starting, deleting, moving to or from Later, reopening from Done, and undoing any of these. While a row is being edited nothing reflows; it happens once, when editing ends. During a drag nothing recalculates; it happens once, on the drop.
+  - **One update:** rows, week headers, totals, strips and "See all" change together with `Motion.quick`, not staggered. A reflow caused by Start uses `startGlide`; this week's strip uses its own timing and starts at the same moment (NEXT-08).
+  - **Rows never pass each other** (except the one the user moved): only the week headers change place. The view never scrolls.
+  - Several quick changes each animate from where the list is at that moment; nothing queues.
+  - Totals switch straight to the new value with a short cross-fade.
+  - A new week's header fades in with its first task. An emptied week shows its gray line, or is removed if it's the last one.
+  - No toast or message about tasks that moved automatically, including overdue or due-soon ones (decision 97). Toasts for the user's own action stay.
+  - Reduce Motion: rows, headers and strips cross-fade to their new places.
+  - VoiceOver: one announcement, only when a task changed weeks: "Moved to this week. 9 points planned. 1 task moved to next week."
+  - *Watch in testing (SPEC):* do people notice an overdue or due-soon task being pushed to a later week? When sizing tasks quickly, does the next row jump away from the finger?
+  - Tests:
+    - [ ] The spec's reflow table (§12, "Reflow test cases") as parameterized cases of the grouping function: velocity 18 with 9 points in Current, so This week holds 9. Includes the gap of 1, and dropping D at the bottom and at the top
+    - [ ] Starting a task from This week moves no other task: This week's capacity drops by exactly its points. Starting one from a later week can push This week's last tasks into Next week
+    - [ ] The announcement is a pure function of the groups before and after: none when no task changed weeks
+  - [ ] Device check to report to the design chat: do rows and week headers move together when a task changes sections in a `List`? Anything `List` can't do goes back to them.
+  - *Proposed, check with the design chat before building:* how tasks past Next week look on Home before it refreshes (HOME-05).
+- [ ] **NEXT-08 · This week's strip** `M 3` — On "Up next this week" (Home) and "This week" (Next screen), the strip shows the whole week: finished → in progress → up next → spare. (SPEC rev. 65, §5.3 item 6, §8.2, §8.5, §10, decision 99) Extends NEXT-03. Mockup: "Week bar · how it changes when a task is started and finished".
+  - **Blocks:** finished is one `Success` block and in progress one teal `InProgress` block, then one segment per task up next, then spare. A block with 0 points isn't drawn and takes no gap. Fixed IDs `"finished"` and `"inProgress"`; both count in `n`, get the 3 pt minimum and never merge with task segments.
+  - **Width** stands for the full velocity; planned = finished + in progress + up next. Over velocity, the strip scales to the total, so it's exactly full.
+  - The header's points still count only the tasks listed under it.
+  - A started task is teal whatever its due date. A checked task counts as finished **at once**, like the ring: use the task's real state, not the `HomeSections` sections, which keep waiting rows in In progress.
+  - "Finished" means finished this week, so it needs iterations (FND-07).
+  - **To add:** the `InProgress` color set (`systemTealColor`, set up like `Success`, used only here) and `static let weekStrip = Animation.timingCurve(0.25, 0.9, 0.3, 1, duration: 0.6)` in `Tokens.Motion`. Neither is in the project yet.
+  - **Motion** (`weekStrip` for Start, Finish and their undos, starting together with the row and the ring; other changes, such as a reorder, use `quick` as in NEXT-03):
+    - Start: the task's segment slides left to the end of the teal block, turns teal and merges. If it's the first one, it becomes the block. A task started from a later week has no segment here, so the teal block grows from its right edge while the other strip's segment shrinks to 0.
+    - Finish: the green block's right edge moves right over the teal by the task's points; nothing else moves.
+    - Undo, un-finish, reopen and un-start: the same in reverse.
+    - **How the prototype merges** (`Design/Week-Bar-Prototype.html`): the task's segment slides to the teal block's right end while the block widens underneath it to its new width. The segment stays on top until the slide ends, then fades out (~0.25 s) and is removed. Un-start begins with the segment on the block's right end. So for a moment the strip draws one more segment than its data has; plan for that in the `Layout`. The prototype has a Slow motion button.
+    - Reduce Motion: cross-fade.
+  - **VoiceOver** (group header; order *proposed*): "Up next this week, 9 points planned, 6 finished, 3 in progress, 1 overdue, 3 due soon", leaving out zero counts.
+  - *Watch in testing (SPEC):* too many colors; teal mistaken for a tappable blue; people expecting the strip to cover only the points in the header; green and teal for blue-yellow color blindness.
+  - Tests:
+    - [ ] Segments for this week: both blocks, only one, none; the spare segment; the week over velocity; everything finished (one full green block)
+    - [ ] A finished task that's still waiting (HOME-10) counts in the finished block
+    - [ ] The header's summary includes finished and in-progress points and leaves out zeros
+  - [ ] Device check to report to the design chat: how the 0.6 s animation feels.
 
 ---
 
@@ -445,6 +516,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 ### Sections
 - [ ] **EDIT-04 · Status control** `M 3` — Segmented "Not started · In progress · Finished"; one tap jumps to any state and moves the task accordingly when the editor is saved. The state change is timestamped when the user taps the segment. Header shows time ("1h 12m · since Wed 9:02 AM"). (§9.5)
+  - Rev. 65 (2026-12-28, §9.5, decision 98): setting Finished and tapping Done works like "Finish task" on the Focus screen: the list is already up to date when the sheet closes. The finish sound and haptic play on Done, when the change is saved.
 - [ ] **EDIT-05 · Estimate control** `S 2` — Segmented Quick · Short · Medium · Long; header shows points. (§9.5)
 - [ ] **EDIT-06 · Due date row** `M 3` — "Add" → today's date as a compact date chip + ⓧ. Chip opens the system calendar popover. Clearing the date also clears the time. (§9.5) Rev. 50 (decision 85): no due date or time reminders in Phase 1; they come later (§2), since people coming from Reminders will expect an alert at the time they set.
 - [ ] **EDIT-07 · Due time row** `S 2` — Appears only once a date is set. "Add" → next whole hour as a compact time chip + ⓧ. (§9.5)
@@ -486,11 +558,15 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 ## 6. Focus (pomodoro)
 
 - [ ] **FOC-01 · Focus screen** `M 3` — Full-screen popover: "FOCUS" label, ✕ top right, task title, "Focus 2 of 4" chip. (§7.2)
-  - Short windows (below ~500 pt of height): two columns, with title, chip and ring on the left and progress dots, Pause/Finish and the Checklist | Sessions card on the right; ✕ stays top-right (§9.11; mock "Focus · short window").
+  - Short windows (below ~500 pt of height): two columns, with title, chip and ring on the left and progress dots, Pause / Finish task and the Checklist | Sessions card on the right; ✕ stays top-right (§9.11; mock "Focus · short window").
 - [ ] **FOC-02 · Progress ring** `M 3` — Indigo ring that fills from empty to closed as the session progresses; large monospaced time remaining and phase label in the center. (§7.2)
   - Dynamic Type (§8.3 rev. 18): digits 52 pt light, monospaced, scaled relative to `.largeTitle` and capped at about 68 pt (≈1.3×); the ring's diameter scales by the same factor, capped to the screen width minus margins; `.minimumScaleFactor` so "25:00" never clips. Phase label `.subheadline`, scales freely.
   - VoiceOver: one spoken label for time and phase, e.g. "14 minutes 32 seconds left, focus 2 of 4", not the raw digits (§10).
-- [ ] **FOC-03 · Controls** `S 2` — Equal-width Pause/Resume (indigo) and Finish (green, check on the right); session progress dots. (§7.2)
+- [ ] **FOC-03 · Controls** `S 2` — Equal-width Pause/Resume (indigo) and **"Finish task"** (green, check on the right; label changed from "Finish" in rev. 65, decision 102); session progress dots. (§7.2)
+  - **Rev. 65 (2026-12-28, §7.1, decision 98): "Finish task" closes the screen at once.** The tap saves the task as finished, ends the session, plays the finish sound and success haptic, and starts the system dismissal, all together. No confirmation, delay or extra animation.
+    - Home is already up to date when it's revealed: row checked and dimmed, ring, number and "points to go" at their new values. Nothing animates to catch up, including the celebration.
+    - The In progress and Finished counts change only when the row moves, `finishMoveDelay` after the tap. Tapping the check before that un-finishes it. So the finish has to reach Home's waiting rows (`waitingIDs` and the wait's start time, HOME-10), which are private to `HomeView` today.
+    - Device check: finish from the Focus screen; Home never shows the task unchecked, and the row moves 2.5 s after the tap.
 - [ ] **FOC-04 · Checklist / Sessions tabs** `M 3` — Segmented card: the task's checklist (tickable and swipe-to-delete while working, using the shared checklist row, EDIT-16; saves immediately) and today's sessions and breaks. (§7.2)
   - Open (§12):
     - Tab label "Checklist" vs. "To-Dos", decided together with EDIT-10.
@@ -536,6 +612,7 @@ Some stories have a **Tests:** sub-list. These are test cases for model code tha
 
 - [ ] **X-01 · Light & dark mode** `S 2` — Every screen in both appearances using semantic tokens. (§8.2)
 - [ ] **X-02 · VoiceOver** `L 4` — Labels for every row and control, including due status and elapsed time; swipe and menu actions exposed as custom actions. (§10)
+  - Rev. 65 (2026-12-28): one announcement when a reflow moves tasks between weeks (NEXT-07); this week's group header also reads finished and in-progress points (NEXT-08).
 - [ ] **X-03 · Dynamic Type** `L 4` — All text scales; titles allow ~4 lines at accessibility sizes. (§10)
   - 2026-12-17: Home doesn't look right at AX 3 (seen after the In progress cards and circles were added). Decided to fix it in a dedicated Dynamic Type pass, not slice by slice. Check with the "Busy" (`HomeView`) and "States" (`TaskTitleRow`) previews.
 - [ ] **X-04 · Reduce Motion** `M 3` — Glides and pulses replaced by cross-fades or static states. (§8.5, §10)
