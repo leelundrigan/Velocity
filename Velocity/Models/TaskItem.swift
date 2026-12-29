@@ -93,7 +93,8 @@ nonisolated enum TaskList {
     
     var finishedAt: Date? {
         guard state == .finished else { return nil }
-        return orderedStateChanges.map(\.changedAt).max()
+        // The latest change, without sorting the history: this runs for every finished task on every Home redraw.
+        return stateChanges?.lazy.map(\.changedAt).max()
     }
     
     /// The task's size in points, from its estimate (``TaskEstimate/points``). What velocity and every

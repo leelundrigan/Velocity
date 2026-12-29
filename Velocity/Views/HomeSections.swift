@@ -41,9 +41,13 @@ struct HomeSections {
             task.list == .finished && waitingIDs.contains(task.id)
         }
         self.inProgress = tasks.filter { $0.list == .inProgress || isWaiting($0) }
-        self.finished = tasks.filter { $0.list == .finished && !isWaiting($0) }.sorted { a, b in
-            (a.finishedAt ?? .distantPast) > (b.finishedAt ?? .distantPast)
-        }
+        // Each finish time is read once, then sorted. Reading it inside the comparison read every task's history
+        // about 14 times with 100 finished tasks, which froze scrolling for 0.2–0.4 s on a phone (S228).
+        self.finished = tasks
+            .filter { $0.list == .finished && !isWaiting($0) }
+            .map { (task: $0, finishedAt: $0.finishedAt ?? .distantPast) }
+            .sorted { $0.finishedAt > $1.finishedAt }
+            .map(\.task)
         self.next = tasks.filter { $0.list == .next }
     }
 

@@ -35,9 +35,12 @@ struct HomeView: View {
     /// The window's safe area, without the keyboard. ⊕ and the end of the list are placed from the window's edges
     /// (SPEC §9.3), so both take it into account.
     @State private var safeArea = EdgeInsets()
-    /// The part of the window between the navigation bar and the keyboard (or the bottom safe area), in window
-    /// coordinates.
-    @State private var listArea = EditingRowVisibility.Span(top: 0, bottom: 0)
+    /// The bottom edge of the list: the top of the keyboard, or of the bottom safe area, in window coordinates.
+    ///
+    /// Only the bottom is state. The top follows the navigation bar, which moves on every frame while the large
+    /// title collapses, and redrawing Home on every frame made scrolling stutter. It goes straight to
+    /// ``EditingRowVisibility`` instead, which isn't observed.
+    @State private var listBottom: CGFloat = 0
     /// The top edge of ⊕, in window coordinates.
     @State private var addButtonTop: CGFloat = .infinity
     
@@ -276,8 +279,8 @@ struct HomeView: View {
                             editingRowVisibility.editingEnded()
                         }
                     }
-                    .onChange(of: clearArea, initial: true) { _, newValue in
-                        editingRowVisibility.clearAreaChanged(to: newValue)
+                    .onChange(of: clearBottom, initial: true) { _, newValue in
+                        editingRowVisibility.clearBottomChanged(to: newValue)
                         revealGeneration += 1
                     }
                     .task(id: revealGeneration) { await revealEditingRow(with: proxy) }
@@ -310,10 +313,10 @@ struct HomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .onGeometryChange(for: EditingRowVisibility.Span.self) { proxy in
-                let frame = proxy.frame(in: .global)
-                return EditingRowVisibility.Span(top: frame.minY, bottom: frame.maxY)
-            } action: { listArea = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
+                editingRowVisibility.clearTopChanged(to: top)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { listBottom = $0 }
             .overlay {
                 if sections.showsEmptyScreen {
                     HomeEmptyStateView()
@@ -357,7 +360,10 @@ struct HomeView: View {
                         y: Tokens.Shadow.addButtonY)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
+            // Only the edges ⊕ uses: the top changes on every frame while the large title collapses.
+            .onGeometryChange(for: EdgeInsets.self) { proxy in
+                EdgeInsets(top: 0, leading: 0, bottom: proxy.safeAreaInsets.bottom, trailing: proxy.safeAreaInsets.trailing)
+            } action: { safeArea = $0 }
             .ignoresSafeArea(.keyboard)
         }
         .toolbar {
@@ -582,18 +588,15 @@ struct HomeView: View {
         }
     }
 
-    /// Where rows can be without anything covering them: `addButtonListGap` above the keyboard, or above ⊕ when no
-    /// keyboard covers it.
-    private var clearArea: EditingRowVisibility.Span {
-        EditingRowVisibility.Span(
-            top: listArea.top,
-            bottom: min(listArea.bottom, addButtonTop) - Tokens.Spacing.addButtonListGap
-        )
+    /// The lowest a row can reach without anything covering it: `addButtonListGap` above the keyboard, or above ⊕
+    /// when no keyboard covers it.
+    private var clearBottom: CGFloat {
+        min(listBottom, addButtonTop) - Tokens.Spacing.addButtonListGap
     }
 
     /// Space kept free at the bottom of the list. Scrolled to its end, the last row stops here too.
     private var bottomClearance: CGFloat {
-        max(0, listArea.bottom - clearArea.bottom)
+        max(0, listBottom - clearBottom)
     }
 
     private func showsEmptyStateArrow(sections: HomeSections) -> Bool {

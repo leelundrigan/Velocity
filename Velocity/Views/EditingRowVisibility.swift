@@ -63,6 +63,16 @@ final class EditingRowVisibility {
         clearArea = newArea
     }
 
+    /// The navigation bar's bottom edge moved, for example while the large title collapses.
+    func clearTopChanged(to top: CGFloat) {
+        clearArea = Span(top: top, bottom: clearArea?.bottom ?? .infinity)
+    }
+
+    /// The keyboard or ⊕ moved.
+    func clearBottomChanged(to bottom: CGFloat) {
+        clearArea = Span(top: clearArea?.top ?? 0, bottom: bottom)
+    }
+
     /// The list scrolled. `List` doesn't measure its rows again while it scrolls, so the row is moved along here. If
     /// that takes the row out of place, the user scrolled it away.
     func scrolled(to offset: CGFloat) {
