@@ -4,7 +4,7 @@ A personal task tracker for iPhone, built with SwiftUI and SwiftData.
 
 # Demo
 
-https://github.com/user-attachments/assets/da010d8d-c29c-4aba-a6af-fda0c3406c3b
+https://github.com/user-attachments/assets/5591cfd9-b371-4119-b524-c1943e83651d
 
 ## License
 
