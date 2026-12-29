@@ -29,7 +29,13 @@ struct HomeView: View {
     
     /// Finished tasks whose rows haven't moved into Finished yet (HOME-10, decision 91). `HomeSections` keeps
     /// them in In progress; emptying the set moves them. Not saved: after a relaunch they're simply in Finished.
-    @State private var waitingIDs: Set<UUID> = []
+    ///
+    /// Kept in an observable object so a row's card can read it directly (see ``RowCard``).
+    @State private var cards = HomeCards()
+    private var waitingIDs: Set<UUID> {
+        get { cards.waitingIDs }
+        nonmutating set { cards.waitingIDs = newValue }
+    }
     /// Bumped to (re)start the wait before waiting rows move (see ``restartWait()``). The `.task(id:)` that runs
     /// the wait restarts whenever this changes, so every finish restarts it for all waiting rows and they move
     /// together.
@@ -93,19 +99,14 @@ struct HomeView: View {
                                 .accessibilityElement(children: .combine)
                             }
                             ForEach(sections.inProgress) { task in
-                                // Each In progress task is its own card (SPEC §9.1): the card is drawn inside
-                                // the row, and the list's own row background is cleared so the gaps between
-                                // cards show the screen background. The list-row modifiers go on the ForEach,
-                                // after .reorderable: on the row inside the closure the list ignores them.
+                                // Each In progress task is its own card (SPEC §9.1). Every row on Home draws its
+                                // card itself (see RowCard). clearListRow goes on the ForEach, after
+                                // .reorderable: on the row inside the closure the list ignores it.
                                 row(for: task)
-                                    .padding(.vertical, Tokens.Spacing.rowPaddingVertical)
-                                    .padding(.horizontal, Tokens.Spacing.cardPaddingHorizontal)
-                                    .background(Color(.cardBackground), in: .rect(cornerRadius: Tokens.Radius.card, style: .continuous))
+                                    .modifier(RowCard(task: task, cards: cards))
                             }
                             .reorderable(collectionID: TaskList.inProgress)
-                            .listRowInsets(EdgeInsets(top: Tokens.Spacing.rowGap / 2, leading: 0, bottom: Tokens.Spacing.rowGap / 2, trailing: 0))
-                            .listRowBackground(Color.clear)
-                            .listRowSeparator(.hidden)
+                            .clearListRow()
                         } header: {
                             // No header behind the full-screen empty state. Otherwise always titled; the totals
                             // are hidden while In progress is empty (SPEC rev. 45).
@@ -137,15 +138,22 @@ struct HomeView: View {
                                             .rotationEffect(.degrees(isFinishedExpanded ? 180 : 0))
                                             .font(.footnote.weight(.semibold))
                                     }
+                                    .rowCard(.single)
                                     .contentShape(.rect)
                                 }
+                                .buttonStyle(.plain)
+                                .clearListRow()
                                 .foregroundStyle(Color.secondary)
                                 .accessibilityValue(isFinishedExpanded ? "Expanded" : "Collapsed")
                             }
 
                             if isFinishedExpanded {
                                 Section {
-                                    ForEach(sections.finished) { task in row(for: task) }
+                                    ForEach(sections.finished) { task in
+                                        row(for: task)
+                                            .modifier(RowCard(task: task, cards: cards))
+                                    }
+                                    .clearListRow()
                                 }
                             }
                         }
@@ -159,7 +167,12 @@ struct HomeView: View {
                                     .listRowBackground(Color.clear)
                                     .listRowSeparator(.hidden)
                             }
-                            ForEach(sections.next) { task in row(for: task) }.reorderable(collectionID: TaskList.next)
+                            ForEach(sections.next) { task in
+                                row(for: task)
+                                    .modifier(RowCard(task: task, cards: cards))
+                            }
+                            .reorderable(collectionID: TaskList.next)
+                            .clearListRow()
                         } header: {
                             if sections.next.isEmpty {
                                 if sections.showsNothingUpNext {
@@ -342,6 +355,13 @@ struct HomeView: View {
                 moveWaitingRows()
             }
         }
+        // Tells the rows which tasks share a card (see HomeCards).
+        .onChange(of: sections.finished.map(\.id), initial: true) { _, ids in
+            cards.setFinished(ids)
+        }
+        .onChange(of: sections.next.map(\.id), initial: true) { _, ids in
+            cards.setNext(ids)
+        }
         .onChange(of: isHoldingWait) {
             restartWait()
         }
@@ -373,7 +393,10 @@ struct HomeView: View {
                         .foregroundStyle(Color.secondary)
                 }
             }
-            .listRowInsets(EdgeInsets(top: topInset, leading: Tokens.Spacing.sectionHeaderInset, bottom: Tokens.Spacing.headerToContent, trailing: Tokens.Spacing.sectionHeaderInset))
+            .padding(EdgeInsets(top: topInset, leading: Tokens.Spacing.sectionHeaderInset, bottom: Tokens.Spacing.headerToContent, trailing: Tokens.Spacing.sectionHeaderInset))
+            // Opaque, so a row gliding to another section passes behind the title instead of mixing with its text.
+            .background(Color(.appBackground))
+            .listRowInsets(EdgeInsets())
         }
     }
     

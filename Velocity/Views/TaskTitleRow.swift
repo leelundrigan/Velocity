@@ -140,6 +140,9 @@ struct TaskTitleRow: View {
             .buttonStyle(.borderless)
             .padding(.vertical, -Tokens.Spacing.tapAreaOverhang)
         }
+        // Starting a task swaps the pill for the circle and moves the title to its new place at once, so only the
+        // card glides. Animated, "Start" showed through the circle and the title slid sideways inside the card.
+        .transaction(value: task.list == .next) { $0.animation = nil }
     }
 
     /// How far the checkbox's tap area reaches past the circle on each side, so the target is at least
