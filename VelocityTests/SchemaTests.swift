@@ -28,6 +28,39 @@ struct SchemaTests {
         #expect(container.schema.entities.count == VelocitySchema.models.count)
     }
 
+    /// Every stored field gets a value that isn't its default, so a field that isn't saved fails.
+    @Test func everyTaskFieldRoundTrips() throws {
+        let id = UUID()
+        let task = TaskItem(sortIndex: 2.5)
+        context.insert(task)
+        task.id = id
+        task.title = "Write report"
+        task.details = "Two pages"
+        task.estimate = .long
+        task.dueDate = TestDates.minutes(60)
+        task.hasDueTime = true
+        task.isFocusMode = true
+        task.isFrozen = true
+        task.createdAt = TestDates.reference
+        task.transition(to: .started, at: TestDates.reference)
+        try context.save()
+
+        // A new context reads from the store, not from the objects still in memory.
+        let fetched = try #require(try ModelContext(container).fetch(FetchDescriptor<TaskItem>()).first)
+
+        #expect(fetched.id == id)
+        #expect(fetched.title == "Write report")
+        #expect(fetched.details == "Two pages")
+        #expect(fetched.estimate == .long)
+        #expect(fetched.dueDate == TestDates.minutes(60))
+        #expect(fetched.hasDueTime)
+        #expect(fetched.isFocusMode)
+        #expect(fetched.isFrozen)
+        #expect(fetched.sortIndex == 2.5)
+        #expect(fetched.createdAt == TestDates.reference)
+        #expect(fetched.state == .started)
+    }
+
     @Test func taskAndAllChildrenRoundTrip() throws {
         let task = TaskItemFactory.make(in: context, title: "Write report")
         ChecklistItemFactory.make(in: context, task: task)
