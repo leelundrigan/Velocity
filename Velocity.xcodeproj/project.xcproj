@@ -37,7 +37,6 @@
     { "kind": "folder", "path": "VelocityTests", "target-membership": [ "VelocityTests" ] },
     { "kind": "folder", "path": "VelocityUITests", "target-membership": [ "VelocityUITests" ] },
     { "path": "README.md" },
-    { "path": "STORIES.md" },
     {
       "kind": "group",
       "name": "Products",
