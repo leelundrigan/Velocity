@@ -19,6 +19,11 @@ struct HomeView: View {
     
     @FocusState private var focusedTaskID: UUID?
     @State private var scrollTargetID: UUID?
+    /// Keeps the row being edited clear of the keyboard and ⊕ (SPEC §9.4).
+    @State private var editingRowVisibility = EditingRowVisibility()
+    /// Bumped to check whether the row being edited needs to scroll into view. The `.task(id:)` that does it starts
+    /// again whenever this changes.
+    @State private var revealGeneration = 0
     @State private var editingTaskID: UUID?
     /// Bumped when a drop into another section is rejected (see the reorder container). The reorderable
     /// sections include it in their identity, so a change makes SwiftUI rebuild them from `@Query`, which puts
@@ -26,6 +31,15 @@ struct HomeView: View {
     @State private var rejectedDropCount = 0
     
     @State private var isFinishedExpanded = false
+
+    /// The window's safe area, without the keyboard. ⊕ and the end of the list are placed from the window's edges
+    /// (SPEC §9.3), so both take it into account.
+    @State private var safeArea = EdgeInsets()
+    /// The part of the window between the navigation bar and the keyboard (or the bottom safe area), in window
+    /// coordinates.
+    @State private var listArea = EditingRowVisibility.Span(top: 0, bottom: 0)
+    /// The top edge of ⊕, in window coordinates.
+    @State private var addButtonTop: CGFloat = .infinity
     
     /// Finished tasks whose rows haven't moved into Finished yet (HOME-10, decision 91). `HomeSections` keeps
     /// them in In progress; emptying the set moves them. Not saved: after a relaunch they're simply in Finished.
@@ -103,7 +117,6 @@ struct HomeView: View {
                                 // card itself (see RowCard). clearListRow goes on the ForEach, after
                                 // .reorderable: on the row inside the closure the list ignores it.
                                 row(for: task)
-                                    .modifier(RowCard(task: task, cards: cards))
                             }
                             .reorderable(collectionID: TaskList.inProgress)
                             .clearListRow()
@@ -151,7 +164,6 @@ struct HomeView: View {
                                 Section {
                                     ForEach(sections.finished) { task in
                                         row(for: task)
-                                            .modifier(RowCard(task: task, cards: cards))
                                     }
                                     .clearListRow()
                                 }
@@ -169,7 +181,6 @@ struct HomeView: View {
                             }
                             ForEach(sections.next) { task in
                                 row(for: task)
-                                    .modifier(RowCard(task: task, cards: cards))
                             }
                             .reorderable(collectionID: TaskList.next)
                             .clearListRow()
@@ -252,20 +263,32 @@ struct HomeView: View {
                         }
                     }
                     .scrollContentBackground(.hidden)
-                    .contentMargins(.bottom, Tokens.Size.addButton + Tokens.Spacing.addButtonInset + Tokens.Spacing.rowGap)
+                    // Safe area padding, not a content margin: `scrollTo` stops at the safe area, but ignores margins.
+                    .safeAreaPadding(.bottom, bottomClearance)
+                    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, offset in
+                        editingRowVisibility.scrolled(to: offset)
+                    }
+                    .onChange(of: editingTaskID) { _, newValue in
+                        if let newValue {
+                            editingRowVisibility.editingStarted(newValue)
+                            revealGeneration += 1
+                        } else {
+                            editingRowVisibility.editingEnded()
+                        }
+                    }
+                    .onChange(of: clearArea, initial: true) { _, newValue in
+                        editingRowVisibility.clearAreaChanged(to: newValue)
+                        revealGeneration += 1
+                    }
+                    .task(id: revealGeneration) { await revealEditingRow(with: proxy) }
                     // Scroll to a new row once it's in the list. @Query adds a new task after scrollTargetID
                     // is set, so scrolling right away finds no row and does nothing. The row must be on screen
-                    // before it can take focus: List only creates visible rows, and the row's TextField sets
-                    // focus in onAppear. The target is cleared after scrolling, so later list changes (such as
-                    // discarding a blank row) don't scroll back to it.
+                    // before it can take focus: List only creates rows near the screen, and the row's TextField
+                    // sets focus in onAppear.
                     .onChange(of: isScrollTargetListed) { _, newValue in
                         guard newValue else { return }
-                        withAnimation(.snappy) {
-                            if let targetID = scrollTargetID {
-                                proxy.scrollTo(targetID, anchor: .bottom)
-                            }
-                        }
                         scrollTargetID = nil
+                        revealGeneration += 1
                     }
                     .task(id: finishGeneration) {
                         guard !waitingIDs.isEmpty else { return }
@@ -287,6 +310,10 @@ struct HomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .onGeometryChange(for: EditingRowVisibility.Span.self) { proxy in
+                let frame = proxy.frame(in: .global)
+                return EditingRowVisibility.Span(top: frame.minY, bottom: frame.maxY)
+            } action: { listArea = $0 }
             .overlay {
                 if sections.showsEmptyScreen {
                     HomeEmptyStateView()
@@ -311,6 +338,7 @@ struct HomeView: View {
                     Label("Add task", systemImage: "plus")
                 }
                 .accessibilityLabel("Add task")
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { addButtonTop = $0 }
                 .overlay(alignment: .topLeading) {
                     if showsEmptyStateArrow(sections: sections) {
                         Image(.emptyStateArrow)
@@ -323,12 +351,13 @@ struct HomeView: View {
                             .transition(.opacity)
                     }
                 }
-                .padding(Tokens.Spacing.addButtonInset)
+                .padding(addButtonPadding)
                 .shadow(color: Color(.action).opacity(Tokens.Shadow.addButtonOpacity),
                         radius: Tokens.Shadow.addButtonRadius,
                         y: Tokens.Shadow.addButtonY)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
             .ignoresSafeArea(.keyboard)
         }
         .toolbar {
@@ -419,6 +448,12 @@ struct HomeView: View {
                 reopenTask(task)
             }
         }
+        .modifier(RowCard(task: task, cards: cards))
+        .modifier(EditingRowTracker(
+            task: task,
+            isEditing: task.id == editingTaskID,
+            visibility: editingRowVisibility
+        ) { revealGeneration += 1 })
     }
     
     private func saveOrDiscard(_ task: TaskItem) {
@@ -519,6 +554,48 @@ struct HomeView: View {
         return tasks.contains { $0.id == scrollTargetID }
     }
     
+    /// Padding that puts ⊕ `addButtonInset` from the window's trailing and bottom edges. It's applied inside the safe
+    /// area, so the safe area is subtracted. The bottom is negative with a home indicator: ⊕ reaches into that safe
+    /// area on purpose. The trailing side never is: a deeper safe area (landscape) moves ⊕ in instead.
+    private var addButtonPadding: EdgeInsets {
+        EdgeInsets(
+            top: 0,
+            leading: 0,
+            bottom: Tokens.Spacing.addButtonInset - safeArea.bottom,
+            trailing: max(0, Tokens.Spacing.addButtonInset - safeArea.trailing)
+        )
+    }
+
+    /// Scrolls the row being edited clear of the keyboard and ⊕, only if it's covered (see ``EditingRowVisibility``).
+    ///
+    /// Waits a moment first, so the list has taken in a new keyboard height: `scrollTo` would stop short otherwise.
+    /// Then checks again, in case the keyboard was still moving.
+    private func revealEditingRow(with proxy: ScrollViewProxy) async {
+        for delay in [30, 350, 350] {
+            do {
+                try await Task.sleep(for: .milliseconds(delay))
+            } catch {
+                return   // cancelled: something changed again, and a new check has started
+            }
+            guard let editingTaskID, let anchor = editingRowVisibility.anchorToReveal else { return }
+            withAnimation(.snappy) { proxy.scrollTo(editingTaskID, anchor: anchor) }
+        }
+    }
+
+    /// Where rows can be without anything covering them: `addButtonListGap` above the keyboard, or above ⊕ when no
+    /// keyboard covers it.
+    private var clearArea: EditingRowVisibility.Span {
+        EditingRowVisibility.Span(
+            top: listArea.top,
+            bottom: min(listArea.bottom, addButtonTop) - Tokens.Spacing.addButtonListGap
+        )
+    }
+
+    /// Space kept free at the bottom of the list. Scrolled to its end, the last row stops here too.
+    private var bottomClearance: CGFloat {
+        max(0, listArea.bottom - clearArea.bottom)
+    }
+
     private func showsEmptyStateArrow(sections: HomeSections) -> Bool {
         sections.showsEmptyScreen && !dynamicTypeSize.isAccessibilitySize
     }

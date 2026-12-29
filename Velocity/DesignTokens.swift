@@ -26,9 +26,12 @@ enum Tokens {
         static let rowPaddingVertical: CGFloat = 12
         static let rowPaddingLeading: CGFloat = 8
         static let metaGap: CGFloat = 10       // between items in a row's meta line
-        /// Inset of the floating ⊕ from the window's trailing and bottom safe-area edges.
+        /// Inset of the floating ⊕ from the window's trailing and bottom edges, not the safe area, as in Reminders
+        /// (SPEC §9.3, decision 104). It reaches slightly into the bottom safe area on purpose.
         /// Used on the button AND in any math that depends on its position (content margins, arrow safeguard).
-        static let addButtonInset: CGFloat = 16
+        static let addButtonInset: CGFloat = 28
+        /// Space between the last row and the top of ⊕ when a list is scrolled to its end.
+        static let addButtonListGap: CGFloat = 12
         /// Start pill inner padding. Height comes from text + padding, so it scales with Dynamic Type (~30 pt at default).
         static let pillHorizontal: CGFloat = 14
         static let pillVertical: CGFloat = 5
@@ -63,7 +66,7 @@ enum Tokens {
         static let checkbox: CGFloat = 26
         static let checklistBox: CGFloat = 20
         static let estimatePip: CGFloat = 6
-        static let addButton: CGFloat = 58
+        static let addButton: CGFloat = 48      // as in Reminders (SPEC §9.3, decision 103)
         static let velocityRing: CGFloat = 64
         static let velocityRingStroke: CGFloat = 7
         static let focusRing: CGFloat = 220
@@ -76,7 +79,7 @@ enum Tokens {
     }
 
     enum Icon {
-        /// Plus glyph on the floating add button (58 pt circle).
+        /// Plus glyph on the floating add button (48 pt circle).
         /// Fixed size on purpose: the ⊕ doesn't scale with Dynamic Type; the Large Content Viewer covers accessibility (HOME-15).
         static let addButtonSize: CGFloat = 22
         static let addButtonWeight: Font.Weight = .semibold

@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-28 (rev. 65)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-29 (rev. 68)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -520,7 +520,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - Possible later alternative, only if testing finds the bounce-back confusing: build Home as a `ScrollView` with one stack per section (real per-section drags, but list behavior such as insets, separators and swipe actions must be rebuilt).
 - **Next:** iteration group headers (§5.3).
 - **Done:** iteration group headers, with points finished and total time per group.
-- **Add button:** floating blue ⊕ bottom-right on Current, Next and Later: a 58 pt circle, inset **16 pt** from the window's trailing and bottom **safe-area** edges (`Tokens.Spacing.addButtonInset`; never the system default `.padding()`). Scrolling lists reserve bottom space for it (button size + inset + 8 pt) so the last row is never hidden behind it.
+- **Add button:** floating blue ⊕ bottom-right on Current, Next and Later: a **48 pt** circle, the same size as in Apple Reminders (`Tokens.Size.addButton`), with a plus about 18 pt across, sitting **28 pt from the right and bottom edges of the window** (the screen edges on iPhone, **not** the safe area; `Tokens.Spacing.addButtonInset`; never the system default `.padding()`), as in Reminders. If the safe area on the trailing side is deeper than 28 pt (e.g. landscape), the button moves in just enough to stay inside it. When scrolled to the end, the last row stops **12 pt above the button** (`Tokens.Spacing.addButtonListGap`), so it's never hidden behind it. That puts the end of the content 88 pt above the window's bottom edge (28 + 48 + 12). Build note: scroll content margins are added to the safe area, so subtract the bottom safe area from the 88.
 
 ### 9.4 Quick add
 - Tapping ⊕ **creates an empty task** and shows it as an inline row with the keyboard up, ready for the title (like Reminders). Mockups: "New task row · empty" and "New task row · typing (multi-line)".
@@ -535,12 +535,19 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
      - **At most one non-blank line** (for example, "milk⏎", or only line breaks): it's an **ordinary paste** at the cursor, and no task is created. **Each run of line breaks becomes a single space**, so words never get glued together: "milk⏎" pasted at "Buy |bread" gives "Buy milk bread". A paste of only line breaks or whitespace inserts nothing, so the title is unchanged. At worst a double space can appear (cursor next to an existing space); that's harmless.
   - **Titles are trimmed on save:** leading and trailing whitespace is removed when the row loses focus. A title that's only whitespace counts as empty, so the row is discarded (see below).
   5. *(Removed: splitting at the cursor. Reminders doesn't do it.)*
-  6. **Focus:** after Return, the new empty row; after a paste, the last task created ("3" in the example). The list scrolls to it.
+  6. **Focus:** after Return, the new empty row; after a paste, the last task created ("3" in the example). The list scrolls to it (see "Keeping the edited row visible" below).
   7. **Placement:** in an unstarted row (Next, or a frozen task in Later), new tasks go **directly below that row**, in the same list.
   8. **In a started or finished row on Home** (In progress or Finished), new tasks can't stay in Current (they're unstarted, and nothing is started automatically, §3.2). They go to the **top of Home's Next section**, right below, so the screen barely moves and no toast is needed:
      - **Return** creates one empty row at the top of Next, with focus; further Returns add rows below it (item 7).
      - **A multi-line paste** (a Current row always has a title, so every non-blank line becomes a task, item 4) adds the tasks at the top of Next, in order; focus goes to the last one (item 6).
      - Why the top: something thought of mid-work is usually near-term, and it matches Unstart (top of Next). If it's lower priority, it's one drag down.
+- **Keeping the edited row visible.** The row being edited is always **fully visible** (title, size dots and blue outline), with its bottom edge at least **12 pt above whatever covers the bottom of the window** (`Tokens.Spacing.addButtonListGap`):
+  - **On-screen keyboard:** above the top of the whole keyboard, including the suggestion bar.
+  - **Hardware keyboard:** above the ⊕, so the row's ⓘ stays tappable.
+  - **When it applies:** after ⊕, Return or a paste; when tapping an existing title to edit it; when the title wraps onto a new line; and when the keyboard or suggestion bar appears, disappears or changes height.
+  - **Scroll only as far as needed.** If the row is already clear, the list doesn't move.
+  - **If the user scrolls away while editing,** the list doesn't pull them back until they type again.
+  - **If the row is taller than the space available** (very large text), keep the line with the cursor visible instead.
 - **Ending inline editing** (checked against Reminders, 2026-12-14). Ending editing keeps a titled task and discards an empty one (see below). It ends when the user:
   - taps the **Done checkmark** in the **navigation bar** (§9.1): a `ToolbarItem(placement: .confirmationAction)` with the `checkmark` symbol, which iOS 26 draws as the prominent blue glass button, as in Reminders. It appears **as soon as editing begins, including on an empty row**, and goes away when editing ends. Standard toolbar sizing and accessibility; VoiceOver label **"Done"**. Same on every list screen.
   - presses **Return on an empty row** (item 3).
@@ -678,7 +685,7 @@ Short copy per list:
 Velocity must work in any window iOS gives it: a regular iPhone in portrait, **iPhone Duo** (Apple's foldable, Oct 2026) folded or unfolded, in either orientation, and in Split View. Design for **window size**, not device.
 
 - **Content column.** All list and screen content sits in one centered column, **max ~640 pt wide**; the app background fills the rest. Rows, the velocity card, section headers and empty states keep their phone proportions instead of stretching edge to edge. Narrower windows use the full width minus the standard 16 pt margins.
-- **⊕ add button** stays in the **bottom-trailing corner of the window** (inside the safe area), not the corner of the content column: that's where the right thumb rests at every size.
+- **⊕ add button** stays in the **bottom-trailing corner of the window** (28 pt from its edges, §9.3), not the corner of the content column: that's where the right thumb rests at every size.
 - **Side menu** stays a slide-over panel in Phase 1 at every width. *(Later: a persistent sidebar on wide windows.)*
 - **Editor sheet and Description page:** their content follows the same max column width.
 - **Focus screen:** ring, controls and the Checklist | Sessions card are centered within the column width. In a **short window** (roughly < 500 pt tall, e.g. iPhone Duo's outer screen or any phone landscape), it switches to **two columns**: title, chip and ring on the left; progress dots, Pause / Finish task and the Checklist | Sessions card on the right. ✕ stays top-right. (Mock: "Focus · short window".)
@@ -903,6 +910,11 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 
 ### Decided (2026-12-28, design review)
 102. **The Focus screen's button says "Finish task", not "Finish"** (§7.2). *Why:* the screen also has a timer, and the tap finishes the task and closes the screen at once (decision 98), so the label should say what is being finished. Other places keep "Finish".
+
+### Decided (2026-12-29, add button)
+103. **The ⊕ add button is 48 pt, down from 58 pt** (§9.3). *Why:* it matches the button in Apple Reminders (measured from a screenshot: 144 px at 3×), which quick add is modeled on, and it covers less of the list. Its color and glow stay the same.
+104. **The ⊕ sits 28 pt from the screen's right and bottom edges, and lists end 12 pt above it** (§9.3). It was 16 pt inside the safe area (about 50 pt from the bottom), with an 8 pt gap. *Why:* it matches Apple Reminders (measured from screenshots) and, being lower, covers less of the list.
+105. **The row being edited always stays fully visible, 12 pt above the keyboard or the ⊕** (§9.4). *Why:* on long lists, a new row's size dots were hidden behind the suggestion bar, and with a hardware keyboard the ⊕ covered its ⓘ. The spec only said the list scrolls to the row, not how far.
 
 ### Decided (2026-12-28, reflow)
 93. **Dropping into a full week:** at the bottom, the task goes to the top of the next week; at the top or in the middle, it takes that spot and the tasks behind it reflow. No message in either case (§8.5).
