@@ -1,3 +1,7 @@
+> **Archive.** Stories are now managed in the Velocity story tracker. This
+> file is kept for its build notes, decisions, test lists and iOS findings.
+> Don't check stories off here or follow its "Up next" order.
+
 # Velocity — Feature Stories (Phase 1)
 
 Broken down from the design canvas and `Design/SPEC.md` (synced with rev. 68, 2026-12-29). Grouped by screen and feature, roughly in build order. Check a story off when it's done. Section references (§) point to `Design/SPEC.md`. Where the spec and the mockups disagree, **the spec wins** (changed 2026-12-28); tell the design chat, so the mockup can be fixed. Use the mockups for the look of anything the spec doesn't describe.
