@@ -13,7 +13,11 @@ struct VelocityApp: App {
     var sharedModelContainer: ModelContainer = {
         let useInMemory = ProcessInfo.processInfo.arguments.contains("-uiTesting")
         do {
-            return try VelocitySchema.makeContainer(inMemory: useInMemory)
+            let container = try VelocitySchema.makeContainer(inMemory: useInMemory)
+            #if DEBUG
+            try UITestSetup.prepare(container)
+            #endif
+            return container
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }

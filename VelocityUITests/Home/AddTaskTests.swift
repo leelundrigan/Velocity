@@ -22,16 +22,15 @@ final class AddTaskTests: HomeUITestCase {
     }
 
     func testAddButtonStaysInPlaceWhileScrolling() {
-        let home = HomeApp()
+        let home = HomeApp(taskCount: 12)
         XCTAssertTrue(home.addButton.waitForExistence(timeout: HomeApp.timeout))
         let corner = home.addButton.frame
-        home.addLongList(12)
 
         // Check that the list really moved, or the button staying put proves nothing.
-        let before = home.title("Task 12").frame.minY
-        home.list.swipeDown()
+        let before = home.title("Task 1").frame.minY
+        home.list.swipeUp()
         XCTAssertTrue(
-            home.wait { !home.title("Task 12").exists || home.title("Task 12").frame.minY > before + 50 },
+            home.wait { !home.title("Task 1").exists || home.title("Task 1").frame.minY < before - 50 },
             "The list should scroll"
         )
         XCTAssertEqual(home.addButton.frame, corner)
@@ -55,8 +54,8 @@ final class AddTaskTests: HomeUITestCase {
     }
 
     func testAddButtonDoesNotCoverLastTask() {
-        let home = HomeApp()
-        home.addLongList(12)
+        let home = HomeApp(taskCount: 12)
+        XCTAssertTrue(home.addButton.waitForExistence(timeout: HomeApp.timeout))
         home.scrollToEnd(lastTitle: "Task 12")
         XCTAssertLessThanOrEqual(
             home.title("Task 12").frame.maxY, home.addButton.frame.minY,
@@ -66,9 +65,7 @@ final class AddTaskTests: HomeUITestCase {
 
     /// Works with the on-screen keyboard and with a hardware one, where ⊕ is what covers the bottom.
     func testEditedRowStaysVisible() {
-        let home = HomeApp()
-        home.addLongList(14)
-        home.scrollToTop()
+        let home = HomeApp(taskCount: 14)
         home.startAdding()
         assertRowIsClear(home, "after ⊕")
 

@@ -28,16 +28,18 @@ final class HomeLayoutTests: HomeUITestCase {
     }
 
     func testScreenTitleCollapsesOnScroll() {
-        let home = HomeApp()
-        home.addLongList(14)
-        home.scrollToTop()
+        let home = HomeApp(taskCount: 14)
+        XCTAssertTrue(home.addButton.waitForExistence(timeout: HomeApp.timeout))
         let bar = home.app.navigationBars.firstMatch
         let large = bar.frame.height
         home.list.swipeUp()
         XCTAssertTrue(home.wait { bar.frame.height < large - 20 }, "The large title should collapse into the bar")
         XCTAssertTrue(bar.staticTexts["Current"].exists, "The small title should still say Current")
         home.scrollToTop()
-        XCTAssertTrue(home.wait { bar.frame.height == large }, "The large title should come back at the top")
+        XCTAssertTrue(
+            home.wait { abs(bar.frame.height - large) < 1 },
+            "The large title should come back at the top: \(bar.frame.height) instead of \(large)"
+        )
     }
 
     func testEmptyScreenShowsWithoutTasks() {

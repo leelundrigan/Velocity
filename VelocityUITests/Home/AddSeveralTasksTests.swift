@@ -29,9 +29,9 @@ final class AddSeveralTasksTests: HomeUITestCase {
     }
 
     func testPastingListCreatesTaskPerLine() {
-        let home = HomeApp()
+        let home = HomeApp(clipboard: "Milk\n\nEggs\n   \nBread\n")
         home.startAdding()
-        home.paste("Milk\n\nEggs\n   \nBread\n")
+        home.paste()
         XCTAssertTrue(
             home.wait { home.fieldText(home.focusedField) == "Bread" },
             "The last pasted task should have the keyboard"
@@ -56,10 +56,9 @@ final class AddSeveralTasksTests: HomeUITestCase {
     }
 
     func testNewTaskOpensAboveKeyboard() throws {
-        let home = HomeApp()
         // From the top of a long list, the new row starts far below the screen.
-        home.addLongList(14)
-        home.scrollToTop()
+        let home = HomeApp(taskCount: 14)
+        XCTAssertTrue(home.addButton.waitForExistence(timeout: HomeApp.timeout))
         home.addButton.tap()
         XCTAssertTrue(home.keyboard.waitForExistence(timeout: HomeApp.timeout))
         // With a hardware keyboard connected, the on-screen one stays below the screen and this would always pass.

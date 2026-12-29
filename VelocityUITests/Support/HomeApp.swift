@@ -5,7 +5,8 @@
 
 import XCTest
 
-/// Drives Home the way a person does: everything is set up by tapping and typing, in an empty in-memory store.
+/// Drives Home the way a person does, in an empty in-memory store. Tests set things up by tapping and typing, except
+/// for long lists and the clipboard, which the app prepares at launch (`UITestSetup`).
 /// Shared by the Home tests, so each test reads as the behavior it checks.
 @MainActor
 struct HomeApp {
@@ -16,12 +17,19 @@ struct HomeApp {
     /// Longer than `Tokens.Motion.finishMoveDelay` (2.5 s) plus the move, for "it moved by itself" checks.
     static let moveTimeout: TimeInterval = 10
 
-    /// Launches with an empty store. `textSize` is a `UIContentSizeCategory` raw value.
-    init(textSize: String? = nil) {
+    /// Launches the app.
+    /// - Parameters:
+    ///   - taskCount: How many tasks Next starts with, named "Task 1", "Task 2"…
+    ///   - clipboard: Text for ``paste(file:line:)``. The app copies it itself: on a real iPhone it can't see what the
+    ///     test runner copies.
+    ///   - textSize: A `UIContentSizeCategory` raw value.
+    init(taskCount: Int = 0, clipboard: String? = nil, textSize: String? = nil) {
         app.launchArguments = ["-uiTesting"]
         if let textSize {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
         }
+        if taskCount > 0 { app.launchEnvironment["UITEST_TASK_COUNT"] = "\(taskCount)" }
+        if let clipboard { app.launchEnvironment["UITEST_CLIPBOARD"] = clipboard }
         app.launch()
     }
 
@@ -81,21 +89,8 @@ struct HomeApp {
         finishEditing(file: file, line: line)
     }
 
-    /// Fills Home with "Task 1", "Task 2"… for tests that need a list longer than the screen. Pasted, because
-    /// typing them takes most of a minute. Leaves the list scrolled to its end.
-    func addLongList(_ count: Int, file: StaticString = #filePath, line: UInt = #line) {
-        startAdding(file: file, line: line)
-        paste((1...count).map { "Task \($0)" }.joined(separator: "\n"), file: file, line: line)
-        XCTAssertTrue(
-            wait { fieldText(focusedField) == "Task \(count)" },
-            "The list wasn't pasted", file: file, line: line
-        )
-        finishEditingAfterPaste(file: file, line: line)
-    }
-
-    /// Pastes into the row being edited, with the field's own Paste menu.
-    func paste(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
-        UIPasteboard.general.string = text
+    /// Pastes the clipboard text from launch into the row being edited, with the field's own Paste menu.
+    func paste(file: StaticString = #filePath, line: UInt = #line) {
         focusedField.press(forDuration: 1.2)
         let paste = app.menuItems["Paste"]
         XCTAssertTrue(paste.waitForExistence(timeout: Self.timeout), "The Paste menu didn't appear", file: file, line: line)
