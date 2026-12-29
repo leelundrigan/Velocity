@@ -1,0 +1,6 @@
+#!/bin/sh
+# Tests what is being pushed in the background. Never blocks the push.
+while read -r _ sha _ _; do
+  case "$sha" in *[!0]*) last=$sha ;; esac # all zeros means a branch is being deleted
+done
+[ -z "$last" ] || /usr/bin/python3 "$(dirname "$0")/ci.py" queue "$last" push </dev/null || true

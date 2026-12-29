@@ -6,6 +6,16 @@ A personal task tracker for iPhone, built with SwiftUI and SwiftData.
 
 https://github.com/user-attachments/assets/2ad5f0a5-ffdd-4207-ac3a-900dc04bfdd9
 
+## Tests
+
+Git hooks can run the full test suite in the background after every commit and push. Turn them on once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+See the latest result with `python3 .githooks/ci.py status`.
+
 ## License
 
 The source code is available to read, run and modify for noncommercial purposes under the [PolyForm Strict License 1.0.0](LICENSE), with an additional permission for private changes. It is **source-available, not open source**:

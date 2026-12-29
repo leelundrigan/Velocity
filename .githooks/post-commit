@@ -1,0 +1,3 @@
+#!/bin/sh
+# Tests the new commit in the background. Never blocks or fails the commit.
+/usr/bin/python3 "$(dirname "$0")/ci.py" queue HEAD commit </dev/null || true
