@@ -43,7 +43,7 @@ A demo is a second version of the app to build, test and keep up to date. A 10-s
 
 ## 5. Short films
 
-One per long film, vertical, cut from the finished footage. **Make them after the end card is settled,** so they're only exported once.
+One per long film, vertical, cut from the finished footage. **Make them after the 1.0 release,** as separate exports for social and ads (product owner, December 28). Instagram, TikTok and YouTube cover parts of the top, bottom and right side with their own buttons, so check each app's current safe area before laying out captions.
 
 **Dana, about 25 seconds**
 
@@ -102,12 +102,12 @@ An App Store preview is a separate job. Apple limits it to 30 seconds and expect
 |---|---|---|
 | **Now** | Check the name. Show both films to 3 to 5 people like Dana and Maya | Free, and everything else depends on them |
 | **Now** | Agree on the brand spec | Stops assets being made twice |
-| **Before the beta** | Three web pages, contact email, end card, short films | Gives the beta somewhere to live |
+| **Before the beta** | Three web pages, contact email, end card | Gives the beta somewhere to live |
 | **Beta** | TestFlight link, first Reddit post, 20 to 30 testers | Real feedback while it can still change the app |
 | **Before release** | App Store page, screenshots, pre-order, nomination to Apple at least three weeks ahead | Needed for release |
-| **After release** | Paid ads, interactive demo, more films | Only if people stay |
+| **After release** | Short films, paid ads, interactive demo, more films | Only if people stay |
 
-**If time runs short, cut in this order:** short films, social posts, pre-order. **Don't cut** the name check, the beta testers, the support and privacy pages or good App Store screenshots.
+**If time runs short, cut in this order:** social posts, pre-order. **Don't cut** the name check, the beta testers, the support and privacy pages or good App Store screenshots.
 
 ## 8. Reddit: r/ProductivityApps
 
@@ -155,6 +155,6 @@ marketing/
       Velocity-Promo-Maya-README.mp4
 ```
 
-- **README video:** GitHub's limit for videos attached on a free plan is 10 MB, and both final films are larger. Use the README copies, about 6 MB each. Edit the README on github.com and drag the file in, so it plays on the page.
-- **Which film:** Dana. She's the lead, and hers shows re-planning most clearly.
+- **README video:** GitHub's limit for videos attached on a free plan is 10 MB, and both final films are larger. Use the README copies, about 7.5 MB each. Edit the README on github.com and drag the file in, so it plays on the page.
+- **Which film:** Maya (changed from Dana on December 28). People on GitHub want to see how the app works, and hers shows more of it: pasting a list, sizing tasks, due dates, Focus mode and a finished week. Dana is still the lead everywhere else.
 - **If the repo is public,** say in the license that the name, logo, films and pictures aren't covered by the code's license.

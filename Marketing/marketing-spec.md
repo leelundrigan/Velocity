@@ -202,8 +202,8 @@ Apple’s featuring nomination is separate from the Design Awards. It accepts ap
 
 | Asset | State | Next step |
 | --- | --- | --- |
-| Promo: Maya, 63 s | Final, December 28, 2026 | New end card once the web address is settled, then a short version |
-| Promo: Dana, 61.5 s (lead film) | Final, December 28, 2026 | Check the applause license (Freesound sound 138114) before it goes public |
+| Promo: Maya, 63 s | Cut 9, approved by Marketing and Design December 28, 2026. Needs a sound check by ear | New end card once the web address is settled. Short version after 1.0 |
+| Promo: Dana, 61.5 s (lead film) | Cut 9, approved by Marketing and Design December 28, 2026. Needs a sound check by ear | Check the applause license (Freesound sound 138114) before it goes public |
 | Power-user cut, 45 s | Reviewed December 28, 2026. Accurate, but doesn’t persuade | Keep as a “how it works” video for the website |
 | App Store preview, [30 s maximum](https://developer.apple.com/support/app-previews/) | Not started | Record on a device once the app runs |
 | App Store page and screenshots | Not started | Draft copy after the name and tagline are confirmed |

@@ -1,1 +1,1 @@
-Short versions go here once the end card is final.
+Short versions go here. They come after the 1.0 release.

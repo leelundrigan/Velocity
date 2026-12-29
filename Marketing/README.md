@@ -14,7 +14,7 @@ Each goal gets its own spec: purpose, goal, what we know, plan, who does what, a
 | 2 | **Positioning:** the right audience, tagline and description | 4 of 5 people in each group say "this is about me" and can explain it back | Nothing. Runs alongside 1 | `Positioning.md` |
 | 3 | **Brand:** one consistent look and voice | Design has made the core assets from the brand spec | 1 | `brand-spec.md` |
 | 4 | **Website:** somewhere to send people | Home, support and privacy pages are live | 1, 2, 3 | Next |
-| 5 | **Short films:** one per long film | Both are exported with the final end card | 1, 4 | Outlined in `launch-plan.md` |
+| 5 | **Short films:** one per long film | Both are exported for each social app after the 1.0 release | 1, 4, release | Outlined in `launch-plan.md` |
 | 6 | **Beta:** learn whether people plan better | 20 to 30 testers have used it for two full weeks | A TestFlight build, 4 | To write |
 | 7 | **App Store page:** turn visitors into users | Page, screenshots and pre-order are approved | 1, 2, 3, 6 | To write |
 | 8 | **Analytics:** decide from evidence | We can answer the five questions below every month | 4, 7 | To write |

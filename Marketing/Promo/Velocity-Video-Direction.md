@@ -1,28 +1,52 @@
 # Velocity films: direction for Video chat
 
-**From:** Marketing · **Version 8** · December 28, 2026 · App behavior checked by Design against SPEC.md rev. 65
-**Replaces:** version 7 and every earlier direction file
-**Working from:** the cut 7 films, Maya A (the date) and Dana
+**From:** Marketing · **Version 9** · December 28, 2026 · App behavior checked by Design against SPEC.md rev. 65
+**Replaces:** version 8 and every earlier direction file
+**Working from:** the cut 8 films, Maya A (the date) and Dana
 **What to change:** section 0 lists everything. The rest of the file is the full reference, already updated.
 
-## 0. What changes in cut 8
+## 0. What changes in cut 9
 
-**Dana is final. Don't change anything in her film.**
+**This cut fixes spacing only, in both films.** There's too much empty space above the captions, and the captions sit almost on top of the phone. Design has reviewed this and agrees. **Story, timing, words, music and sound stay the same.**
 
-**Maya A, the date, is the version we're finishing.** Keep the files for B and C, but don't work on them. Change only these three moments. Everything between them stays the same and simply moves later.
+The cause was Marketing's rule about keeping captions inside the middle 1080×1350. That rule is gone. These films are made for GitHub, and maybe Reddit later. Make one version of each.
 
-1. **Her unanswered typing dots, 0–5.2.** In cut 7 the dots show for about 0.7 seconds, and the cut comes half a second after they're gone. Hold the dots for about **1.3 seconds** (roughly 2.9 to 4.2). After they disappear, stay on the conversation for about **0.9 seconds** before the cut. That silence is what makes viewers wonder what she'll say.
-2. **A time jump in the exam scene, 41–49.5.** Right now she finishes the exam two seconds after tapping Resume, which looks too easy.
-   - After she taps Resume and Sam's message slides away, make a **clear cut in time**, like the one in her sizing scene.
-   - **After the cut:** the clock says 11:26, the timer says 0:45 and is counting down, and the ring is 97% full. Leave a small but visible gap just before the top. A closed ring would mean the session is complete.
-   - **Unchanged:** "Focus 3 of 4," "Short break next," the four dots, "Pause," "Finish task" and the checklist at 3/4.
-   - Hold for a moment, then she ticks "Redo the practice quiz" (4/4) and taps "Finish task."
-   - **When Home appears,** the clock and the caption above the phone both say **11:26 PM.** Nothing else on Home changes.
-3. **"i'm ready," 55–59.** Hold it for half a second longer before the fade.
+**1. Captions and the phone, every captioned scene**
 
-**Music:** let it move with the scenes. It still opens up at "So this is my week," goes silent at Pause and comes back at Resume.
+| At 1080×1920 | Cut 8 | Cut 9 |
+|---|---|---|
+| Top of the frame to the top of the caption | 305 to 385 px | **96 px** |
+| Last caption line to the top of the phone | 10 to 30 px | **64 px** |
+| Top of the phone, one-line caption | About 460 px | **About 220 px** |
+| Top of the phone, two lines, or a time label and one line | About 460 px | **About 290 px** |
 
-**Everything you asked us to check in cut 7 is approved:** Dana's music at 19.1 s, the silence until Resume, the camera moving down to the last to-do, the size of Sam's message, and Sam's Wednesday message showing in Friday's conversation.
+- **How to measure:** the 96 px is from the top of the capital letters. The 64 px is from the baseline of the last line. Tails on letters like "y" and "g" don't count.
+- **A time label counts as a caption,** even on its own, like "Tuesday, 5:50 PM."
+- **If 96 and 64 can't both work, 64 wins.** In Dana's film, "Velocity knows how much I finish in a week" (two lines) becomes "Ella comes first." (one line). The phone stays at the two-line height, and the shorter caption sits 64 px above it.
+- **Captions stay lined up with the frame,** 67 px from the left. Don't line them up with the phone.
+- **Fill the space at the bottom** by showing more of the app, making the phone slightly larger, or both.
+- **Keep at least 60 px on each side of the phone** whenever its whole width is showing. Dana's Tuesday, 5:50 PM scene has about 50 px now, so that phone gets slightly smaller.
+
+**2. When the phone moves and when it stays**
+
+- **Whole phone visible and no caption:** center it vertically. This covers the start of Maya's paste scene (8.7) and her Focus screen after the jump to 11:26 PM (about 48), which sits low now.
+- **A caption fades out, or the same screen continues from the scene before:** the phone stays where it is. This covers Dana typing the board deck (8.5) and Maya's paused timer (43 to 47).
+- **Maya's paused timer:** the top edge of the phone stays in the frame while Sam's message is showing.
+- **Two places need a change of height. Do it inside a camera move that's already there, before the caption appears:**
+  - Dana, about 11 to 12: the pull-back after she types. The phone goes from the one-line height to the two-line height.
+  - Maya, about 49.5: the pull-back to Home. The phone lands at the one-line height for "Wednesday, 11:26 PM."
+
+**3. Close views that are jammed against the top edge**
+
+- **Dana's list, about 15 to 16 and about 25:** the first row is cut off at the top. Leave clear space above it, or start the view on the "Next week" header. At 15 to 16, the four tasks that moved must still be in view. At 25, "Gym: leg day" must be.
+- **Both Focus screens, Dana about 46 to 48 and Maya about 48.5 to 49:** the close button is cut off at the top. Show all of it with clear space above. Keep the whole checklist in view.
+- **Maya's task details, about 21:** the "Due date" row is cut in half while she types the to-do. Start the view between rows.
+
+**4. End cards, both films:** the text starts 93 px from the left. Move everything on the card to **67 px,** to match the captions. The words don't change.
+
+**5. Leave these alone:** the message scenes and "[applause]."
+
+**Check before you send:** moving the phone changes what shows at the bottom. At the end of each film (Dana Thursday 4:35 PM, Maya Friday 3:40 PM), **the ring and the week bar must be in the frame together.** If a spacing rule makes that impossible anywhere, tell Marketing and don't choose for yourself.
 
 ## 1. How we work
 
@@ -48,7 +72,7 @@ She does the work and gets the credit. Velocity shows her what fits.
 - **Notifications drop from the top edge** and slide back up. Robert's is plain and cool. Ben's is warm, with his avatar.
 - **Conversations** are full screen. Typing dots must not overlap the bubble above them.
 - **No voice.** The films must work with the sound off.
-- **Format:** 1080×1920, 30 fps, about 60 seconds (Maya 63, Dana 61.5). Keep captions and key action inside the middle 1080×1350.
+- **Format:** 1080×1920, 30 fps, about 60 seconds (Maya 63, Dana 61.5). Captions start 96 px from the top and 67 px from the left, with 64 px between the last line and the phone (section 0). Social versions come after 1.0 as separate exports, with their own layout.
 
 ## 4. How the app behaves
 
@@ -309,16 +333,21 @@ Due-date reminders, widgets, iPad, Apple Watch, labels, shared lists, a calendar
 
 ## 8. Send back
 
-1. Maya A, with tagline A ("Do great work. Know when you're done.") and kept easy to swap
-2. Dana's final film, exactly as it was in cut 7
-3. Your own check of Maya's totals against the tables above
-4. Stills of the three changed moments: her dots, the silence after them, the Focus screen right after the time cut, the last to-do ticked, Home at 11:26 PM, and "i'm ready"
+**Stills first.** Don't render the full films until Marketing says the stills are approved.
+
+1. A still of every captioned scene in both films
+2. Stills of Maya's centered phones (about 9 and 48) and her paused timer with Sam's message
+3. Stills of all five close views in section 0, part 3
+4. Both end cards
 5. Anything you changed, couldn't do or weren't sure about
+
+**After approval,** for each film: the final at full quality, and a README copy under 8 MB. Use the same file names as before.
 
 ## Changes
 
 | Version | Date | What changed |
 |---|---|---|
+| 9 | Dec 28, 2026 | Spacing in both films: captions, phone position, close views and end cards. No change to story, timing, words or sound. See section 0 |
 | 8 | Dec 28, 2026 | Dana is final. Three timing changes for Maya A. See section 0 |
 | 7 | Dec 28, 2026 | Direction for cut 7. See section 0 |
 | 6 | Dec 28, 2026 | Direction for cut 6. See section 0 |
