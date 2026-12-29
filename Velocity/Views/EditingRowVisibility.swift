@@ -96,6 +96,14 @@ final class EditingRowVisibility {
         return row.bottom > clearArea.bottom || isTooTall(row) ? .bottom : .top
     }
 
+    /// How far to scroll to show the row, or `nil` if it shouldn't move or hasn't been measured. Positive moves it up.
+    var distanceToReveal: CGFloat? {
+        guard let anchor = anchorToReveal, let row, let clearArea else { return nil }
+        return anchor == .bottom ? row.bottom - clearArea.bottom : row.top - clearArea.top
+    }
+
+    var isRowMeasured: Bool { row != nil }
+
     /// Whether the row is fully visible. A row that's too tall to fit is in place when its end is visible: that's
     /// where the cursor is when a title is typed or tapped.
     private func isInPlace(_ row: Span) -> Bool {

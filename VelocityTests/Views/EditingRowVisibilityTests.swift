@@ -36,6 +36,26 @@ struct EditingRowVisibilityTests {
         #expect(visibility.anchorToReveal == anchor)
     }
 
+    @Test(arguments: [
+        (Span(top: 200, bottom: 270), nil),    // clear: don't move
+        (Span(top: 460, bottom: 530), 30),     // 30 pt behind the keyboard: move up
+        (Span(top: 60, bottom: 130), -40),     // 40 pt behind the navigation bar: move down
+        (Span(top: 50, bottom: 600), 100),     // too tall: bring its end into view
+    ] as [(Span, CGFloat?)])
+    func distanceMovesRowExactlyIntoView(row: Span, distance: CGFloat?) {
+        edit(row)
+        #expect(visibility.distanceToReveal == distance)
+    }
+
+    /// Without a measurement there's no distance to give, even though the row should be revealed.
+    @Test
+    func rowThatIsNotOnScreenYetHasNoDistance() {
+        visibility.clearAreaChanged(to: Span(top: 100, bottom: 500))
+        visibility.editingStarted(id)
+        #expect(visibility.anchorToReveal == .bottom)
+        #expect(visibility.distanceToReveal == nil)
+    }
+
     /// A new row far below the screen doesn't exist yet, so it has no frame. Scrolling to it creates it.
     @Test
     func scrollsToRowThatIsNotOnScreenYet() {

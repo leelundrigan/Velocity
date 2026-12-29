@@ -21,6 +21,8 @@ struct HomeView: View {
     @State private var scrollTargetID: UUID?
     /// Keeps the row being edited clear of the keyboard and ⊕ (SPEC §9.4).
     @State private var editingRowVisibility = EditingRowVisibility()
+    /// Scrolls the list for ``editingRowVisibility``.
+    @State private var listScroller = ListScroller()
     /// Bumped to check whether the row being edited needs to scroll into view. The `.task(id:)` that does it starts
     /// again whenever this changes.
     @State private var revealGeneration = 0
@@ -132,6 +134,7 @@ struct HomeView: View {
                                     title: "In progress",
                                     detail: sections.showsNothingInProgress ? nil : Text("^[\(summary.count) task](inflect: true) · \(summary.points) pts")
                                 )
+                                .background(ListScrollerAnchor(scroller: listScroller))
                             }
                         }
                         .id("inProgress-\(rejectedDropCount)")
@@ -279,10 +282,6 @@ struct HomeView: View {
                             editingRowVisibility.editingEnded()
                         }
                     }
-                    .onChange(of: clearBottom, initial: true) { _, newValue in
-                        editingRowVisibility.clearBottomChanged(to: newValue)
-                        revealGeneration += 1
-                    }
                     .task(id: revealGeneration) { await revealEditingRow(with: proxy) }
                     // Scroll to a new row once it's in the list. @Query adds a new task after scrollTargetID
                     // is set, so scrolling right away finds no row and does nothing. The row must be on screen
@@ -316,7 +315,10 @@ struct HomeView: View {
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
                 editingRowVisibility.clearTopChanged(to: top)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { listBottom = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
+                listBottom = bottom
+                clearBottomChanged()
+            }
             .overlay {
                 if sections.showsEmptyScreen {
                     HomeEmptyStateView()
@@ -341,7 +343,10 @@ struct HomeView: View {
                     Label("Add task", systemImage: "plus")
                 }
                 .accessibilityLabel("Add task")
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { addButtonTop = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
+                    addButtonTop = top
+                    clearBottomChanged()
+                }
                 .overlay(alignment: .topLeading) {
                     if showsEmptyStateArrow(sections: sections) {
                         Image(.emptyStateArrow)
@@ -573,18 +578,41 @@ struct HomeView: View {
     }
 
     /// Scrolls the row being edited clear of the keyboard and ⊕, only if it's covered (see ``EditingRowVisibility``).
-    ///
-    /// Waits a moment first, so the list has taken in a new keyboard height: `scrollTo` would stop short otherwise.
-    /// Then checks again, in case the keyboard was still moving.
     private func revealEditingRow(with proxy: ScrollViewProxy) async {
-        for delay in [30, 350, 350] {
-            do {
-                try await Task.sleep(for: .milliseconds(delay))
-            } catch {
-                return   // cancelled: something changed again, and a new check has started
+        guard let editingTaskID else { return }
+        do {
+            // One frame, so the list has taken in a new keyboard height. A new row gets a few more: it isn't measured
+            // until the list has laid it out.
+            try await Task.sleep(for: .milliseconds(16))
+            for _ in 0..<8 where !editingRowVisibility.isRowMeasured {
+                try await Task.sleep(for: .milliseconds(16))
             }
-            guard let editingTaskID, let anchor = editingRowVisibility.anchorToReveal else { return }
-            withAnimation(.snappy) { proxy.scrollTo(editingTaskID, anchor: anchor) }
+
+            // The last row: the list animates its own end while a row is added there, which ListScroller can't follow.
+            // A row that still isn't measured is far off screen, and only `scrollTo` can reach it.
+            let isLastRow = tasks.last(where: { $0.list == .next })?.id == editingTaskID
+            guard listScroller.canScroll, editingRowVisibility.isRowMeasured, !isLastRow else {
+                return try await scrollToEditingRow(editingTaskID, with: proxy)
+            }
+
+            guard let distance = editingRowVisibility.distanceToReveal else { return }
+            listScroller.scroll(by: distance)
+
+            // Never leave the row covered: check once more after the movement.
+            try await Task.sleep(for: .milliseconds(600))
+            if let remaining = editingRowVisibility.distanceToReveal { listScroller.scroll(by: remaining) }
+        } catch {
+            return   // cancelled: something changed again, and a new check has started
+        }
+    }
+
+    /// Scrolls with SwiftUI's `scrollTo`, for the rows ``ListScroller`` can't reach. Checks again twice, in case the
+    /// keyboard was still moving: `scrollTo` would stop short.
+    private func scrollToEditingRow(_ id: UUID, with proxy: ScrollViewProxy) async throws {
+        for delay in [0, 350, 350] {
+            try await Task.sleep(for: .milliseconds(delay))
+            guard let anchor = editingRowVisibility.anchorToReveal else { return }
+            withAnimation(.snappy) { proxy.scrollTo(id, anchor: anchor) }
         }
     }
 
@@ -592,6 +620,14 @@ struct HomeView: View {
     /// when no keyboard covers it.
     private var clearBottom: CGFloat {
         min(listBottom, addButtonTop) - Tokens.Spacing.addButtonListGap
+    }
+
+    /// Called straight from the measurements, not from `onChange(of: clearBottom)`: at launch the positions change
+    /// several times in one frame, and SwiftUI drops the last `onChange`. That left a wrong value until the keyboard
+    /// opened, and Home started a scroll it didn't need.
+    private func clearBottomChanged() {
+        editingRowVisibility.clearBottomChanged(to: clearBottom)
+        revealGeneration += 1
     }
 
     /// Space kept free at the bottom of the list. Scrolled to its end, the last row stops here too.
