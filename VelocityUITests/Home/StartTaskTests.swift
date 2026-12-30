@@ -45,9 +45,7 @@ final class StartTaskTests: HomeUITestCase {
         home.add("One", "Two", "Three")
         home.tap("Start", on: "One")
         XCTAssertTrue(home.inProgressHeader.exists)
-        // Only the start: the app says "1 pts" today, and a test shouldn't lock that in.
-        let oneTask = home.app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1 task · 1 pt'")).firstMatch
-        XCTAssertTrue(oneTask.waitForExistence(timeout: HomeApp.timeout))
+        XCTAssertTrue(home.app.staticTexts["1 task · 1 pt"].waitForExistence(timeout: HomeApp.timeout))
         home.tap("Start", on: "Two")
         XCTAssertTrue(home.app.staticTexts["2 tasks · 2 pts"].waitForExistence(timeout: HomeApp.timeout))
     }

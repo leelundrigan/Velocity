@@ -5,8 +5,30 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "^[%1$lld task](inflect: true) · %2$lld pts"
+            "state" : "translated",
+            "value" : "^[%1$lld task](inflect: true) · %#@arg2@"
+          },
+          "substitutions" : {
+            "arg2" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pt"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg pts"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
