@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-29 (rev. 69)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-30 (rev. 71)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -366,11 +366,11 @@ Rules:
   - **Delay:** `Tokens.Motion.finishMoveDelay`, **2.5 seconds for now**, chosen after trying 1.5, 2.5 and 3 on a device; to be confirmed in user testing.
   - **Changing your mind:** tapping the check again during the wait un-finishes the task in place. The row never moves.
   - **Finishing another task restarts the wait** for all waiting rows, so they move together and nothing shifts under the user's finger.
-  - **Held while the user is scrolling the list or editing a row** (§9.1). The full wait starts again when they stop.
-  - **Not held (accepted):** dragging a row, a finger resting on the list, or an open menu. `List` doesn't report these (tested on iOS 27.2), and they're rare within the wait. A waiting row may move while they happen, so:
-    - a drop is placed relative to the **neighbouring tasks**, never a row index captured earlier;
+  - **Held while the user is scrolling the list, editing a row** (§9.1) **or dragging another task**, so nothing moves away in the middle of a drag. The full wait starts again when they stop.
+  - **Not held (accepted):** a finger resting on the list, or an open menu. `List` doesn't report these (tested on iOS 27.2), and they're rare within the wait. A waiting row may move while they happen, so:
+    - a drop is always placed relative to the **neighbouring tasks**, never a row index captured earlier;
     - a menu's action always applies to the task it was opened on.
-  - **Known issue (accepted for now): dragging the waiting row itself.** If the user drags a just-finished row and holds it past the wait, the row below disappears until the drop, then comes back. No data is lost, and the drop is rejected because finished tasks have no user-set order. iOS 27.2 can't turn off dragging for a single row. Reordering is **not** turned off for the whole list during the wait: that would block dragging *other* rows right after a finish, which is far more likely, and with VoiceOver or Switch Control on it would stay off until the user leaves the screen.
+  - **A waiting row can't be dragged.** Un-finishing it makes it draggable again right away, and the other In progress tasks can still be dragged, including past it.
   - **The move:** the row glides down into Finished (`startGlide`) and neighbours close the gap. It lands at the top of the group if it's open; if closed, the row fades into the group's header. The counts in both section headers change when the row moves, never before, wherever the task was finished from: a header always counts the rows shown under it. **If there's no Finished group yet** (the first finish of the week), the **Finished header opens first** (~0.25 s, `Tokens.Motion.quick`), right after the wait and without a count; then **the row fades out where it is (~0.1 s) while the header moves up over it to close the gap**, and the counts change. The row's text never shows through the header, or below it (decision 100). If several tasks are waiting, they all fade at the same time. If the finished task was the only one in progress, the "Nothing in progress" card fades in where the row was. The view never scrolls. Reduce Motion: fade; on the first finish the header still opens first, and the rows below may still slide up to close the gap.
   - **Moves at once, without waiting,** when the user leaves the screen, backgrounds the app, or opens the Finished group. (Opening or closing the Focus screen or the editor doesn't count as leaving Home.)
   - **Finished from the Focus screen or the editor:** Home shows the result already in place; the check and the ring don't animate (§7.1, §9.5).
@@ -424,7 +424,7 @@ Rules:
   - **Home:** a task pushed past Next week stays on Home until the next refresh (§9.1).
   - **No message or toast** about tasks that moved automatically; the motion shows it. Toasts for the user's own action (§3.4) are unchanged.
   - **Reduce Motion:** rows, headers and strips cross-fade to their new places.
-  - **VoiceOver:** one announcement, **only when a task changed weeks**: "Moved to this week. 9 points planned. 1 task moved to next week." Nothing extra appears on screen.
+  - **VoiceOver:** one announcement, **only when a task changed weeks**: "Moved to this week. 9 points planned. 1 task moved to next week." (After a Move action, it's part of that action's announcement; §10.) Nothing extra appears on screen.
 - **Velocity ring:** the stroke animates to its new length when points change (finish, un-finish, estimate change), ~0.5 s ease-out, the tip cap and shadow riding along; it can wind back below 100% (un-finish). The number in the middle and the "points to go" line switch straight to the new value; they don't count through the values in between. The one-time celebration at 100% is in §8.7.
 - Respects **Reduce Motion**: cross-fades replace movement (the velocity ring jumps to its new length with a short fade; the week strip cross-fades to its new layout instead of sliding), and the breathing dot becomes static.
 
@@ -515,9 +515,10 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
     - **Move Back to Next** is Unstart, a quicker route than the editor's Status control: symbol `arrow.uturn.backward`; the task goes to the **top** of Next (decision 2) with the usual glide (reverse of Start, §8.5); undo toast **"Moved to Next · Undo"**, which retracts the history entry (decision 75). Also offered as a VoiceOver custom action on the row. Not added to swipes. Plain wording rather than "Unstart" (§1 principles).
   - The inline quick-add row has no swipe or menu while it's being edited.
   - Every move and delete shows the undo toast (§3.4).
-- **Drag & drop** reordering in Next, Later and Current's "In progress". **Only within a list:** rows can't be dragged between In progress and Next (either way), and Finished rows can't be dragged. **Within Next, rows can be dragged from one week to another** (on Home too, where the weeks are separate sections); where the task ends up is in §8.5, Reflow. Start and Unstart are the only ways to move between them, as in Pivotal Tracker.
-  - **Known limitation (iOS 27, device-tested 2026-12-17):** `List` reordering can't confine a drag to its section, so while dragging an In progress row the drop gap can also open between Next rows (and the reverse). Such a drop is **rejected**: both sections redraw and the row returns to its original place almost at once; nothing is saved. A **`.warning` haptic** (`.sensoryFeedback(.warning, …)`) plays on the rejected drop, so the bounce-back reads as "not allowed" (a soft impact was too subtle to notice on device).
-  - Possible later alternative, only if testing finds the bounce-back confusing: build Home as a `ScrollView` with one stack per section (real per-section drags, but list behavior such as insets, separators and swipe actions must be rebuilt).
+- **Drag & drop** reordering in Next, Later and Current's "In progress". **Only within a list:** rows can't be dragged between In progress and Next (either way), and Finished rows can't be dragged. **Within Next, rows can be dragged from one week to another** (on Home too, where the weeks look like separate sections); where the task ends up is in §8.5, Reflow. Start and Unstart are the only ways to move between them, as in Pivotal Tracker.
+  - **A drag that isn't allowed** (In progress to or from either week, or into Finished): **no gap opens** over the other section, and on release the row **glides back to its place**. Nothing is saved, and there's no haptic or message (decision 77).
+  - **Without dragging:** the same moves are available as accessibility actions (§10).
+  - **Build note (Home's weeks):** in a trial list, dragging between weeks worked both ways only when both weeks were one `List` section, with the week titles as fixed rows that can't be dragged. They must still **look** like separate sections as in the mockups, and VoiceOver must read the week titles as headings. Full weeks (decision 93) are not tested yet.
 - **Next:** iteration group headers (§5.3).
 - **Done:** iteration group headers, with points finished and total time per group.
 - **Add button:** floating blue ⊕ bottom-right on Current, Next and Later: a **48 pt** circle, the same size as in Apple Reminders (`Tokens.Size.addButton`), with a plus about 18 pt across, sitting **28 pt from the right and bottom edges of the window** (the screen edges on iPhone, **not** the safe area; `Tokens.Spacing.addButtonInset`; never the system default `.padding()`), as in Reminders. If the safe area on the trailing side is deeper than 28 pt (e.g. landscape), the button moves in just enough to stay inside it. When scrolled to the end, the last row stops **12 pt above the button** (`Tokens.Spacing.addButtonListGap`), so it's never hidden behind it. That puts the end of the content 88 pt above the window's bottom edge (28 + 48 + 12). Build note: scroll content margins are added to the safe area, so subtract the bottom safe area from the 88.
@@ -703,6 +704,13 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 
 ## 10. Accessibility
 - **VoiceOver:** every row reads title, state, estimate, due date (including "due soon" / "overdue") and elapsed time. The row's swipe and context-menu actions are also exposed as **custom actions** (Edit, Focus, Move to Later / Next, Delete, per §9.3). Start, Finish and Reopen are reachable as the row's leading button. The timer ring announces time remaining and phase.
+- **Moving a task without dragging** (decision 106): rows in In progress, Next and Later also have the custom actions **"Move Up"**, **"Move Down"** and **"Move to Top"**, in that order, before the other actions. They work with VoiceOver, Switch Control, Voice Control and Full Keyboard Access. Same limits as dragging (§9.3).
+  - **Move Up / Move Down** move the task one place in the list's order, past one neighbour. In Next this can take it into the week before or after; weeks then reflow as for a drop (§8.5).
+  - **Move to Top** goes to the top of In progress, Later, or the whole Next list (which is the top of this week).
+  - **Leave out an action that would do nothing:** no Move Up or Move to Top on the first row, no Move Down on the last row **shown on that screen** (on Home, that's before "See all"). A list with one task has none of them.
+  - **Finished rows,** and finished rows waiting to move, never have them.
+  - **Focus stays on the moved task,** so the action can be repeated. If the task lands off screen, the list scrolls just enough to show it.
+  - **One announcement after each move,** saying where the task landed: "Moved above Clean the kitchen", "Moved below Clean the kitchen", "Moved to top", or "Moved to bottom" when it's now last. If it changed weeks, that comes next: "Moved above Clean the kitchen, to this week. 9 points planned. 1 task moved to next week." If only other tasks changed weeks: "Moved above Clean the kitchen. 1 task moved to next week."
 - **Velocity ring:** one element, read as "7 of 14 points finished" / "17 of 14 points finished, 3 over, 121 percent of velocity".
 - **Week strip:** hidden from VoiceOver; the **group header's label summarizes it**: "Up next this week, 9 points planned, 6 finished, 3 in progress, 1 overdue, 3 due soon" *(order proposed)* (omit the counts that are zero: "Next week, 13 points planned, room for 1 more").
 - **Dynamic Type** up to accessibility sizes; rows wrap rather than truncate at large sizes.
@@ -865,7 +873,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 76. **"Move Back to Next" in the long-press menu of In progress rows** (Unstart): a faster route than opening the editor; top of Next, undo toast "Moved to Next · Undo"; VoiceOver custom action. Swipes unchanged; Finished rows unchanged.
 
 ### Decided (2026-12-17, cross-section drop)
-77. **A drop into the other Home section is rejected with a bounce-back and a `.warning` haptic** (iOS 27 `List` can't keep the drag gap inside one section). Accepted as shipped; a ScrollView-per-section rebuild is deferred unless testing shows confusion.
+77. **A drag into another Home section opens no gap, and the row glides back when released, with no haptic** (§9.3). *(Revised 2026-12-30. Before, the gap could open in the other section, so the drop was rejected with a bounce-back and a `.warning` haptic.)* *Why:* with no gap, nothing suggests the drop will work, so gliding back is enough. Dragging between the two weeks is still allowed.
 
 ### Decided (2026-12-17, new-task row)
 78. **The new-task editing row shows the estimate pips (default Quick) from the start**, like any other row.
@@ -895,7 +903,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 90. **Estimate menu items are text with points ("Quick · 1 pt") plus a dots image.** *Why:* tested on iOS 27.2 (ROW-02 spike): iOS hides menu images at large accessibility sizes and VoiceOver ignores a custom label on an item, so the points must be in the text. Dots may drop at large sizes. Rejected: dots with names only (no points at large sizes or in VoiceOver); text only (loses the visual link to the row's pips).
 
 ### Decided (2026-12-23, finishing)
-91. **Finished rows move to Finished by themselves after a short delay** (2.5 s for now). Replaces "stay in place until the user leaves the screen". *Why:* the user sees where the task went, In progress only shows active work, it matches Start's glide, and people know it from Reminders. The delay restarts with each finish and holds during scrolling and editing, so rows rarely move under the user's finger. *(Revised 2026-12-24: dragging, resting touches and open menus don't hold it, because `List` doesn't report them.)* Rejected: waiting until the user leaves (the later move is unexplained); moving immediately (no time to correct a mis-tap); a toast after every finish (tiring).
+91. **Finished rows move to Finished by themselves after a short delay** (2.5 s for now). Replaces "stay in place until the user leaves the screen". *Why:* the user sees where the task went, In progress only shows active work, it matches Start's glide, and people know it from Reminders. The delay restarts with each finish and holds during scrolling and editing, so rows rarely move under the user's finger. *(Revised 2026-12-24: resting touches and open menus don't hold it, because `List` doesn't report them. Revised 2026-12-30: dragging another task does hold it, and a waiting row can't be dragged.)* Rejected: waiting until the user leaves (the later move is unexplained); moving immediately (no time to correct a mis-tap); a toast after every finish (tiring).
 
 ### Decided (2026-12-25, to-dos)
 92. **Checking a to-do gives a light haptic with no sound**, both ways (check and uncheck), in the editor and on the Focus screen. *Why:* the finish sound stays the reward for a whole task, focus sessions stay quiet, and the tap still gets a response. Rejected: the same sound as finishing (several pops before the real finish would weaken it).
@@ -915,6 +923,9 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 103. **The ⊕ add button is 48 pt, down from 58 pt** (§9.3). *Why:* it matches the button in Apple Reminders (measured from a screenshot: 144 px at 3×), which quick add is modeled on, and it covers less of the list. Its color and glow stay the same.
 104. **The ⊕ sits 28 pt from the screen's right and bottom edges, and lists end 12 pt above it** (§9.3). It was 16 pt inside the safe area (about 50 pt from the bottom), with an 8 pt gap. *Why:* it matches Apple Reminders (measured from screenshots) and, being lower, covers less of the list.
 105. **The row being edited always stays fully visible, 12 pt above the keyboard or the ⊕** (§9.4). *Why:* on long lists, a new row's size dots were hidden behind the suggestion bar, and with a hardware keyboard the ⊕ covered its ⓘ. The spec only said the list scrolls to the row, not how far.
+
+### Decided (2026-12-30, moving without dragging)
+106. **Rows have "Move Up", "Move Down" and "Move to Top" accessibility actions** (§10). *Why:* ordering tasks is the core of the app and must not depend on dragging. Each move says where the task landed, because without that VoiceOver users have to search the list to find it. *Rejected:* "Move to Bottom" (unclear on Home, which shows only part of Next, and "Move to Later" already covers putting a task off; revisit if testers ask).
 
 ### Decided (2026-12-28, reflow)
 93. **Dropping into a full week:** at the bottom, the task goes to the top of the next week; at the top or in the middle, it takes that spot and the tasks behind it reflow. No message in either case (§8.5).
@@ -938,7 +949,6 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 - **Reflow (decisions 93–97), watch in testing:** do people notice when an overdue or due-soon task is pushed to a later week, especially once it's past Next week and only reachable through "See all"? When sizing tasks quickly, does the next row jump away from the finger as a week boundary moves?
 - **To-do feedback (decision 92):** revisit once to-dos are in the app. If the haptic alone feels flat, try a much softer, shorter tick, clearly quieter than the finish sound.
 - **Finish delay (decision 91):** 2.5 s for now. On a device, 1.5 s felt too quick; 2.5 and 3 both worked. Confirm in everyday use and user testing: go up to 3 if rows leave before a mis-tap can be corrected. If the move itself feels abrupt, slow the glide before adding delay.
-- **Dragging a just-finished row (decision 91, known issue in §8.5):** watch whether anyone does this in testing. If so, turn off reordering during the timed wait. Re-check per-row drag control in new iOS versions.
 - **Finished row moving while a menu is open (decision 91):** check on a device. It's fine if the menu stays open and acts on the right task. If the menu closes, jumps or flickers, look for a way to hold the move until it closes.
 - **Where started and reopened tasks land (decision 89):** watch in user testing whether people drag a task up right after starting or reopening it. If most do, switch both to the top of In progress.
 - **Which settings ship in Phase 1** (§9.8; mocked, with later ideas tagged).
@@ -949,7 +959,6 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 - **Elapsed time (decision 80):** check in testing whether people understand it as time since starting, and whether they un-start tasks.
 - **Estimate menu discoverability:** do people find it by tapping the pips?
 - **Home when only Finished has tasks** (proposed in §9.9): "Nothing in progress." line, Finished expanded, "Nothing up next." Confirm, or decide whether this should become a celebratory "all done" state (see Home empty-state choices).
-- **Cross-section drag bounce-back (decision 77):** check in testing whether the gap opening in the other section, then the row returning, confuses people.
 - **Start without scrolling (decision 74):** gather feedback in testing on whether tasks leaving the screen on Start is disorienting.
 - **Closing the Focus screen** (proposed): the session keeps running (live in the row capsule; tap to return), with an explicit **End session** on the screen. Confirm, then update the Focus mockup.
 - **Phase auto-advance** (proposed): breaks start automatically after a focus block; the next focus block waits for the user. Confirm.
