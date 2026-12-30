@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-30 (rev. 77)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-30 (rev. 78)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -661,8 +661,8 @@ Each section answers one question about planning (decision 114). No streaks, sco
 ### 9.7 Focus screen
 See §7.2.
 
-### 9.8 Settings (1.0)
-**These settings ship in 1.0** (decision 113). Build the behavior first with its default value, kept in one place (as `PomodoroSettings` does, §11), where the setting can take it over. If one turns out not to be straightforward, ask before moving it out.
+### 9.8 Settings
+**Which settings ship in 1.0 is not decided yet** (decision 113). The product owner will review them one by one. Until then, the list below is a proposal: don't build a setting from it. The two Focus timer switches are decided (decision 112). Build the behavior first with its default value, kept in one place (as `PomodoroSettings` does, §11), where the setting can take it over. If one turns out not to be straightforward, ask before moving it out.
 
 - **Switches are blue** (`action`), not the iOS default green, because green means finished (§8.2).
 - Appearance: System / Light / Dark
@@ -962,7 +962,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 110. **No summed task time per week**, in Done or in Stats (§9.3, §9.6). *Why:* several tasks run at once and nights count, so a week could show more hours than it has. A single task's own time stays.
 111. **Later, Done, the undo message, swipe actions, long-press menu, task history and the two empty-list pictures are approved** (mockups, last section of the PDF). iOS draws the swipe buttons and the menu, so its shape and size win.
 112. **Breaks start automatically, focus waits for a tap, and Settings has a switch for each** (§7.4). *Why:* other timers disagree on this and most offer a choice; people who dislike automatic changes mostly dislike work starting without them. Even when fully automatic, the timer waits after a long break. *Rejected:* one switch for both (the two moments bother different people).
-113. **Settings in 1.0:** appearance, sounds, show elapsed time, Focus Sessions (timer and alerts), the week (read only) and the version (§9.8). **"Show time spent" is now "Show elapsed time"**, because it includes nights and breaks.
+113. **PENDING: which settings ship in 1.0** (§9.8). Reopened 2026-12-30 for a proper review, with a decision on each. *Proposed:* appearance, sounds, show elapsed time, Focus alerts, the week (read only) and the version; focus lengths and velocity reset later. The name "Show elapsed time" (was "Show time spent", changed because it includes nights and breaks) is part of that review.
 114. **Stats has three sections: your weeks, how long tasks take, focus time** (§9.6). *Why:* each helps with planning. The ranking of tasks by time spent was dropped: elapsed time isn't hours of work, and a ranking gives nothing to act on.
 115. **A task row is one VoiceOver element; double-tap does the row's main action** (§10). *Why:* people hear each task and each action once, and it works the way Apple Reminders does. A mistaken finish is easy to undo: double-tap again, and nothing moves on a timer with VoiceOver on. *Rejected:* a separate button for Finish or Start (twice the swipes, and actions offered twice).
 116. **When two devices each have a running focus session, the one started last keeps running, and completed blocks in the older one still count** (§7.1). If both devices changed the same block, the last change to sync wins. *Why:* each device can work it out from the start times alone, so both reach the same answer, and nobody loses focus time they really did. *Accepted:* if both sessions really overlapped, both count; and a block ended on one device but finished on an offline one may be saved as ended. Both are rare. *Rejected:* letting "completed" always win (needs an extra saved record, for very little).
