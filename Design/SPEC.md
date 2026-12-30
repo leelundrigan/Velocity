@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-29 (rev. 68)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-29 (rev. 69)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -371,7 +371,7 @@ Rules:
     - a drop is placed relative to the **neighbouring tasks**, never a row index captured earlier;
     - a menu's action always applies to the task it was opened on.
   - **Known issue (accepted for now): dragging the waiting row itself.** If the user drags a just-finished row and holds it past the wait, the row below disappears until the drop, then comes back. No data is lost, and the drop is rejected because finished tasks have no user-set order. iOS 27.2 can't turn off dragging for a single row. Reordering is **not** turned off for the whole list during the wait: that would block dragging *other* rows right after a finish, which is far more likely, and with VoiceOver or Switch Control on it would stay off until the user leaves the screen.
-  - **The move:** the row glides down into Finished (`startGlide`) and neighbours close the gap. It lands at the top of the group if it's open; if closed, the row fades into the group's header. The counts in both section headers change when the row moves, never before, wherever the task was finished from: a header always counts the rows shown under it. **If there's no Finished group yet** (the first finish of the week), the **Finished header opens first** (~0.25 s, `Tokens.Motion.quick`), right after the wait and without a count; then **the row glides down behind the header while the header stays still**, fading as it goes, and the counts change; then the gap closes. The row's text never shows through the header (decision 100). The view never scrolls. Reduce Motion: fade.
+  - **The move:** the row glides down into Finished (`startGlide`) and neighbours close the gap. It lands at the top of the group if it's open; if closed, the row fades into the group's header. The counts in both section headers change when the row moves, never before, wherever the task was finished from: a header always counts the rows shown under it. **If there's no Finished group yet** (the first finish of the week), the **Finished header opens first** (~0.25 s, `Tokens.Motion.quick`), right after the wait and without a count; then **the row fades out where it is (~0.1 s) while the header moves up over it to close the gap**, and the counts change. The row's text never shows through the header, or below it (decision 100). If several tasks are waiting, they all fade at the same time. If the finished task was the only one in progress, the "Nothing in progress" card fades in where the row was. The view never scrolls. Reduce Motion: fade; on the first finish the header still opens first, and the rows below may still slide up to close the gap.
   - **Moves at once, without waiting,** when the user leaves the screen, backgrounds the app, or opens the Finished group. (Opening or closing the Focus screen or the editor doesn't count as leaving Home.)
   - **Finished from the Focus screen or the editor:** Home shows the result already in place; the check and the ring don't animate (§7.1, §9.5).
   - **With VoiceOver or Switch Control on,** there's no timed move: rows wait until the user leaves the screen or opens the Finished group, so nothing moves while they navigate.
@@ -905,7 +905,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 
 ### Decided (2026-12-28, week strip)
 99. **This week's strip shows the whole week:** finished (green), in progress (teal), up next, spare (§5.3 item 6). *Why:* with 9 points up next and a velocity of 18, nothing on Home showed how the week adds up. *(Extends decision 71.)* Teal because green then means only "finished", and it reads as a step: tap the blue Start button, the segment turns teal, finish and it turns green. *Rejected:* a "full" label or a "planned" line in the velocity card (confusing); a second color in the ring; dim green (reads as reversed, and flips between light and dark mode), pale green (brighter than finished in dark mode) and a green outline (too thin to read); a wider gap between the parts.
-100. **On the first finish of the week, the Finished header opens before the row moves** (§8.5). *Why:* when both happened at once, the task seemed to turn into the header.
+100. **On the first finish of the week, the Finished header opens before the row moves** (§8.5). *Why:* when both happened at once, the task seemed to turn into the header. *(Updated 2026-12-29: the row fades in place while the header moves up over it, instead of gliding down behind a still header. It uses only what `List` offers, takes ~0.6 s in all, and still shows where the task went.)*
 101. **The ring keeps its shadow at exactly 100%** (§5.4, unchanged). *Why:* the ring should behave the same way from 100% on; an exception for one value would be inconsistent and harder to build.
 
 ### Decided (2026-12-28, design review)
