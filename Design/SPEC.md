@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-30 (rev. 78)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-30 (rev. 79)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -376,7 +376,7 @@ Rules:
 - **Quick and subtle:** 0.2–0.35 s springs; nothing loops except running indicators.
 - **Finish:** the checkbox pops in green, the checkmark draws in, a success haptic plays and the title dims. The state change is saved and the velocity ring updates **immediately**; only the row's move waits. **After a short delay the row moves into Finished by itself**, as in Reminders (decision 91):
   - **Delay:** `Tokens.Motion.finishMoveDelay`, **2.5 seconds for now**, chosen after trying 1.5, 2.5 and 3 on a device; to be confirmed in user testing.
-  - **Changing your mind:** tapping the check again during the wait un-finishes the task in place. The row never moves.
+  - **Changing your mind:** tapping the check again during the wait un-finishes the task in place. The row never moves. **It also restarts the full wait for the other waiting rows** (decision 117), so the list doesn't move right after a tap.
   - **Finishing another task restarts the wait** for all waiting rows, so they move together and nothing shifts under the user's finger.
   - **Held while the user is scrolling the list, editing a row** (§9.1) **or dragging another task**, so nothing moves away in the middle of a drag. The full wait starts again when they stop.
   - **Not held (accepted):** a finger resting on the list, or an open menu. `List` doesn't report these (tested on iOS 27.2), and they're rare within the wait. A waiting row may move while they happen, so:
@@ -966,6 +966,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 114. **Stats has three sections: your weeks, how long tasks take, focus time** (§9.6). *Why:* each helps with planning. The ranking of tasks by time spent was dropped: elapsed time isn't hours of work, and a ranking gives nothing to act on.
 115. **A task row is one VoiceOver element; double-tap does the row's main action** (§10). *Why:* people hear each task and each action once, and it works the way Apple Reminders does. A mistaken finish is easy to undo: double-tap again, and nothing moves on a timer with VoiceOver on. *Rejected:* a separate button for Finish or Start (twice the swipes, and actions offered twice).
 116. **When two devices each have a running focus session, the one started last keeps running, and completed blocks in the older one still count** (§7.1). If both devices changed the same block, the last change to sync wins. *Why:* each device can work it out from the start times alone, so both reach the same answer, and nobody loses focus time they really did. *Accepted:* if both sessions really overlapped, both count; and a block ended on one device but finished on an offline one may be saved as ended. Both are rare. *Rejected:* letting "completed" always win (needs an extra saved record, for very little).
+117. **Un-finishing a task during the wait restarts the wait for the other finished rows,** as finishing one already does (§8.5). *Why:* in a recording of S32, the other rows left about 0.1 s after a task was un-finished. The list jumped right after a tap, which felt jarring and could lead to tapping the wrong task.
 
 ### Decided (2026-12-28, reflow)
 93. **Dropping into a full week:** at the bottom, the task goes to the top of the next week; at the top or in the middle, it takes that spot and the tasks behind it reflow. No message in either case (§8.5).
