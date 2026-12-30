@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-30 (rev. 76)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-30 (rev. 77)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -310,10 +310,11 @@ Two models, both append-only:
   - **Start breaks automatically** (on by default): when a focus block ends, the break starts. Off: the break waits for Start.
   - **Start focus automatically** (off by default): when a break ends, the next focus block waits for the user to tap Start. On: it starts by itself, **except after a long break**, where the timer always waits, so a forgotten session doesn't count for hours.
   - A phase that starts by itself starts at the moment the last one ended, even if the app was closed. Time spent waiting belongs to neither focus nor break.
-  - Changing a switch during a session applies from the next phase. Build note: both values belong in `PomodoroSettings`.
+  - **A break that waits** uses the same screen as a waiting focus block: "Ready when you are", with the chip "Short break" or "Long break", its full countdown and Start.
+  - Changing a switch during a session applies from the next phase: the running one isn't interrupted, and one that's already waiting keeps waiting for Start. The alert for the end of the running phase is updated to match. Build note: both values belong in `PomodoroSettings`.
   - The "Break over" and "Long break over" notifications have a **"Start Focus"** button when focus is waiting, so the next block can start from the Lock Screen.
     - **After a restart, before the phone has been unlocked once,** a tap does nothing, because the saved data can't be read yet. The break is still waiting when the user opens the app. No message is shown.
-  - When focus starts by itself, the "Break over" notification has no button and says so: "Break's over. Focus 3 of 4 has started." *(copy proposed)*
+  - When focus starts by itself, the "Break over" notification has no button and says so: "Break's over. Focus 3 of 4 has started."
 - **Local notifications** (scheduled on-device with `UNUserNotificationCenter`; no server). Scheduled when a phase starts, cancelled/rescheduled on pause, resume, skip, or end.
 
   | Notification | Example | Default |
@@ -493,6 +494,7 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
 - Divider
 - **Stats**
 - **Settings**
+- **At the bottom,** small and secondary: the current week, "Week 48 · Sun Nov 22 – Sat Nov 28"
 
 ### 9.3 List screen (shared by Current, Next, Later, Done)
 - **Navigation bar:** ☰ menu, system large title and subtitle that collapse into the bar on scroll (§9.1)
