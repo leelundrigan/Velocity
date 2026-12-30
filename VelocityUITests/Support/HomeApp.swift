@@ -13,9 +13,9 @@ struct HomeApp {
     let app = XCUIApplication()
 
     /// How long to wait for something that should appear by itself.
-    static let timeout: TimeInterval = 5
+    nonisolated static let timeout: TimeInterval = 5
     /// Longer than `Tokens.Motion.finishMoveDelay` (2.5 s) plus the move, for "it moved by itself" checks.
-    static let moveTimeout: TimeInterval = 10
+    nonisolated static let moveTimeout: TimeInterval = 10
 
     /// Launches the app.
     /// - Parameters:

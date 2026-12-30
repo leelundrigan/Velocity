@@ -126,6 +126,23 @@ struct HomeCardsTests {
         #expect(cards.position(of: tasks[0]) == .single)
     }
 
+    /// A finished row fades out only while it moves into the closed Finished group. In the open group it stays visible.
+    @Test
+    func rowLeavesOnlyIntoTheClosedFinishedGroup() {
+        let started = addTask(.started)
+        let task = addTask(.finished)
+
+        cards.waitingIDs = [task.id]
+        #expect(!cards.isLeaving(task))      // still waiting
+
+        cards.waitingIDs = []
+        #expect(cards.isLeaving(task))
+        #expect(!cards.isLeaving(started))
+
+        cards.isFinishedOpen = true
+        #expect(!cards.isLeaving(task))
+    }
+
     /// A stale waiting ID doesn't pull a Next row out of its group: only finished tasks can be waiting.
     @Test
     func waitingIDsOnlyAffectFinishedTasks() {

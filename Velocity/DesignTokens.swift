@@ -114,6 +114,10 @@ enum Tokens {
         /// Wait before a finished row moves into Finished (SPEC §8.5, decision 91). 2.5 s after device testing
         /// (1.5–3 s tried, 2026-12-23); may change with longer use.
         static let finishMoveDelay: Double = 2.5
+        /// A finished row fading out behind the closed Finished group's header.
+        static let rowLeaves = Animation.easeOut(duration: 0.1)
+        /// How long the Finished header has to open before the week's first finished row moves (SPEC §8.5, decision 100).
+        static let finishedHeaderDelay: Double = 0.25
         /// How long after a row starts gliding into a group its card starts merging with it, so it merges as it lands.
         static let cardMergeDelay: Double = 0.15
     }

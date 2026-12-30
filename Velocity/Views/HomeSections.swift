@@ -27,6 +27,9 @@ struct HomeSections {
     let finished: [TaskItem]
     /// Unstarted tasks that aren't frozen, in key order.
     let next: [TaskItem]
+    /// Whether the Finished header shows: Finished has tasks, or the wait is over and a task is about to move in
+    /// (S37, decision 100). In the second case the header has no rows yet.
+    let showsFinished: Bool
 
     /// - Parameters:
     ///   - tasks: Every task to show, sorted by ``order``.
@@ -35,7 +38,9 @@ struct HomeSections {
     ///     really finished, so anything reading its state (the velocity ring) sees it at once. IDs of
     ///     tasks that aren't finished are ignored, so a stale ID can't show a task twice or put a Later
     ///     task on Home.
-    init(tasks: [TaskItem], waitingIDs: Set<UUID> = []) {
+    ///   - isMakingRoomForFinished: The wait is over and the rows are about to move, so the Finished header should
+    ///     be there before they do.
+    init(tasks: [TaskItem], waitingIDs: Set<UUID> = [], isMakingRoomForFinished: Bool = false) {
         /// Finished and in the set. Both filters use this, so a finished task lands in exactly one of them.
         func isWaiting(_ task: TaskItem) -> Bool {
             task.list == .finished && waitingIDs.contains(task.id)
@@ -49,6 +54,9 @@ struct HomeSections {
             .sorted { $0.finishedAt > $1.finishedAt }
             .map(\.task)
         self.next = tasks.filter { $0.list == .next }
+        
+        let isAnyTaskWaiting = tasks.contains(where: isWaiting)
+        self.showsFinished = !finished.isEmpty || (isMakingRoomForFinished && isAnyTaskWaiting)
     }
 
     /// The order the tasks must be in: by key, then by creation date for tasks with the same key

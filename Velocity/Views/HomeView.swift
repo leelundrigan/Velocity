@@ -59,6 +59,9 @@ struct HomeView: View {
     /// the wait restarts whenever this changes, so every finish restarts it for all waiting rows and they move
     /// together.
     @State private var finishGeneration = 0
+    /// The wait is over and the Finished header is opening, just before the week's first finished rows move into it
+    /// (S37, decision 100). Off again once they move, or if they're all un-finished first.
+    @State private var isMakingRoomForFinished = false
     /// When the wait last started again: the last finish, hold change or scroll movement. The wait ends
     /// `finishMoveDelay` after this. A reference, so scrolling can update it on every frame without
     /// redrawing Home (see ``WaitActivity``).
@@ -82,7 +85,11 @@ struct HomeView: View {
 
     var body: some View {
         
-        let sections = HomeSections(tasks: tasks, waitingIDs: waitingIDs)
+        let sections = HomeSections(
+            tasks: tasks,
+            waitingIDs: waitingIDs,
+            isMakingRoomForFinished: isMakingRoomForFinished
+        )
         
         ZStack(alignment: .bottomTrailing) {
             VStack(alignment: .leading) {
@@ -140,7 +147,7 @@ struct HomeView: View {
                         .id("inProgress-\(rejectedDropCount)")
                         
                         let summary = sections.finishedSummary
-                        if !sections.finished.isEmpty {
+                        if sections.showsFinished {
                             Section {
                                 Button {
                                     toggleFinishedGroup()
@@ -150,9 +157,12 @@ struct HomeView: View {
                                             .font(Tokens.Typography.rowTitle)
                                             .foregroundStyle(Color.primary)
                                         Spacer()
-                                        Text("^[\(summary.count) task](inflect: true) · \(summary.points) pts")
-                                            .font(.footnote)
-                                            .foregroundStyle(Color.secondary)
+                                        // No count while the header opens for the week's first rows.
+                                        if !sections.finished.isEmpty {
+                                            Text("^[\(summary.count) task](inflect: true) · \(summary.points) pts")
+                                                .font(.footnote)
+                                                .foregroundStyle(Color.secondary)
+                                        }
                                         Image(systemName: "chevron.down")
                                             .rotationEffect(.degrees(isFinishedExpanded ? 180 : 0))
                                             .font(.footnote.weight(.semibold))
@@ -307,6 +317,16 @@ struct HomeView: View {
                             }
                         }
                         guard !isHoldingWait else { return }
+                        // The first rows of the week: open the Finished header first. When both happened at once, the
+                        // task seemed to turn into the header.
+                        if !hasFinishedRows {
+                            withAnimation(Tokens.Motion.quick) { isMakingRoomForFinished = true }
+                            do {
+                                try await Task.sleep(for: .seconds(Tokens.Motion.finishedHeaderDelay))
+                            } catch {
+                                return   // cancelled: another task was finished. The header stays while both wait.
+                            }
+                        }
                         moveWaitingRows()
                     }
                 }
@@ -538,6 +558,7 @@ struct HomeView: View {
             Logger.persistence.attempt("Couldn't un-finish task", taskID: task.id) {
                 try taskStore.unfinish(task)
                 waitingIDs.remove(task.id)
+                if waitingIDs.isEmpty { isMakingRoomForFinished = false }
             }
         }
     }
@@ -551,6 +572,7 @@ struct HomeView: View {
     }
     
     private func toggleFinishedGroup() {
+        cards.isFinishedOpen = !isFinishedExpanded
         withAnimation(Tokens.Motion.quick) {
             isFinishedExpanded.toggle()
         }
@@ -658,9 +680,15 @@ struct HomeView: View {
 
         withAnimation(Tokens.Motion.startGlide) {
             waitingIDs.removeAll()
+            isMakingRoomForFinished = false
         }
     }
     
+    /// Whether any task has already moved into Finished.
+    private var hasFinishedRows: Bool {
+        tasks.contains { $0.list == .finished && !waitingIDs.contains($0.id) }
+    }
+
     /// Starts the full wait again for every waiting row, cancelling the one that's running. Called when a task is
     /// finished and when ``isHoldingWait`` changes. Un-finishing doesn't call it, so the other rows keep their timer.
     private func restartWait() {

@@ -21,6 +21,8 @@ struct RowCardPosition: Equatable {
 final class HomeCards {
     /// Finished tasks whose rows haven't moved into Finished yet (HOME-10, decision 91).
     var waitingIDs: Set<UUID> = []
+    /// Whether the Finished group is open and shows its rows.
+    var isFinishedOpen = false
     /// The tasks drawn as one shared card in Finished and in Next, in order. A row that isn't in its group's list
     /// yet is still a card by itself.
     private var finishedIDs: [UUID] = []
@@ -38,6 +40,11 @@ final class HomeCards {
     func isSeparate(_ task: TaskItem) -> Bool {
         task.list == .inProgress || (task.list == .finished && waitingIDs.contains(task.id))
             || !group(of: task).contains(task.id)
+    }
+
+    /// Whether the row is moving into the closed Finished group, so it fades out behind the header.
+    func isLeaving(_ task: TaskItem) -> Bool {
+        task.list == .finished && !waitingIDs.contains(task.id) && !isFinishedOpen
     }
 
     private func group(of task: TaskItem) -> [UUID] {
@@ -83,6 +90,10 @@ struct RowCard: ViewModifier {
                 bottomRadius: Tokens.Radius.card,
                 verticalInset: isSeparate ? Tokens.Spacing.rowGap / 2 : 0
             ))
+            // Faster than the list's own fade. The Finished header moves up as the row leaves, and the row would
+            // still show below it.
+            .opacity(cards.isLeaving(task) ? 0 : 1)
+            .animation(Tokens.Motion.rowLeaves, value: cards.isLeaving(task))
     }
 }
 

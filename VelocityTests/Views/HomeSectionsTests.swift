@@ -220,4 +220,27 @@ struct HomeSectionsTests {
 
         #expect((sections.inProgress + sections.finished + sections.next).filter { $0.id == task.id }.count == timesOnHome)
     }
+    
+    @Test(arguments: [
+        (nil, "A", false, false),
+        (nil, "A", true, true),
+        ("A", "B", false, true),
+        ("A", "B", true, true),
+        (nil, nil, true, false),
+    ])
+    func finishedHeaderShowsWithTasksOrOnceTheWaitIsOver(finished: String?, waiting: String?, timerExpired: Bool, showsFinished: Bool) throws {
+        if let finished = finished {
+            addTask(finished, key: 0, state: .finished)
+        }
+        
+        var waitingTask: TaskItem? = nil
+        if let waiting = waiting {
+            waitingTask = addTask(waiting, key: 1, state: .finished)
+        }
+        let waitingIDs = Set([waitingTask].compactMap { $0?.id })
+        let sections = HomeSections(tasks: try fetchInOrder(), waitingIDs: waitingIDs, isMakingRoomForFinished: timerExpired)
+        
+        #expect(sections.showsFinished == showsFinished)
+    }
+    
 }
