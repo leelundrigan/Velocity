@@ -67,4 +67,18 @@ final class FinishTaskTests: HomeUITestCase {
             "It should move once scrolling stops"
         )
     }
+
+    func testFinishedTaskWaitsWhileDragging() {
+        let home = HomeApp()
+        let titles = ["First", "Second", "Third"]
+        home.add(titles)
+        for title in titles { home.tap("Start", on: title) }
+
+        home.tap("Finish", on: "Second")
+        // Past the waiting row, and held for longer than the wait.
+        home.drag("Third", .above, "First", holdingFor: 4)
+        XCTAssertFalse(home.finishedGroup.exists, "Nothing should move while dragging")
+        XCTAssertEqual(home.order(of: titles), ["Third", "First", "Second"])
+        XCTAssertTrue(home.finishedGroup.waitForExistence(timeout: HomeApp.moveTimeout), "It should move once the drag ends")
+    }
 }

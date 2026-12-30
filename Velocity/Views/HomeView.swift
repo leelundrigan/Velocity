@@ -57,7 +57,7 @@ struct HomeView: View {
     /// The wait is over and the Finished header is opening, just before the week's first finished rows move into it
     /// (S37, decision 100). Off again once they move, or if they're all un-finished first.
     @State private var isMakingRoomForFinished = false
-    /// When the wait last started again: the last finish, hold change or scroll movement. The wait ends
+    /// When the wait last started again: the last finish, hold change, scroll movement or row drag. The wait ends
     /// `finishMoveDelay` after this. A reference, so scrolling can update it on every frame without
     /// redrawing Home (see ``WaitActivity``).
     @State private var waitActivity = WaitActivity()
@@ -71,9 +71,10 @@ struct HomeView: View {
     /// becomes busy, the running wait is replaced by one that won't move rows; when they stop, a full wait starts
     /// again. The other ways rows move (background, opening Finished, leaving Home) ignore it.
     ///
-    /// Scrolling isn't a hold: it pushes the wait back instead (``waitActivity``), because `onScrollPhaseChange`
-    /// doesn't fire for this `List` (iOS 27.2), so a resting finger can't be seen. Dragging a row can't be seen
-    /// either: `onDragSessionUpdated` doesn't fire for `List` reorder drags.
+    /// Scrolling and dragging a row aren't holds: they push the wait back instead (``waitActivity``). SwiftUI doesn't
+    /// report when either one starts and ends in this `List` (iOS 27.2: `onScrollPhaseChange` and
+    /// `onDragSessionUpdated` don't fire), so a finger resting on a scroll can't be seen. A drag can: the wait asks
+    /// ``ListScroller/isDraggingRow``.
     private var isHoldingWait: Bool {
         editingTaskID != nil
     }
@@ -262,14 +263,16 @@ struct HomeView: View {
                     }
                     .task(id: finishGeneration) {
                         guard !waitingIDs.isEmpty else { return }
-                        // Sleep until the deadline, then check it again: scrolling may have pushed it back while
-                        // this slept. Rows move only once a full delay has passed since the last activity.
+                        // Sleep, then check the deadline again: scrolling or dragging may have pushed it back while this
+                        // slept. Rows move only once a full delay has passed since the last activity. Short sleeps,
+                        // because a drag has to be asked for: nothing reports when it ends.
                         let delay = Duration.seconds(Tokens.Motion.finishMoveDelay)
                         while true {
+                            if listScroller.isDraggingRow { waitActivity.last = .now }
                             let deadline = waitActivity.last + delay
                             guard deadline > ContinuousClock.now else { break }
                             do {
-                                try await Task.sleep(until: deadline, clock: .continuous)
+                                try await Task.sleep(until: min(deadline, .now + .seconds(0.25)), clock: .continuous)
                             } catch {
                                 return   // cancelled: the wait was restarted, or the view went away
                             }

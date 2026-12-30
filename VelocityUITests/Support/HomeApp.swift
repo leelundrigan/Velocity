@@ -173,13 +173,13 @@ struct HomeApp {
         )
     }
 
-    /// Drags a row by its title to just above or below another row's title.
-    func drag(_ title: String, _ edge: VerticalEdge, _ target: String) {
+    /// Drags a row by its title to just above or below another row's title, and holds it there before dropping it.
+    func drag(_ title: String, _ edge: VerticalEdge, _ target: String, holdingFor hold: TimeInterval = 0.6) {
         let from = self.title(title).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         let to = self.title(target)
             .coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
             .withOffset(CGVector(dx: 0, dy: edge == .above ? -30 : 15))
-        from.press(forDuration: 1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.6)
+        from.press(forDuration: 1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: hold)
     }
 
     enum VerticalEdge { case above, below }

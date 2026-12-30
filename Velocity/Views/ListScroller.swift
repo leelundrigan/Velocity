@@ -38,6 +38,9 @@ final class ListScroller: NSObject {
 
     var canScroll: Bool { scrollView != nil }
 
+    /// Whether the user is dragging a row to reorder it. SwiftUI doesn't report this for a `List` (iOS 27.2).
+    var isDraggingRow: Bool { (scrollView as? UICollectionView)?.hasActiveDrag ?? false }
+
     /// Scrolls by `distance` points. Positive moves the rows up.
     func scroll(by distance: CGFloat) {
         guard let scrollView else { return }
