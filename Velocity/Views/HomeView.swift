@@ -27,11 +27,6 @@ struct HomeView: View {
     /// again whenever this changes.
     @State private var revealGeneration = 0
     @State private var editingTaskID: UUID?
-    /// Bumped when a drop into another section is rejected (see the reorder container). The reorderable
-    /// sections include it in their identity, so a change makes SwiftUI rebuild them from `@Query`, which puts
-    /// back the row the list had already moved on screen.
-    @State private var rejectedDropCount = 0
-    
     @State private var isFinishedExpanded = false
 
     /// The window's safe area, without the keyboard. ⊕ and the end of the list are placed from the window's edges
@@ -127,10 +122,12 @@ struct HomeView: View {
                             ForEach(sections.inProgress) { task in
                                 // Each In progress task is its own card (SPEC §9.1). Every row on Home draws its
                                 // card itself (see RowCard). clearListRow goes on the ForEach, after
-                                // .reorderable: on the row inside the closure the list ignores it.
+                                // .onMove: on the row inside the closure the list ignores it.
                                 row(for: task)
+                                    // A finished row that's still waiting to move has no order of its own.
+                                    .moveDisabled(task.list != .inProgress)
                             }
-                            .reorderable(collectionID: TaskList.inProgress)
+                            .onMove { moveTask(in: sections.inProgress, from: $0, to: $1) }
                             .clearListRow()
                         } header: {
                             // No header behind the full-screen empty state. Otherwise always titled; the totals
@@ -144,7 +141,6 @@ struct HomeView: View {
                                 .background(ListScrollerAnchor(scroller: listScroller))
                             }
                         }
-                        .id("inProgress-\(rejectedDropCount)")
                         
                         let summary = sections.finishedSummary
                         if sections.showsFinished {
@@ -198,7 +194,7 @@ struct HomeView: View {
                             ForEach(sections.next) { task in
                                 row(for: task)
                             }
-                            .reorderable(collectionID: TaskList.next)
+                            .onMove { moveTask(in: sections.next, from: $0, to: $1) }
                             .clearListRow()
                         } header: {
                             if sections.next.isEmpty {
@@ -213,8 +209,6 @@ struct HomeView: View {
                                 )
                             }
                         }
-                        .id("next-\(rejectedDropCount)")
-
                     }
                     .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, _ in
                         // Runs on every frame of a scroll, so it only stamps the time: no @State write, no redraw.
@@ -229,42 +223,6 @@ struct HomeView: View {
                     // values can't give Finished a small gap above and a large one below.
                     .listSectionSpacing(Tokens.Spacing.rowGap)
                     .contentMargins(.horizontal, Tokens.Spacing.screenHorizontal, for: .scrollContent)
-                    .reorderContainer(for: TaskItem.self, in: TaskList.self) { difference in
-                        doneEditing()
-                        guard difference.sources.count == 1,
-                              let sourceID = difference.sources.first,
-                              let sourceTask = tasks.first(where: { $0.id == sourceID }) else { return }
-
-                        // Rows can't be dragged between sections (SPEC §9.3; Start and Unstart are the only ways
-                        // across). iOS 27 can't keep a drag inside its section, so reject the drop here. Moving
-                        // it anyway would be wrong: keys are global, so the row would land at a new position in
-                        // its own section. Nothing changes in @Query, so SwiftUI wouldn't move back the row the
-                        // list has already moved on screen; rebuild the sections instead (rejectedDropCount).
-                        // Deferred to the next main-actor turn, so the list finishes its drop first. HOME-03 has
-                        // the device findings.
-                        //
-                        // This also rejects a drop of a waiting row (HOME-10): its task is already finished, and
-                        // finished tasks have no user-set order. Known issue, accepted (SPEC §8.5, rev. 57): a
-                        // waiting row can still be dragged, and if the wait ends mid-drag the row below vanishes
-                        // until the drop. iOS 27.2 has no per-row way to stop a drag: `.moveDisabled` is ignored by
-                        // `.reorderable`, and a `dragContainer` returning an empty payload didn't stop the lift
-                        // (both tried on the device). Re-check in later iOS releases. Fallback if testers hit it:
-                        // `reorderContainer(isEnabled:)` off during the timed wait only (not the VoiceOver wait).
-                        guard sourceTask.list == difference.destination.collectionID else {
-                            Task { @MainActor in rejectedDropCount += 1 }
-                            return
-                        }
-
-                        switch difference.destination.position {
-                        case .before(let targetID):
-                            if let destinationTask = tasks.first(where: { $0.id == targetID }) {
-                                moveTask(sourceTask, before: destinationTask)
-                            }
-                        case .end:
-                            moveTask(sourceTask, before: nil)
-                        }
-                    }
-                    .sensoryFeedback(.warning, trigger: rejectedDropCount)
                     .onChange(of: focusedTaskID) { oldValue, newValue in
                         // Focus left the row being edited (keyboard dismissed, the user moved to another row, or
                         // Return on an empty row): stop editing it. Only react when focus leaves *the editing row*,
@@ -505,7 +463,17 @@ struct HomeView: View {
         }
     }
     
-    private func moveTask(_ task: TaskItem, before target: TaskItem?) {
+    /// A drop within a section. `rows` are the section's tasks as shown; `destination` is the row to drop above, or
+    /// `rows.count` for the end.
+    ///
+    /// Uses `onMove`, not iOS 27's `reorderable` (S42). `reorderable` needs the list to change in step with the drop.
+    /// Here the list follows the store and can be a moment late, and then the wrong task flashed where the row landed.
+    /// `onMove` doesn't mind. It also keeps a drag inside its section (SPEC §9.3).
+    private func moveTask(in rows: [TaskItem], from source: IndexSet, to destination: Int) {
+        doneEditing()
+        guard source.count == 1, let index = source.first, rows.indices.contains(index) else { return }
+        let task = rows[index]
+        let target = destination < rows.count ? rows[destination] : nil
         Logger.persistence.attempt("Couldn't move task", taskID: task.id) {
             try taskStore.move(task, before: target)
         }

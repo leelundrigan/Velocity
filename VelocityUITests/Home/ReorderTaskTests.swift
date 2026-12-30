@@ -29,6 +29,36 @@ final class ReorderTaskTests: HomeUITestCase {
         )
     }
 
+    /// S42: the row that used to be there flashed where the dropped row landed, and its own place stayed empty for most
+    /// of a second. It depended on how many rows each section had: with 6 tasks in progress, a Finished group and 13
+    /// tasks in Next, most drops did it.
+    func testDroppedRowShowsInItsPlaceAtOnce() {
+        let home = HomeApp(taskCount: 20)
+        let titles = (1...6).map { "Task \($0)" }
+        for title in titles + ["Task 7"] { home.tap("Start", on: title) }
+        home.finishAndWaitForMove("Task 7")
+
+        XCTAssertLessThan(home.dragAndWatch("Task 3", .above, "Task 1", among: titles), 0.3, "A place stayed empty after a drop at the top")
+        XCTAssertLessThan(home.dragAndWatch("Task 3", .below, "Task 2", among: titles), 0.3, "A place stayed empty after a drop lower down")
+        XCTAssertEqual(home.order(of: titles), titles)
+    }
+
+    /// A finished row that's waiting to move into Finished has no order of its own. Editing another task keeps it
+    /// waiting, so there's time to try.
+    func testWaitingFinishedTaskCannotBeDragged() {
+        let home = HomeApp()
+        let titles = ["One", "Two", "Three"]
+        home.add(titles)
+        for title in titles { home.tap("Start", on: title) }
+        home.tap("Finish", on: "Three")
+        home.title("Two").tap()
+        XCTAssertTrue(home.titleField.waitForExistence(timeout: HomeApp.timeout))
+
+        home.drag("Three", .above, "One")
+        XCTAssertFalse(home.finishedGroup.exists, "It should still be waiting")
+        XCTAssertEqual(home.order(of: ["One", "Three"]), ["One", "Three"])
+    }
+
     func testDraggingToAnotherSectionIsRejected() {
         let home = HomeApp()
         home.add("First", "Second", "Next one", "Next two")

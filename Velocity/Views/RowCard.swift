@@ -126,7 +126,7 @@ extension View {
     }
 
     /// Turns off what `List` draws and adds around a row, so the row's own card is all there is.
-    /// Goes on the `ForEach` (after `.reorderable`): on a row inside its closure, the list ignores it.
+    /// Goes on the `ForEach` (after `.onMove`): on a row inside its closure, the list ignores it.
     func clearListRow() -> some View {
         listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)

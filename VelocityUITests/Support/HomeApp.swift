@@ -184,6 +184,39 @@ struct HomeApp {
 
     enum VerticalEdge { case above, below }
 
+    /// Drags a row and watches the rows' places as it lands. Returns how long the longest-lasting empty one stayed empty.
+    ///
+    /// Accessibility doesn't show this: the row is there, only not drawn. So it looks at screenshots: a place is empty
+    /// when it has the same color as the screen's edge, outside the cards.
+    ///
+    /// A timer takes the screenshots while the drag runs. `drag` returns only once the app is idle, when the row has
+    /// already landed.
+    func dragAndWatch(_ title: String, _ edge: VerticalEdge, _ target: String, among titles: [String]) -> TimeInterval {
+        let window = app.windows.firstMatch.frame
+        let places = titles.map { self.title($0).frame.midY }
+        let recorder = ScreenRecorder()
+        recorder.start()
+        drag(title, edge, target)
+        recorder.stop()
+
+        var emptySince: [CGFloat: Date] = [:]
+        var longest: TimeInterval = 0
+        for (date, screenshot) in recorder.screenshots {
+            guard let pixels = ScreenPixels(screenshot, window: window) else { continue }
+            for place in places {
+                // Between the title and ⓘ, where a card is plain.
+                if pixels.isSameColor(CGPoint(x: window.width * 0.7, y: place), CGPoint(x: 4, y: place)) {
+                    let since = emptySince[place] ?? date
+                    emptySince[place] = since
+                    longest = max(longest, date.timeIntervalSince(since))
+                } else {
+                    emptySince[place] = nil
+                }
+            }
+        }
+        return longest
+    }
+
     /// Sends the app to the background and brings it back, without relaunching it.
     func leaveAndComeBack() {
         XCUIDevice.shared.press(.home)
@@ -205,5 +238,62 @@ struct HomeApp {
     /// Whether `condition` stays true for the whole time.
     func holds(for duration: TimeInterval, _ condition: () -> Bool) -> Bool {
         !wait(timeout: duration) { !condition() }
+    }
+}
+
+/// Takes screenshots on a timer, also while XCTest waits for a gesture to finish.
+@MainActor
+private final class ScreenRecorder {
+    private(set) var screenshots: [(date: Date, screenshot: XCUIScreenshot)] = []
+    private var timer: Timer?
+
+    func start() {
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.screenshots.append((.now, XCUIScreen.main.screenshot()))
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+}
+
+/// Reads colors from a screenshot, by position in the window.
+private struct ScreenPixels {
+    private let data: [UInt8]
+    private let width: Int
+    private let scale: CGFloat
+
+    init?(_ screenshot: XCUIScreenshot, window: CGRect) {
+        guard let image = screenshot.image.cgImage,
+              let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        width = image.width
+        scale = CGFloat(image.width) / window.width
+        var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let isDrawn = bytes.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        guard isDrawn else { return nil }
+        data = bytes
+    }
+
+    func isSameColor(_ a: CGPoint, _ b: CGPoint) -> Bool {
+        zip(color(at: a), color(at: b)).allSatisfy { abs(Int($0) - Int($1)) <= 4 }
+    }
+
+    private func color(at point: CGPoint) -> ArraySlice<UInt8> {
+        let index = (Int(point.y * scale) * width + Int(point.x * scale)) * 4
+        guard data.indices.contains(index), data.indices.contains(index + 2) else { return [] }
+        return data[index...(index + 2)]
     }
 }
