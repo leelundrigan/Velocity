@@ -12,6 +12,7 @@ extension Logger {
     private static let subsystem = Bundle.main.bundleIdentifier ?? "Velocity"
 
     static let persistence = Logger(subsystem: subsystem, category: "Persistence")
+    static let sound = Logger(subsystem: subsystem, category: "Sound")
     
     /// Runs `action` and logs an error to this logger if it throws. The error isn't passed on: the
     /// caller carries on as if `action` returned early.

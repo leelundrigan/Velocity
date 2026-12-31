@@ -30,7 +30,11 @@ struct FinishCheckbox: View {
         // the `Button` on the top, bottom and leading edges, so the row doesn't grow. The trailing edge
         // keeps it: the tap area stays in the layout on the title's side, so the row's spacing
         // (`rowItemGap`) separates it from the title's tap area and a near-miss doesn't start an edit.
-        Button(action: action) {
+        Button {
+            // `isFinished` is still the value from before this tap.
+            if !isFinished { FinishSound.play() }
+            action()
+        } label: {
             ZStack {
                 Image(systemName: "circle")
                     .resizable()
@@ -49,6 +53,9 @@ struct FinishCheckbox: View {
                     .symbolEffect(.drawOn, isActive: !isFinished && !reduceMotion)   // active means not drawn
             }
             .animation(Tokens.Motion.checkPop, value: isFinished)
+            .sensoryFeedback(trigger: isFinished) { _, newValue in
+                newValue ? .success : nil
+            }
             .frame(width: checkboxSize, height: checkboxSize)
             .padding(checkboxTapInset)
             .contentShape(.rect)            // the padding is tappable too
