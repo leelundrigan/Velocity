@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-31 (rev. 80)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-31 (rev. 82)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -360,7 +360,7 @@ Rules:
 - **Weights (match the mockups and `DesignTokens.swift`):**
   - Screen titles ("Current", "Next") and their subtitles: the **system navigation title and subtitle, unstyled** (§9.1). iOS sets the size and weight: bold large title, semibold inline title. No custom font, weight or width.
   - Section titles ("In progress", "Next"): `.title3` (20 pt default) **heavy**.
-  - Task-row titles: `.body` (17 pt default) **semibold**, standard width. (The mockups show 16 pt; `.body` is used so rows scale correctly.)
+  - Task-row titles: `.body` (17 pt default) **semibold**, standard width. Finished rows: **medium** (§9.3). (The mockups show 16 pt; `.body` is used so rows scale correctly.)
   - Meta line: `.footnote` (13 pt) regular. Editor section headers: `.caption` (12 pt) semibold, uppercase. Body and descriptions: `.body` regular.
   - **Every text style is a built-in iOS text style, so it scales with Dynamic Type.** No fixed point sizes in views. The point sizes above are the defaults at the standard text setting and match the mockups.
   - **Focus timer digits:** 52 pt light, monospaced digits, scaled with `@ScaledMetric(relativeTo: .largeTitle)` but **capped at ~1.3× (~68 pt)**; the ring diameter scales by the same factor, capped to the screen width minus margins, so the digits always fit inside the ring. `.minimumScaleFactor` as a safety net. VoiceOver reads a spoken label ("14 minutes 32 seconds left, focus 2 of 4"), not the raw digits. The phase label uses `.subheadline` and scales freely.
@@ -509,6 +509,10 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - **Alignment:** the leading control and the ⓘ button align with the **first line of the title**, not the middle of the row, so they stay attached to the title when it wraps.
   - **Title offset:** the Start pill is wider than the checkbox, so Next titles start further right than Current titles. This is intentional; the sections are meant to look distinct.
   - **Meta line:** estimate pips · due date · live elapsed time if started · **Focus capsule** on focus tasks in Current (idle: icon + "Focus"; running: pulsing dot + "Focus 2 of 4"; tap = open the Focus screen, §7.1). The right edge of every row is the ⓘ button only; there is no separate focus icon button.
+  - **Finished rows** (the Finished group and Done, always the same): title in **medium** weight and secondary gray, up to 2 lines, and the points ("3 pts") at the right edge instead of the dots and ⓘ. Tapping the title edits it, as on any other row. **While the row is being edited** (decision 118):
+    - **ⓘ takes the place of the points** and opens the details. The title keeps the same width, so it doesn't wrap differently.
+    - The title is in the normal text color and still medium, so it doesn't wrap differently. It turns gray again when editing ends.
+    - Swipe and long press offer Edit as well. Mockup: "Home · editing a finished task".
   - **Due-date indicator:** neutral gray date normally · **orange** with a clock icon when **approaching** (due today or tomorrow) · **red** with an exclamation icon when **past due**. Finished tasks show no warning. Icons keep it readable without color.
     - **Formats:** "Today" / "Tomorrow" / "Dec 1" (date only) · "Today 4 PM" / "Tomorrow 9 AM" / "Dec 1, 4 PM" (with time) · "Overdue · Nov 25" once late.
     - **When it's overdue:** date only → after the end of that day (midnight); with a time → at that exact time.
@@ -967,6 +971,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 115. **A task row is one VoiceOver element; double-tap does the row's main action** (§10). *Why:* people hear each task and each action once, and it works the way Apple Reminders does. A mistaken finish is easy to undo: double-tap again, and nothing moves on a timer with VoiceOver on. *Rejected:* a separate button for Finish or Start (twice the swipes, and actions offered twice).
 116. **When two devices each have a running focus session, the one started last keeps running, and completed blocks in the older one still count** (§7.1). If both devices changed the same block, the last change to sync wins. *Why:* each device can work it out from the start times alone, so both reach the same answer, and nobody loses focus time they really did. *Accepted:* if both sessions really overlapped, both count; and a block ended on one device but finished on an offline one may be saved as ended. Both are rare. *Rejected:* letting "completed" always win (needs an extra saved record, for very little).
 117. **Un-finishing a task during the wait restarts the wait for the other finished rows,** as finishing one already does (§8.5). *Why:* in a recording of S32, the other rows left about 0.1 s after a task was un-finished. The list jumped right after a tap, which felt jarring and could lead to tapping the wrong task.
+118. **Finished rows are edited like any other row, and ⓘ takes the place of the points while editing** (§9.3). *Why:* people may come back to a finished task to look up its description, comments or to-dos, and swipe and long press are both hidden. *Rejected:* points and ⓘ side by side (too cluttered); a tap that opens the details (rows would work in two ways). We don't match Reminders here: it keeps the same row design for finished items and shows when each was completed. Looking into finished tasks is probably rare, so this is something to watch in user testing (below).
 
 ### Decided (2026-12-28, reflow)
 93. **Dropping into a full week:** at the bottom, the task goes to the top of the next week; at the top or in the middle, it takes that spot and the tasks behind it reflow. No message in either case (§8.5).
@@ -1000,6 +1005,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 - **Estimate menu discoverability:** do people find it by tapping the pips?
 - **Home when only Finished has tasks** (proposed in §9.9): "Nothing in progress." line, Finished expanded, "Nothing up next." Confirm, or decide whether this should become a celebratory "all done" state (see Home empty-state choices).
 - **Start without scrolling (decision 74):** gather feedback in testing on whether tasks leaving the screen on Start is disorienting.
+- **Finished rows (decision 118), watch in user testing:** do people go back to finished tasks, and what for? Do they find the details (by tapping the title, swiping or a long press)? Do they miss anything on the row, such as when the task was finished, which Reminders shows?
 - **Focus timer defaults (decision 112):** watch whether testers forget to start the next block, or want to keep working when a break starts.
 - **Stats (decision 114):** ask testers which section they use, and whether "typical time" changes how they size tasks.
 - **Focus capsule discoverability:** do testers find the capsule unprompted? The swipe and long-press Focus actions (§9.3) are fallbacks. If that's not enough, candidates: a one-time hint the first time a focus task lands in Current; a note under the editor's Focus mode switch.
