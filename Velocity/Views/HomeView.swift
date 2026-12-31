@@ -530,6 +530,7 @@ struct HomeView: View {
                 try taskStore.unfinish(task)
                 waitingIDs.remove(task.id)
                 if waitingIDs.isEmpty { isMakingRoomForFinished = false }
+                restartWait()
             }
         }
     }
@@ -661,7 +662,7 @@ struct HomeView: View {
     }
 
     /// Starts the full wait again for every waiting row, cancelling the one that's running. Called when a task is
-    /// finished and when ``isHoldingWait`` changes. Un-finishing doesn't call it, so the other rows keep their timer.
+    /// finished, unfinished and when ``isHoldingWait`` changes.
     private func restartWait() {
         waitActivity.last = .now
         finishGeneration += 1

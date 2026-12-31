@@ -81,4 +81,21 @@ final class FinishTaskTests: HomeUITestCase {
         XCTAssertEqual(home.order(of: titles), ["Third", "First", "Second"])
         XCTAssertTrue(home.finishedGroup.waitForExistence(timeout: HomeApp.moveTimeout), "It should move once the drag ends")
     }
+    
+    func testUnfinishingRestartsTheWaitForOthers() {
+        let home = HomeApp()
+        home.add("First", "Second", "Third")
+        home.tap("Start", on: "First")
+        home.tap("Start", on: "Second")
+        home.tap("Start", on: "Third")
+        home.tap("Finish", on: "First")
+        home.tap("Finish", on: "Second")
+        home.tap("Finish", on: "Third")
+
+        home.tap("Reopen", on: "Second")
+        XCTAssertTrue(home.holds(for: 2) { !home.finishedGroup.exists }, "The others should wait again")
+
+        XCTAssertTrue(home.finishedGroup.waitForExistence(timeout: HomeApp.moveTimeout), "They should move in the end")
+        XCTAssertEqual(home.order(of: ["First", "Second", "Third"]), ["Second"])
+    }
 }

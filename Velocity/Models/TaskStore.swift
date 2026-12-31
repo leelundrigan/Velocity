@@ -445,8 +445,7 @@ struct TaskStore {
     /// history entry, no save.
     ///
     /// - Important: This saves right away. `save()` writes every pending change in the
-    ///   context, not just `task`. The caller also removes the task from its waiting set,
-    ///   so the other waiting rows keep their timer.
+    ///   context, not just `task`. The caller also removes the task from its waiting set.
     ///
     /// - Parameters:
     ///   - task: The task to un-finish.
