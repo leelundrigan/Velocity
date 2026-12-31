@@ -175,10 +175,15 @@ struct HomeApp {
 
     /// Drags a row by its title to just above or below another row's title, and holds it there before dropping it.
     func drag(_ title: String, _ edge: VerticalEdge, _ target: String, holdingFor hold: TimeInterval = 0.6) {
-        let from = self.title(title).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        // Measured from the top of the title, not its middle: how tall XCTest says the title is depends on its tap area.
+        // About the middle of a row with a one-line title.
+        let rowMiddle = 18.5
+        let from = self.title(title)
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: rowMiddle))
         let to = self.title(target)
-            .coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
-            .withOffset(CGVector(dx: 0, dy: edge == .above ? -30 : 15))
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: rowMiddle + (edge == .above ? -30 : 15)))
         from.press(forDuration: 1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: hold)
     }
 
