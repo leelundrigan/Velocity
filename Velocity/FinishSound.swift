@@ -12,6 +12,10 @@ import os
 /// needs no audio session. Setting one up on every tap was slow enough for iOS to warn about.
 enum FinishSound {
     static func play() {
+        #if DEBUG
+        // UI tests finish many tasks, and the simulator plays the click on the Mac.
+        if UITestSetup.isActive { return }
+        #endif
         guard let soundID else { return }
         AudioServicesPlaySystemSound(soundID)
     }
