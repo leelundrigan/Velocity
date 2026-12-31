@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-30 (rev. 79)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-31 (rev. 80)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -335,7 +335,7 @@ Two models, both append-only:
 - **Navigation:** Proton Mail's left side menu.
 - **Quick add & editing:** Apple Reminders. Blue + button bottom-right, inline new rows, ⓘ button on each row opens the editor.
 - **App icon (chosen 2026-11-28):** a closed **indigo ring around a white check** on near-black (`#0E0E1C`), round-2 option 1. It shows what the app is for (finish tasks, close rings) and matches the Focus ring. Shipped as `AppIcon` (default, dark and tinted) plus `VelocityMark` (side menu) and `VelocityGlyph` (single-color). For iOS 26 layered icons, rebuild in Icon Composer from the source SVGs.
-- **Assets:** colors, illustrations, brand marks and sounds live in the app's asset catalog (`Assets.xcassets`); spacing, radii, sizes, motion and type styles in `DesignTokens.swift`. Asset names avoid clashing with built-in iOS color names (e.g. `RowSeparator`, not `Separator`).
+- **Assets:** colors, illustrations and brand marks live in the app's asset catalog (`Assets.xcassets`); sounds are `.caf` files in `Velocity/Sounds` (§8.6); spacing, radii, sizes, motion and type styles in `DesignTokens.swift`. Asset names avoid clashing with built-in iOS color names (e.g. `RowSeparator`, not `Separator`).
 
 ### 8.2 Color (semantic — each color has one job)
 Use iOS system colors so light and dark mode adapt automatically. **The semantic tokens are system colors, not fixed values:** the mockups' values are exactly iOS's own (dark: blue `#0A84FF`, green `#30D158`, indigo `#5E5CE6`, orange `#FF9F0A`, red `#FF453A`), and the asset catalog's `Action`, `Success`, `Focus`, `DueSoon` and `Danger` reference the system colors so they also adapt to Increase Contrast. Fixed values exist only in the **Component** color sets, where a system color isn't readable enough as text on white or a tint is needed (e.g. `DueSoonText`, `FocusFill`).
@@ -448,10 +448,10 @@ Rules:
 
 ### 8.6 Sound
 - **Finishing a task plays a short, satisfying click** (≈100 ms) together with the success haptic and the check animation. It's a reward cue, not an alert: soft, high and quick, never a chime that lingers.
-- **Un-finishing** plays a quieter, lower, downward tick (or nothing; decide in testing) so the two actions feel different.
-- **Respects the silent switch and other audio:** play through `AVAudioSession` category `.ambient` (mixes with the user's music, muted by the Ring/Silent switch) or `AudioServicesPlaySystemSound`. Never interrupts or ducks other audio.
+- **Un-finishing** is silent for now. A quieter, falling tick (`UnfinishTick`) is ready if testers miss a sound.
+- **Respects the silent switch and other audio:** played with `AudioServicesPlaySystemSound`, which mixes with the user's music and never interrupts or lowers it. The Ring/Silent switch mutes it. It follows the **ringer volume**, not the media volume, and still plays in Do Not Disturb, as is normal for sounds in an app that's in use.
 - **Settings → Sounds** toggle, on by default (§9.8). The haptic still plays when sound is off.
-- Ship as a tiny bundled `.caf` file (< 50 KB). The mockup synthesizes three candidates ("Pop", "Click", "Chime") to choose from; current favorite: **Pop**.
+- The sound is **"Pop"** (`FinishPop.caf`, < 50 KB), chosen from the mockup's three candidates ("Pop", "Click", "Chime"). Confirm it in user testing.
 - **Checking or unchecking a to-do** (editor and Focus screen) plays a **light haptic and no sound** (decision 92). Not tied to the Sounds setting.
 - No other in-app sounds in Phase 1. Sounds at the end of a focus block or break come from the local notifications (§7.4).
 

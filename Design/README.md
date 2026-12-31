@@ -66,15 +66,13 @@ Xcode 15+ generates Swift names for every color set, e.g. `Color(.action)`, `.fo
 - `EmptyNext`: stack of task cards (Next empty state; also the alternative Home illustration).
 - `EmptyStateArrow`: dotted curved arrow pointing at ⊕. Template image, so tint it: `.foregroundStyle(.action)`.
 
-### Sounds (data assets)
-- `FinishPop`: the finish click (≈110 ms), the "Pop" candidate from the mockup.
-- `UnfinishTick`: the softer, falling tick for un-finishing.
-
-Play from the catalog with `NSDataAsset(name: "FinishPop")` and `AVAudioPlayer(data:)`, with the audio session set to `.ambient` so the Ring/Silent switch mutes it and music isn't interrupted (SPEC §8.6). If you'd rather use `AudioServicesPlaySystemSound`, it needs a file URL: move the `.caf` files out of the catalog into the app bundle instead.
-
 ## Not in the catalog (and why)
+- **Sounds**: `.caf` files in `Velocity/Sounds`, because `AudioServicesPlaySystemSound` needs a file in the app bundle (SPEC §8.6).
+  - `FinishPop`: the finish click (≈110 ms), the "Pop" candidate from the mockup. Played by `FinishSound.play()`.
+  - `UnfinishTick`: a softer, falling tick for un-finishing. Not used yet: un-finishing is silent unless testers miss a sound.
+  - They mix with the user's music and follow the ringer volume, not the media volume. The Ring/Silent switch mutes them; Do Not Disturb doesn't.
 - **Launch screen**: configured in `Velocity/Info.plist` under the `UILaunchScreen` dictionary: `UIColorName` = `LaunchBackground`, `UIImageName` = `LaunchMark`, `UIImageRespectsSafeAreaInsets` = `YES`. Add these keys directly inside the existing Launch Screen entry; don't add a second `UILaunchScreen` key inside it, or iOS ignores the settings. The simulator caches launch screens, so delete the app before checking a change.
 - **Spacing, corner radii, sizes, motion and type styles**: these can't be stored in an asset catalog. They're in `DesignTokens.swift`, taken from the mockups.
 - **Icons**: every icon in the mockups is a built-in SF Symbol. See `SYMBOLS.md`.
 - **Font**: SF Pro is built into iOS.
-- **Later and Done empty-state illustrations**: not designed yet.
+- **Later and Done empty-state illustrations**: designed, but not added yet. The files are on stories S205 (`EmptyLater`) and S206 (`EmptyDone`).
