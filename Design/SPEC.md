@@ -1,7 +1,7 @@
 # Velocity — Product & Design Spec
 
 **Personal productivity tracker for iOS**
-Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-31 (rev. 82)
+Version: Phase 1 (MVP) · Status: Draft · Last updated: 2026-12-31 (rev. 83)
 
 > Velocity is a modern, personal take on Pivotal Tracker. It helps busy people — students and professionals — keep their life moving: capture tasks quickly, prioritize what's next, track where time goes, and learn how much they can realistically get done in a day, week or month.
 
@@ -249,7 +249,7 @@ Current is **not** split into groups.
 - **Focus capsule:** on Current rows of focus tasks that aren't finished, the "Focus" text in the meta line is a tappable capsule (faint indigo fill). Tapping it opens the Focus screen.
   - **Idle** (no session running): target icon + "Focus".
   - **Running:** pulsing indigo dot + "Focus 2 of 4" (place in the 4-session cycle).
-  - Tap area extends above/below the capsule to ≥ 44 pt; slight darken + light haptic on press.
+  - Tap area: as wide as the capsule and about 30 pt tall, the space under the title (decision 119, §9.3). Slight darken + light haptic on press.
   - Not shown on Next or Later rows (the task must be started), nor on finished rows (plain text there).
   - The capsule is intentionally subtle; discoverability is a known risk to check in UX testing (§12).
 - **One focus session at a time.** You can't focus on two things at once. Starting a session on another task while one is running asks to end the current one first. (Multiple tasks can still be *started*; only the pomodoro is exclusive.)
@@ -516,7 +516,11 @@ No tab bar. A **left side menu** (Proton Mail style) slides out from a ☰ butto
   - **Due-date indicator:** neutral gray date normally · **orange** with a clock icon when **approaching** (due today or tomorrow) · **red** with an exclamation icon when **past due**. Finished tasks show no warning. Icons keep it readable without color.
     - **Formats:** "Today" / "Tomorrow" / "Dec 1" (date only) · "Today 4 PM" / "Tomorrow 9 AM" / "Dec 1, 4 PM" (with time) · "Overdue · Nov 25" once late.
     - **When it's overdue:** date only → after the end of that day (midnight); with a time → at that exact time.
-  - **Estimate menu:** tapping the pips opens a small system menu (`Menu` with an inline `Picker`): **"Quick · 1 pt"**, **"Short · 2 pts"**, **"Medium · 3 pts"**, **"Long · 4 pts"**, each with its dots in front and a checkmark on the current one. **The text carries the meaning; the dots are decoration.** iOS places the image, and hides menu images at accessibility text sizes, which is fine because the points are in the text (decision 90). Dots are filled for the estimate and hollow for the rest, since a menu draws images in one color (`EstimateMenuQuick` etc. in the asset catalog). VoiceOver reads the text ("Quick, 1 point"). Picking one saves at once (no editor, no toast). Works on In progress, Next and Later rows and on the new-task row while typing; finished rows have no menu. Tap area at least 44 pt tall, extending around the pips without covering the title or the Focus capsule. If a row is being edited, the row's points update at once; week totals and regrouping wait until editing ends (§9.1). VoiceOver: custom action "Change Estimate". Mockup: "Estimate menu".
+  - **Estimate menu:** tapping the pips opens a small system menu (`Menu` with an inline `Picker`): **"Quick · 1 pt"**, **"Short · 2 pts"**, **"Medium · 3 pts"**, **"Long · 4 pts"**, each with its dots in front and a checkmark on the current one. **The text carries the meaning; the dots are decoration.** iOS places the image, and hides menu images at accessibility text sizes, which is fine because the points are in the text (decision 90). Dots are filled for the estimate and hollow for the rest, since a menu draws images in one color (`EstimateMenuQuick` etc. in the asset catalog). VoiceOver reads the text ("Quick, 1 point"). Picking one saves at once (no editor, no toast). Works on In progress, Next and Later rows and on the new-task row while typing; finished rows have no menu. **Tap area: about 43 pt wide and 30 pt tall, the same on every row** (decision 119). It covers the pips and the 10 pt gap after them, from the bottom of the title to the bottom of the row, whether or not something follows on the line. If a row is being edited, the row's points update at once; week totals and regrouping wait until editing ends (§9.1). VoiceOver: custom action "Change Estimate". Mockup: "Estimate menu".
+  - **Tap areas on the line under the title** (decision 119, mockup "Tap areas under the title"):
+    - The pips and the Focus capsule are the only buttons. Each one's area ends where the next item starts, so they never overlap.
+    - Due dates and elapsed time aren't buttons. Tapping them does nothing.
+    - Sizes are for the default text size and grow with it.
   - **Trailing ⓘ button** → opens the task editor
 - **Row actions (Reminders-style).** Start, Finish and Reopen live only on the row's leading control. Swipes and the long-press menu cover four actions: **Edit, Delete, Focus, Move to Later / Next**, plus **Move Back to Next** (Unstart) in the long-press menu of In progress rows only. Everything else (status, estimate, reordering by position) is in the editor or by drag.
   - **Swipe left (trailing)** reveals buttons, outermost edge first:
@@ -748,7 +752,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 - **Dynamic Type** up to accessibility sizes; rows wrap rather than truncate at large sizes.
 - **Reduce Motion** honored (§8.5).
 - **Contrast:** system colors on system backgrounds; state never depends on color alone.
-- Minimum 44×44 pt touch targets.
+- Minimum 44×44 pt touch targets. **Exception:** the pips and the Focus capsule under a task's title are about 30 pt tall (decision 119). That's above Apple's minimum of 28×28 pt for iOS. Every size can also be changed in the editor and with a VoiceOver action.
 
 ---
 
@@ -972,6 +976,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 116. **When two devices each have a running focus session, the one started last keeps running, and completed blocks in the older one still count** (§7.1). If both devices changed the same block, the last change to sync wins. *Why:* each device can work it out from the start times alone, so both reach the same answer, and nobody loses focus time they really did. *Accepted:* if both sessions really overlapped, both count; and a block ended on one device but finished on an offline one may be saved as ended. Both are rare. *Rejected:* letting "completed" always win (needs an extra saved record, for very little).
 117. **Un-finishing a task during the wait restarts the wait for the other finished rows,** as finishing one already does (§8.5). *Why:* in a recording of S32, the other rows left about 0.1 s after a task was un-finished. The list jumped right after a tap, which felt jarring and could lead to tapping the wrong task.
 118. **Finished rows are edited like any other row, and ⓘ takes the place of the points while editing** (§9.3). *Why:* people may come back to a finished task to look up its description, comments or to-dos, and swipe and long press are both hidden. *Rejected:* points and ⓘ side by side (too cluttered); a tap that opens the details (rows would work in two ways). We don't match Reminders here: it keeps the same row design for finished items and shows when each was completed. Looking into finished tasks is probably rare, so this is something to watch in user testing (below).
+119. **Buttons on the line under a task's title are about 30 pt tall, and the pips' area is 43 pt wide on every row** (§7.1, §9.3; was "at least 44 pt"). *Why:* 44 pt doesn't fit between the title and the bottom of the row. On the phone, the maintainer missed 1 of 10 quick changes with the thumb (with an area 53 pt wide). *Rejected:* rows 14 pt taller (about two fewer tasks on a screen); covering part of the title (opens the menu when people want to edit); a wider area when nothing follows the pips (it would change from row to row, and people can't see why). *If a quick change for the due date is ever added,* look at the row height again first: that could put three small buttons side by side.
 
 ### Decided (2026-12-28, reflow)
 93. **Dropping into a full week:** at the bottom, the task goes to the top of the next week; at the top or in the middle, it takes that spot and the tasks behind it reflow. No message in either case (§8.5).
@@ -1003,6 +1008,7 @@ Velocity must work in any window iOS gives it: a regular iPhone in portrait, **i
 - **Week strip relies on color for overdue / due soon:** red and gray are almost equally bright, so color-blind users may miss it before reaching the row. Idea: make those segments taller. No change for now.
 - **Elapsed time (decision 80):** check in testing whether people understand it as time since starting, and whether they un-start tasks.
 - **Estimate menu discoverability:** do people find it by tapping the pips?
+- **Tap areas under the title (decision 119), watch in user testing:** do people miss the pips and start editing the title instead? Once Focus is built, do they open the Focus screen when they want the size menu? If so, try taller rows.
 - **Home when only Finished has tasks** (proposed in §9.9): "Nothing in progress." line, Finished expanded, "Nothing up next." Confirm, or decide whether this should become a celebratory "all done" state (see Home empty-state choices).
 - **Start without scrolling (decision 74):** gather feedback in testing on whether tasks leaving the screen on Start is disorienting.
 - **Finished rows (decision 118), watch in user testing:** do people go back to finished tasks, and what for? Do they find the details (by tapping the title, swiping or a long press)? Do they miss anything on the row, such as when the task was finished, which Reminders shows?
