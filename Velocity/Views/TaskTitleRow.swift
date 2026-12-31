@@ -39,6 +39,9 @@ struct TaskTitleRow: View {
     
     let onReopen: () -> Void
     
+    /// Called when a size is picked in the estimate menu. The row only reports it; the parent saves it.
+    let onEstimate: (TaskEstimate) -> Void
+    
     @ScaledMetric(relativeTo: .footnote) private var pipSize = Tokens.Size.estimatePip
     /// Distance from the top of the title to its first baseline (body text's ascent, ~16 pt at the default size).
     @ScaledMetric(relativeTo: .body) private var titleFirstBaseline: CGFloat = 16
@@ -115,21 +118,46 @@ struct TaskTitleRow: View {
                         .font(isInFinishedGroup ? Tokens.Typography.finishedRowTitle : Tokens.Typography.rowTitle)
                         .lineLimit(Tokens.Size.titleLineLimit)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                        .onTapGesture { editingTaskID = task.id }
                         .foregroundStyle(isFinished ? .secondary : .primary)
                 }
                 
                 if !isInFinishedGroup {
-                    HStack(spacing: Tokens.Spacing.estimatePipGap) {
-                        ForEach(TaskEstimate.allCases) { level in
-                            Circle()
-                                .fill(level.points <= task.points ? Color(.estimatePipOn) : Color(.estimatePipOff))
-                                .frame(width: pipSize, height: pipSize)
+                    Menu {
+                        Picker("Estimate", selection: Binding(
+                            get: { task.estimate },
+                            set: { onEstimate($0) }
+                        )) {
+                            ForEach(TaskEstimate.allCases) { level in
+                                HStack {
+                                    Image(level.menuImage)
+                                    Text("\(level.label) · \(level.points) pts")
+                                }
+                            }
                         }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                    } label: {
+                        HStack(spacing: Tokens.Spacing.estimatePipGap) {
+                            ForEach(TaskEstimate.allCases) { level in
+                                Circle()
+                                    .fill(level.points <= task.points ? Color(.estimatePipOn) : Color(.estimatePipOff))
+                                    .frame(width: pipSize, height: pipSize)
+                            }
+                        }
+                        .padding(.top, 8)
+                        .padding(.bottom, Tokens.Spacing.rowPaddingVertical + Tokens.Spacing.rowGap / 2)
+                        .padding(.trailing, Tokens.Spacing.metaGap)
+                        .contentShape(.rect)
                     }
+                    .padding(.top, -8)
+                    .padding(.bottom, -(Tokens.Spacing.rowPaddingVertical + Tokens.Spacing.rowGap / 2))
+                    .padding(.trailing, -Tokens.Spacing.metaGap)
+                    .accessibilityLabel("Change Estimate")
+                    .accessibilityValue("\(task.estimate.label), \(task.points) points")
                 }
             }
-            .contentShape(.rect)
-            .onTapGesture { editingTaskID = task.id }
 
             if !isInFinishedGroup || (editingTaskID == task.id) {
                 Button {
@@ -174,6 +202,7 @@ private func previewRow(
     } onStart: {
     } onFinish: {
     } onReopen: {
+    } onEstimate: {_ in
     }
 }
 

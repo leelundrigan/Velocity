@@ -459,4 +459,12 @@ struct TaskStore {
         // No hasChanges check: past the guard, transition always changes state.
         try modelContext.save()
     }
+    
+    func setEstimate(_ estimate: TaskEstimate, for task: TaskItem) throws {
+        guard task.estimate != estimate else { return }
+        
+        task.estimate = estimate
+        
+        try modelContext.save()
+    }
 }

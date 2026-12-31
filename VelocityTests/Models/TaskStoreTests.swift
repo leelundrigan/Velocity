@@ -611,4 +611,28 @@ struct TaskStoreTests {
 
         #expect(context.hasChanges) // the pending task wasn't saved
     }
+    
+    @Test
+    func setEstimateUpdatesTheTask() throws {
+        let task = try taskStore.addTask()
+        
+        try taskStore.setEstimate(.long, for: task)
+        
+        #expect(!context.hasChanges)
+        #expect(task.estimate == .long)
+    }
+    
+    @Test
+    func setEstimateWithTheSameValueDoesNothing() throws {
+        let task = try taskStore.addTask()
+        
+        try context.save()
+
+        _ = try taskStore.addTask()   // left unsaved: a save in setEstimate would clear it
+        
+        try taskStore.setEstimate(.quick, for: task)
+        
+        #expect(context.hasChanges)
+        #expect(task.estimate == .quick)
+    }
 }

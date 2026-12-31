@@ -439,6 +439,8 @@ struct HomeView: View {
             } else {
                 reopenTask(task)
             }
+        } onEstimate: { estimate in
+            setEstimate(estimate, for: task)
         }
         .modifier(RowCard(task: task, cards: cards))
         .modifier(EditingRowTracker(
@@ -540,6 +542,12 @@ struct HomeView: View {
             Logger.persistence.attempt("Couldn't reopen task", taskID: task.id) {
                 try taskStore.reopen(task)
             }
+        }
+    }
+    
+    private func setEstimate(_ estimate: TaskEstimate, for task: TaskItem) {
+        Logger.persistence.attempt("Couldn't change size", taskID: task.id) {
+            try taskStore.setEstimate(estimate, for: task)
         }
     }
 
