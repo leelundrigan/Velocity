@@ -136,6 +136,7 @@ enum Tokens {
         static let meta = Font.footnote                                 // pips, due date, elapsed time
         static let pillLabel = Font.subheadline.weight(.bold)           // "Start" pill
         static let capsuleLabel = Font.footnote.weight(.semibold)       // Focus capsule: "Focus 2 of 4"
+        static let finishedRowTitle = Font.body.weight(.medium)         // finished rows, also while editing.
 
         // Velocity card
         static let cardLabel = Font.caption.weight(.semibold)           // "VELOCITY 14"; uppercase in the view

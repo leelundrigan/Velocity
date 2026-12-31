@@ -154,4 +154,19 @@ struct HomeCardsTests {
         #expect(!cards.isSeparate(tasks[0]))
         #expect(cards.position(of: tasks[0]) == RowCardPosition(isFirst: true, isLast: false))
     }
+    
+    @Test(arguments: [
+        (.finished, false, true),
+        (.finished, true, false),
+        (.started, false, false),
+    ] as [(TaskState, Bool, Bool)])
+    func finishedTaskIsInTheGroupOnceItStopsWaiting(taskState: TaskState, inWaitingIDs: Bool, expected: Bool) {
+        let task = addTask(taskState)
+        
+        if inWaitingIDs {
+            cards.waitingIDs = [task.id]
+        }
+        
+        #expect(cards.isInFinishedGroup(task) == expected)
+    }
 }

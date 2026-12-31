@@ -10,13 +10,13 @@ import SwiftUI
 import SwiftData
 
 struct HomeView: View {
-    
+
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
 
     @Query(sort: HomeSections.order) private var tasks: [TaskItem]
-    
+
     @FocusState private var focusedTaskID: UUID?
     @State private var scrollTargetID: UUID?
     /// Keeps the row being edited clear of the keyboard and ⊕ (SPEC §9.4).
@@ -40,7 +40,7 @@ struct HomeView: View {
     @State private var listBottom: CGFloat = 0
     /// The top edge of ⊕, in window coordinates.
     @State private var addButtonTop: CGFloat = .infinity
-    
+
     /// Finished tasks whose rows haven't moved into Finished yet (HOME-10, decision 91). `HomeSections` keeps
     /// them in In progress; emptying the set moves them. Not saved: after a relaunch they're simply in Finished.
     ///
@@ -394,7 +394,7 @@ struct HomeView: View {
         .toolbarTitleDisplayMode(.large)
         .background(Color(.appBackground))
     }
-    
+
     /// A Home section title with an optional detail on the right ("2 tasks · 4 pts"), lined up with the cards.
     private struct SectionHeader: View {
         let title: LocalizedStringKey
@@ -420,13 +420,13 @@ struct HomeView: View {
             .listRowInsets(EdgeInsets())
         }
     }
-    
+
     private func doneEditing() {
         focusedTaskID = nil
     }
-    
+
     private func row(for task: TaskItem) -> some View {
-        TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID) { text in
+        TaskTitleRow(task: task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID, isInFinishedGroup: cards.isInFinishedGroup(task)) { text in
             handleLineBreak(text, in: task)
         } onStart: {
             startTask(task)
@@ -447,7 +447,7 @@ struct HomeView: View {
             visibility: editingRowVisibility
         ) { revealGeneration += 1 })
     }
-    
+
     private func saveOrDiscard(_ task: TaskItem) {
         withAnimation {
             Logger.persistence.attempt("Couldn't save task", taskID: task.id) {
@@ -455,7 +455,7 @@ struct HomeView: View {
             }
         }
     }
-    
+
     private func addTask() {
         withAnimation {
             Logger.persistence.attempt("Couldn't add task") {
@@ -465,7 +465,7 @@ struct HomeView: View {
             }
         }
     }
-    
+
     /// A drop within a section. `rows` are the section's tasks as shown; `destination` is the row to drop above, or
     /// `rows.count` for the end.
     ///
@@ -481,7 +481,7 @@ struct HomeView: View {
             try taskStore.move(task, before: target)
         }
     }
-    
+
     /// Return or a multi-line paste in a row (SPEC §9.4).
     private func handleLineBreak(_ text: String, in task: TaskItem) {
         // Only the row being edited can change tasks. On a device, a row leaving editing can report its
@@ -504,7 +504,7 @@ struct HomeView: View {
             }
         }
     }
-    
+
     private func startTask(_ task: TaskItem) {
         withAnimation {
             Logger.persistence.attempt("Couldn't start task", taskID: task.id) {
@@ -513,7 +513,7 @@ struct HomeView: View {
             }
         }
     }
-    
+
     private func finishTask(_ task: TaskItem) {
         withAnimation {
             Logger.persistence.attempt("Couldn't finish task", taskID: task.id) {
@@ -523,7 +523,7 @@ struct HomeView: View {
             }
         }
     }
-    
+
     private func unfinishTask(_ task: TaskItem) {
         withAnimation {
             Logger.persistence.attempt("Couldn't un-finish task", taskID: task.id) {
@@ -534,7 +534,7 @@ struct HomeView: View {
             }
         }
     }
-    
+
     private func reopenTask(_ task: TaskItem) {
         withAnimation {
             Logger.persistence.attempt("Couldn't reopen task", taskID: task.id) {
@@ -542,7 +542,7 @@ struct HomeView: View {
             }
         }
     }
-    
+
     private func toggleFinishedGroup() {
         cards.isFinishedOpen = !isFinishedExpanded
         withAnimation(Tokens.Motion.quick) {
@@ -558,7 +558,7 @@ struct HomeView: View {
         guard let scrollTargetID else { return false }
         return tasks.contains { $0.id == scrollTargetID }
     }
-    
+
     /// Padding that puts ⊕ `addButtonInset` from the window's trailing and bottom edges. It's applied inside the safe
     /// area, so the safe area is subtracted. The bottom is negative with a home indicator: ⊕ reaches into that safe
     /// area on purpose. The trailing side never is: a deeper safe area (landscape) moves ⊕ in instead.
@@ -632,7 +632,7 @@ struct HomeView: View {
     private func showsEmptyStateArrow(sections: HomeSections) -> Bool {
         sections.showsEmptyScreen && !dynamicTypeSize.isAccessibilitySize
     }
-    
+
     /// Moves every waiting finished row into Finished (HOME-10, decision 91). The one place that ends the wait.
     ///
     /// Emptying `waitingIDs` is all it takes: `HomeSections` then puts the tasks in Finished, and the rows glide
@@ -655,10 +655,10 @@ struct HomeView: View {
             isMakingRoomForFinished = false
         }
     }
-    
+
     /// Whether any task has already moved into Finished.
     private var hasFinishedRows: Bool {
-        tasks.contains { $0.list == .finished && !waitingIDs.contains($0.id) }
+        tasks.contains { cards.isInFinishedGroup($0) }
     }
 
     /// Starts the full wait again for every waiting row, cancelling the one that's running. Called when a task is

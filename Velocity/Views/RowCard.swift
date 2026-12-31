@@ -41,10 +41,15 @@ final class HomeCards {
         task.list == .inProgress || (task.list == .finished && waitingIDs.contains(task.id))
             || !group(of: task).contains(task.id)
     }
+    
+    /// Whether the row shows as a finished one: the task is finished and no longer waiting to move.
+    func isInFinishedGroup(_ task: TaskItem) -> Bool {
+        task.list == .finished && !waitingIDs.contains(task.id)
+    }
 
     /// Whether the row is moving into the closed Finished group, so it fades out behind the header.
     func isLeaving(_ task: TaskItem) -> Bool {
-        task.list == .finished && !waitingIDs.contains(task.id) && !isFinishedOpen
+        isInFinishedGroup(task) && !isFinishedOpen
     }
 
     private func group(of task: TaskItem) -> [UUID] {

@@ -23,6 +23,8 @@ struct TaskTitleRow: View {
     /// Where the keyboard is. Only set once the TextField is on screen (see onAppear).
     var focusedTaskID: FocusState<UUID?>.Binding
     
+    let isInFinishedGroup: Bool
+    
     /// Called with the field's full text when an edit contains a line break
     /// (Return or a multi-line paste). The row only reports it; the parent decides what happens.
     /// Line breaks never reach the model, so `task.title` still holds the pre-edit title when this runs.
@@ -80,7 +82,7 @@ struct TaskTitleRow: View {
                 // dropping and reappearing (which made the list jump).
                 if editingTaskID == task.id || focusedTaskID.wrappedValue == task.id {
                     TextField("New task", text: $text, axis: .vertical)
-                        .font(Tokens.Typography.rowTitle)
+                        .font(isInFinishedGroup ? Tokens.Typography.finishedRowTitle : Tokens.Typography.rowTitle)
                         // An empty multi-line TextField doesn't report a real first baseline (it acts like its top edge), so the
                         // pill and ⓘ would sit a line above "New task". Give it the title's baseline explicitly.
                         .alignmentGuide(.firstTextBaseline) { d in d[.top] + titleFirstBaseline }
@@ -110,34 +112,42 @@ struct TaskTitleRow: View {
                         .accessibilityIdentifier("taskTitleField")
                 } else {
                     Text(task.title)
-                        .font(Tokens.Typography.rowTitle)
+                        .font(isInFinishedGroup ? Tokens.Typography.finishedRowTitle : Tokens.Typography.rowTitle)
                         .lineLimit(Tokens.Size.titleLineLimit)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .foregroundStyle(isFinished ? .secondary : .primary)
                 }
                 
-                HStack(spacing: Tokens.Spacing.estimatePipGap) {
-                    ForEach(TaskEstimate.allCases) { level in
-                        Circle()
-                            .fill(level.points <= task.points ? Color(.estimatePipOn) : Color(.estimatePipOff))
-                            .frame(width: pipSize, height: pipSize)
+                if !isInFinishedGroup {
+                    HStack(spacing: Tokens.Spacing.estimatePipGap) {
+                        ForEach(TaskEstimate.allCases) { level in
+                            Circle()
+                                .fill(level.points <= task.points ? Color(.estimatePipOn) : Color(.estimatePipOff))
+                                .frame(width: pipSize, height: pipSize)
+                        }
                     }
                 }
             }
             .contentShape(.rect)
             .onTapGesture { editingTaskID = task.id }
-            
-            Button {
-                // ROW-04: open the editor
-            } label: {
-                Image(systemName: "info.circle")
-                    .frame(minHeight: Tokens.Size.touchTarget)
-                    .contentShape(.rect)
-                    .foregroundStyle(Color(.action))
-                    .accessibilityLabel("Task details")
+
+            if !isInFinishedGroup || (editingTaskID == task.id) {
+                Button {
+                    // ROW-04: open the editor
+                } label: {
+                    Image(systemName: "info.circle")
+                        .frame(minHeight: Tokens.Size.touchTarget)
+                        .contentShape(.rect)
+                        .foregroundStyle(Color(.action))
+                        .accessibilityLabel("Task details")
+                }
+                .buttonStyle(.borderless)
+                .padding(.vertical, -Tokens.Spacing.tapAreaOverhang)
+            } else {
+                Text("\(task.points) pts")
+                    .font(Tokens.Typography.meta)
+                    .foregroundStyle(Color.secondary)
             }
-            .buttonStyle(.borderless)
-            .padding(.vertical, -Tokens.Spacing.tapAreaOverhang)
         }
         // Starting a task swaps the pill for the circle and moves the title to its new place at once, so only the
         // card glides. Animated, "Start" showed through the circle and the title slid sideways inside the card.
@@ -157,9 +167,10 @@ private func previewTasks(_ setup: (ModelContext) -> [TaskItem]) -> (ModelContai
 private func previewRow(
     _ task: TaskItem,
     editingTaskID: Binding<UUID?>,
-    focusedTaskID: FocusState<UUID?>.Binding
+    focusedTaskID: FocusState<UUID?>.Binding,
+    isInFinishedGroup: Bool
 ) -> some View {
-    TaskTitleRow(task: task, editingTaskID: editingTaskID, focusedTaskID: focusedTaskID) { _ in
+    TaskTitleRow(task: task, editingTaskID: editingTaskID, focusedTaskID: focusedTaskID, isInFinishedGroup: isInFinishedGroup) { _ in
     } onStart: {
     } onFinish: {
     } onReopen: {
@@ -188,7 +199,7 @@ private func previewRow(
     }
     List {
         ForEach(tasks) { task in
-            previewRow(task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID)
+            previewRow(task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID, isInFinishedGroup: task.list == .finished)
         }
     }
     .modelContainer(container)
@@ -206,7 +217,7 @@ private func previewRow(
     }
     List {
         ForEach(tasks) { task in
-            previewRow(task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID)
+            previewRow(task, editingTaskID: $editingTaskID, focusedTaskID: $focusedTaskID, isInFinishedGroup: task.list == .finished)
         }
     }
     .modelContainer(container)
