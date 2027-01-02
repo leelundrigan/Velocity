@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/2ad5f0a5-ffdd-4207-ac3a-900dc04bfdd9
 
 ## The idea
 
-*This is how the finished app will work. Sizing works today; velocity and weekly planning aren't built yet.*
+*This is how the finished app is designed to work. Sizing works today; velocity and weekly planning aren't built yet.*
 
 Most to-do lists let you add forever and don't tell you when a week is full. Software teams have a way to handle this: they measure how many points they finish each week, call it *velocity*, and plan from that number. Velocity brings that to work, school and home, in plain words.
 
@@ -46,7 +46,7 @@ Most to-do lists let you add forever and don't tell you when a week is full. Sof
 
 Some of what you'll see is a placeholder: the week in the title, "8 / 14 pts", and the menu and ⓘ buttons, which don't do anything yet.
 
-Known accessibility gaps, all planned: reading each task as one item in VoiceOver, reordering with VoiceOver, and layouts at the largest text sizes. Next comes a TestFlight beta, then iCloud sync, then the App Store.
+Known accessibility gaps, all planned: reading each task as one item in VoiceOver, reordering with VoiceOver, and layouts at the largest text sizes. The plan is a TestFlight beta, then iCloud sync, then the App Store.
 
 ## Architecture
 
@@ -74,9 +74,9 @@ Data goes one way. Rows report what someone did, `TaskStore` makes the change, S
 
 ### Three bugs worth reading
 
-- **New tasks sometimes jumped to the top** ([`bf79360`](https://github.com/leelundrigan/Velocity/commit/bf79360)). A fetch limit was applied to what was on disk, before a pending delete was taken into account, so the result came back empty. Claude found the cause. I wrote a failing test, chose the fix, wrote it and checked it on my phone.
-- **Scrolling froze for up to 405 ms** ([`4664201`](https://github.com/leelundrigan/Velocity/commit/4664201)). Sorting read every finished task's history about 14 times. Measured with Instruments on an iPhone 13 Pro Max with 100 finished tasks, the longest freeze is now 69 ms. Fixed with Claude.
-- **The wrong task flashed after a drop** ([`5d1ac2f`](https://github.com/leelundrigan/Velocity/commit/5d1ac2f)). Early fixes didn't hold up on a real iPhone. Whether it happened depended on how many rows each section had. Fixed with Claude.
+- **New tasks sometimes jumped to the top** ([`bf79360`](https://github.com/leelundrigan/Velocity/commit/bf79360)). A fetch limit was applied to what was on disk, before a pending delete was taken into account, so the result came back empty. An AI agent found the cause. I wrote a failing test, chose the fix, wrote it and checked it on my phone.
+- **Scrolling froze for up to 405 ms** ([`4664201`](https://github.com/leelundrigan/Velocity/commit/4664201)). Sorting read every finished task's history about 14 times. Measured with Instruments on an iPhone 13 Pro Max with 100 finished tasks, the longest freeze is now 69 ms. Fixed with an AI agent.
+- **The wrong task flashed after a drop** ([`5d1ac2f`](https://github.com/leelundrigan/Velocity/commit/5d1ac2f)). Early fixes didn't hold up on a real iPhone. Whether it happened depended on how many rows each section had. Fixed with an AI agent.
 
 ## Testing
 
@@ -108,8 +108,8 @@ Tests don't get the last word. I try features on my own iPhone too, and a story 
 
 I'm Lee Lundrigan, an iOS developer in San Francisco. Velocity was my idea, and I decide what gets built and why. I'm open to full-time and freelance work.
 
-- **Code:** I wrote some of it, and Claude wrote some. Claude also guides me in places and reviews my code.
-- **Design:** I worked out the spec with Claude, starting from references I chose. Claude generated the mockups, and I directed them in detail.
+- **Code:** I wrote some of it, and AI agents wrote some. Agents also guide me in places and review my code.
+- **Design:** I worked out the spec with AI agents, starting from references I chose. The agents generated the mockups, and I directed them in detail.
 - **Planning and marketing:** AI agents help with both.
 
 Work is split into small stories. I accept each one myself.
