@@ -10,7 +10,7 @@ Built with SwiftUI and SwiftData, with no third-party code. It's in development,
 
 https://github.com/user-attachments/assets/2ad5f0a5-ffdd-4207-ac3a-900dc04bfdd9
 
-*A promo film showing the finished design. Some of what it shows isn't built yet: see [Project status](#project-status).*
+*A concept film of the design as it was in December 2026. Most of what it shows isn't built yet, and there's no release date: see [Project status](#project-status).*
 
 ## Where to look
 
@@ -25,7 +25,7 @@ https://github.com/user-attachments/assets/2ad5f0a5-ffdd-4207-ac3a-900dc04bfdd9
 
 *This is how the finished app will work. Sizing works today; velocity and weekly planning aren't built yet.*
 
-Most to-do lists let you add forever and never say you're full. Software teams solved this long ago: they measure how many points they finish each week, call it *velocity*, and plan from that number. Velocity brings that to work, school and home, in plain words.
+Most to-do lists let you add forever and don't tell you when a week is full. Software teams have a way to handle this: they measure how many points they finish each week, call it *velocity*, and plan from that number. Velocity brings that to work, school and home, in plain words.
 
 1. **Size it.** Every task is Quick, Short, Medium or Long: one to four points.
 2. **Finish it.** Your velocity is the average of up to your last three full weeks.
@@ -101,14 +101,12 @@ Tests don't get the last word. I try features on my own iPhone too, and a story 
 
 ## Marketing
 
-- **[Overview](Marketing/README.md):** the goals, and how we'll know they're met.
-- **[Positioning](Marketing/Positioning.md):** who it's for, and how it differs from other apps.
-- **[Brand spec](Marketing/brand-spec.md)** and **[launch plan](Marketing/launch-plan.md)**
-- **Films:** [Dana, a working parent](Marketing/Promo/long/Velocity-Promo-Dana-Final.mp4) and [Maya, a student](Marketing/Promo/long/Velocity-Promo-Maya-Final.mp4), about a minute each.
+- **[Brand spec](Marketing/brand-spec.md):** how Velocity looks and sounds outside the app.
+- **Concept films:** [Dana, a working parent](Marketing/Promo/long/Velocity-Promo-Dana-Final.mp4) and [Maya, a student](Marketing/Promo/long/Velocity-Promo-Maya-Final.mp4), about a minute each.
 
 ## How it's made
 
-I'm Lee Lundrigan, an iOS developer in San Francisco. Velocity was my idea, and I decide what gets built and why.
+I'm Lee Lundrigan, an iOS developer in San Francisco. Velocity was my idea, and I decide what gets built and why. I'm open to full-time and freelance work.
 
 - **Code:** I wrote some of it, and Claude wrote some. Claude also guides me in places and reviews my code.
 - **Design:** I worked out the spec with Claude, starting from references I chose. Claude generated the mockups, and I directed them in detail.
@@ -131,6 +129,6 @@ The source code is available to read, run and modify for noncommercial purposes 
 - **Allowed:** reading, running and changing the code for your own personal, noncommercial use.
 - **Not allowed:** commercial use, or distributing this software or modified versions of it, including publishing it on the App Store or any other store.
 
-The Velocity name, app icon and design assets are not licensed for reuse.
+The Velocity name, app icon, design assets, films and marketing images are not licensed for reuse.
 
 For any other use, contact the author.

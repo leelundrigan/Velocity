@@ -10,7 +10,7 @@ This is the source for how Velocity looks and sounds **outside the app**: websit
 |---|---|---|---|
 | Name, tagline, voice, brand color, type and logo use outside the app | This file | Marketing | Design |
 | How the app looks and behaves, including its colors and fonts | `SPEC.md` | Design | Design |
-| Audience, goals, launch and campaigns | `marketing-spec.md` | Marketing | Marketing, Video |
+| Audience, goals, launch and campaigns | Marketing spec, kept privately | Marketing | Marketing, Video |
 
 - If this file and SPEC.md disagree about the app, SPEC.md is right.
 - The app icon appears in both. A change needs Design, Marketing and the product owner.
@@ -26,7 +26,7 @@ This is the source for how Velocity looks and sounds **outside the app**: websit
 
 | Item | Wording | Status |
 |---|---|---|
-| Name | Velocity (working name) | **Open.** Shortlist in `Name.md` |
+| Name | Velocity (working name) | **Open** |
 | Tagline | Do great work. Know when you're done. | Working tagline, still to be tested |
 | Tagline alternative | Plan the week you can finish. | For testing |
 | App Store subtitle (30 characters at most) | Plan a week you can finish (26) | Proposed |
@@ -124,6 +124,6 @@ This is the source for how Velocity looks and sounds **outside the app**: websit
 
 ## 10. Open decisions
 
-1. The new name. The shortlist is in `Name.md`.
+1. The new name.
 2. Is indigo right as the brand color outside the app, given that it means Focus inside the app? Marketing recommends yes.
 3. Which tagline wins the test?
